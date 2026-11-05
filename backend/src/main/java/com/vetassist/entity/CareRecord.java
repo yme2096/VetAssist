@@ -1,0 +1,3 @@
+package com.vetassist.entity;
+import jakarta.persistence.*;import java.time.Instant;
+@Entity @Table(name="care_records") public class CareRecord{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;@ManyToOne(optional=false) @JoinColumn(name="animal_id",nullable=false) public Animal animal;@ManyToOne(optional=false) @JoinColumn(name="owner_id",nullable=false) public AppUser owner;@Column(nullable=false,length=30) public String recordType;@Column(nullable=false,length=200) public String title;@Column(length=2000) public String notes;@Column(nullable=false) public Instant scheduledAt;public Instant completedAt;@Column(nullable=false) public Instant createdAt=Instant.now();}

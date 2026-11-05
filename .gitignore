@@ -1,0 +1,37 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated builds
+node_modules/
+target/
+dist/
+build/
+coverage/
+
+# Logs, dumps, backups
+*.log
+*.dump
+*.sql.gz
+*.backup
+backups/
+
+# Browser test output
+playwright-report/
+playwright-report/
+test-results/
+frontend/test-results/
+reports/
+frontend/reports/
+
+# Temporary QA and archives
+tmp/
+VetAssist-source*.zip
+
+# IDE and OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.iml

@@ -1,0 +1,2 @@
+package com.vetassist.entity;import jakarta.persistence.*;import java.time.Instant;
+@Entity @Table(name="admin_audit_log") public class AdminAuditLog{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;@ManyToOne @JoinColumn(name="actor_id") public AppUser actor;@Column(nullable=false,length=80) public String action;@Column(nullable=false,length=80) public String targetType;public Long targetId;@Column(length=2000) public String details;@Column(nullable=false) public Instant createdAt=Instant.now();}

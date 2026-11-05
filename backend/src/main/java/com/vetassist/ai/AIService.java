@@ -1,0 +1,1 @@
+package com.vetassist.ai;import com.vetassist.dto.AssessmentRequest;import java.util.*;public interface AIService {Map<String,Object> analyze(AssessmentRequest request,boolean emergency);default Map<String,Object> analyze(AssessmentRequest request,boolean emergency,List<Map<String,String>> sources,String imageType,byte[] imageData){return analyze(request,emergency);}}

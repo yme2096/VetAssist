@@ -1,0 +1,45 @@
+package com.vetassist.ai;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vetassist.dto.AssessmentRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import java.util.List;
+import java.util.Map;
+
+/** Uses Ollama's local OpenAI-compatible chat endpoint and the same strict safety/RAG validation as OpenAI. */
+@Service
+@ConditionalOnExpression("'${vetassist.demo-mode:true}' == 'false' && '${vetassist.ai-enabled:false}' == 'true' && '${vetassist.ai-provider:openai}' == 'ollama'")
+public class OllamaRagAIService implements AIService {
+    private final OpenAiRagAIService validatedChatAdapter;
+    public OllamaRagAIService(
+            @Value("${vetassist.ollama-model:qwen2.5:3b}") String model,
+            @Value("${vetassist.ollama-base-url:http://host.docker.internal:11434}") String baseUrl,
+            ObjectMapper mapper,
+            RestClient.Builder clientBuilder,
+            @Value("${vetassist.ollama-connect-timeout-ms:2000}") int connectTimeoutMs,
+            @Value("${vetassist.ollama-read-timeout-ms:45000}") int readTimeoutMs) {
+        this.validatedChatAdapter = new OpenAiRagAIService("ollama", model, openAiCompatibleUrl(baseUrl),
+                mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, "OLLAMA_RAG");
+    }
+
+    @Override
+    public Map<String, Object> analyze(AssessmentRequest request, boolean emergency) {
+        return validatedChatAdapter.analyze(request, emergency);
+    }
+
+    @Override
+    public Map<String, Object> analyze(AssessmentRequest request, boolean emergency,
+                                       List<Map<String, String>> sources, String imageType, byte[] imageData) {
+        return validatedChatAdapter.analyze(request, emergency, sources, imageType, imageData);
+    }
+
+    private static String openAiCompatibleUrl(String baseUrl) {
+        String normalized = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
+        if (normalized.isBlank()) normalized = "http://host.docker.internal:11434";
+        return normalized.endsWith("/v1") ? normalized : normalized + "/v1";
+    }
+}

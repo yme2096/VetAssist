@@ -1,0 +1,3 @@
+package com.vetassist.entity;
+import jakarta.persistence.*;import java.time.Instant;
+@Entity @Table(name="user_notifications",uniqueConstraints=@UniqueConstraint(columnNames={"user_id","care_record_id"})) public class UserNotification{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;@ManyToOne(optional=false) @JoinColumn(name="user_id",nullable=false) public AppUser user;@ManyToOne @JoinColumn(name="care_record_id") public CareRecord careRecord;@Column(nullable=false,length=200) public String title;@Column(nullable=false,length=1000) public String body;@Column(nullable=false) public Instant createdAt=Instant.now();public Instant readAt;}

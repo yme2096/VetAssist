@@ -1,0 +1,2 @@
+package com.vetassist.entity;import jakarta.persistence.*;import java.time.Instant;
+@Entity @Table(name="call_signals") public class CallSignal{@Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;@ManyToOne(optional=false) @JoinColumn(name="call_id",nullable=false) public CallSession call;@ManyToOne(optional=false) @JoinColumn(name="sender_id",nullable=false) public AppUser sender;@Column(nullable=false,length=20) public String signalType;@Column(columnDefinition="TEXT") public String payload;@Column(nullable=false) public Instant createdAt=Instant.now();}

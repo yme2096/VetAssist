@@ -1,0 +1,1 @@
+export function Disclaimer(){return <div className="disclaimer">ℹ️ VetAssist AI provides informational guidance and does not replace a qualified veterinarian. For severe, worsening, contagious, or emergency conditions, contact a veterinarian immediately.</div>}

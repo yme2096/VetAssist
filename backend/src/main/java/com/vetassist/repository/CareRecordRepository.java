@@ -1,0 +1,2 @@
+package com.vetassist.repository;import com.vetassist.entity.CareRecord;import org.springframework.data.jpa.repository.JpaRepository;import java.time.Instant;import java.util.*;
+public interface CareRecordRepository extends JpaRepository<CareRecord,Long>{List<CareRecord> findAllByOwner_IdOrderByScheduledAtAsc(Long ownerId);List<CareRecord> findAllByScheduledAtLessThanEqualAndCompletedAtIsNull(Instant due);}

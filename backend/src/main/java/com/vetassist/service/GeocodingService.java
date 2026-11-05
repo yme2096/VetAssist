@@ -1,0 +1,8 @@
+package com.vetassist.service;
+import org.springframework.beans.factory.annotation.Value;import org.springframework.stereotype.Service;import org.springframework.web.client.RestClient;import org.springframework.web.util.UriComponentsBuilder;import java.util.*;
+@Service public class GeocodingService{
+ private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(GeocodingService.class);private final String key,endpoint;private final RestClient.Builder builder;
+ public GeocodingService(@Value("${vetassist.maps-api-key:}") String key,@Value("${vetassist.maps-geocoding-url:https://maps.googleapis.com/maps/api/geocode/json}") String endpoint,RestClient.Builder builder){this.key=key;this.endpoint=endpoint;this.builder=builder;}
+ public Optional<Coordinates> geocode(String address){if(key.isBlank()||address==null||address.isBlank())return Optional.empty();try{java.net.URI uri=UriComponentsBuilder.fromUriString(endpoint).queryParam("address",address).queryParam("key",key).build().encode().toUri();Map response=builder.clone().build().get().uri(uri).retrieve().body(Map.class);if(response==null||!"OK".equals(response.get("status")))return Optional.empty();List results=(List)response.get("results");if(results==null||results.isEmpty())return Optional.empty();Map geometry=(Map)((Map)results.get(0)).get("geometry");Map location=(Map)geometry.get("location");return Optional.of(new Coordinates(((Number)location.get("lat")).doubleValue(),((Number)location.get("lng")).doubleValue()));}catch(Exception e){log.warn("Clinic geocoding request failed");return Optional.empty();}}
+ public record Coordinates(double latitude,double longitude){}
+}

@@ -1,0 +1,2 @@
+package com.vetassist.controller;import com.vetassist.service.CareRecordService;import org.springframework.web.bind.annotation.*;import java.util.*;
+@RestController @RequestMapping("/api/notifications") public class NotificationController{private final CareRecordService service;public NotificationController(CareRecordService s){service=s;}@GetMapping public List<Map<String,Object>> list(){return service.notifications();}@PostMapping("/{id}/read") public void read(@PathVariable Long id){service.markRead(id);}}

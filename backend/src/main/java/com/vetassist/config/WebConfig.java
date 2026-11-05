@@ -1,0 +1,2 @@
+package com.vetassist.config;import org.springframework.beans.factory.annotation.Value;import org.springframework.context.annotation.Configuration;import org.springframework.web.servlet.config.annotation.*;
+@Configuration public class WebConfig implements WebMvcConfigurer {@Value("${vetassist.frontend-url:http://localhost:5173}") String frontend;public void addCorsMappings(CorsRegistry r){r.addMapping("/api/**").allowedOrigins(frontend).allowedMethods("GET","POST","PUT","DELETE").allowedHeaders("*");}}

@@ -1,0 +1,25 @@
+# AI and animal health safety
+
+## Behavior and limits
+
+Emergency intake is handled by the deterministic rule screen and a short, bilingual emergency response. It skips knowledge retrieval and does not invoke either OpenAI or Ollama; the event is persisted/escalated immediately after assessment save. A failed or stalled provider therefore cannot delay the emergency result.
+
+### Local Ollama provider
+
+Ollama is optional and selected only on the Spring Boot server using `AI_PROVIDER=ollama`, with `AI_ENABLED=true` and `DEMO_MODE=false`. It shares the reviewed-source gate and response validation with the existing OpenAI adapter. Provider errors, timeouts, missing sources, unsupported image input, or invalid responses return an explicit unavailable result; they do not create an AI diagnosis. Emergency detection/escalation executes independently and preserves emergency severity when Ollama fails. The configured model cannot prescribe medicines or set doses/withdrawal periods. `qwen2.5:3b` has not received clinical validation and has not been live-tested here. Do not enable real case use based on adapter tests alone.
+
+- Emergency detection runs in backend rules before the AI service. The model cannot choose or reduce risk level or veterinarian urgency.
+- With `DEMO_MODE=true`, the app returns clearly labeled rule-based sample guidance. With demo mode off and AI disabled or unavailable, it reports the provider state and retains emergency screening.
+- The OpenAI adapter returns only an observation summary and follow-up questions. It is instructed not to diagnose, recommend medicines, treatment, doses, prognosis, or triage. Unexpected fields and output containing common medicine/dose/diagnosis terms are rejected to a deterministic safe response.
+- Other action and warning sections use fixed safety text. They do not come from model output.
+- Only knowledge excerpts approved by an active, verified veterinarian can be retrieved. Admin-submitted content remains pending until reviewed. No medical sources are seeded; the RAG feature returns no AI summary for a topic until matching sources have been reviewed and approved.
+- Optional JPEG/PNG images up to 3 MB are signature-checked, persisted with the assessment, and sent to OpenAI at low detail only when AI is enabled. The stored image is not exposed by the assessment read API.
+- English and Telugu response generation is supported. Voice entry uses browser speech recognition when available and places recognized text in the observation field.
+
+This is still an informational support tool, not a diagnostic or treatment system. Keyword-based emergency screening can miss emergencies, and model output can still be incomplete or wrong despite validation. Contact a qualified veterinarian for care; do not delay urgent care while waiting for the application.
+
+## Enabling the provider
+
+Set `DEMO_MODE=false`, `AI_ENABLED=true`, `OPENAI_API_KEY`, and optionally `OPENAI_MODEL` and `OPENAI_BASE_URL`. The adapter uses OpenAI Chat Completions with JSON output and vision image input. It is tested with a mocked HTTP provider; no live provider key was available in this environment. Admins must submit source excerpts and a verified veterinarian must approve matching content before RAG summaries are returned.
+
+Never commit API keys, copy medical content without permission, or treat a passing software test as clinical validation. Provider policies, data handling, and operational suitability must be reviewed before use with real records.
