@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const base = process.env.PUBLIC_DEMO_URL || 'https://vetassist-rc-site.onrender.com';
+const base = process.env.PUBLIC_DEMO_URL || 'https://vetassist-rc-web.onrender.com';
 const suffix = Date.now();
 const account = {
   name: `Synthetic farmer ${suffix}`,
@@ -42,11 +42,16 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
   console.log('PUBLIC: create account clicked');
   expect([200, 201]).toContain((await registerResponse).status());
   console.log('PUBLIC: registration accepted');
+  await expect(page.getByRole('heading', { name: 'Care overview' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).first().click();
+  await expect(page).toHaveURL(/\/login$/);
 
   await page.goto(`${base}/login`);
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Password').fill(account.password);
+  const loginResponse = page.waitForResponse(r => r.url().includes('/api/auth/login') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Sign in' }).click();
+  expect((await loginResponse).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Care overview' })).toBeVisible();
   console.log('PUBLIC: farmer login complete');
   await page.getByRole('link', { name: 'My farm' }).click();
