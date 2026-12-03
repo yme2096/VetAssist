@@ -19,6 +19,7 @@ public class KnowledgeEmbeddingService {
     private final int connectMs, readMs;
     private boolean aiEnabled;
     private boolean demoMode = true;
+    private String aiProvider = "openai";
 
     public KnowledgeEmbeddingService(@Value("${vetassist.openai-api-key:}") String key,
             @Value("${vetassist.embedding-model:text-embedding-3-small}") String model,
@@ -32,10 +33,11 @@ public class KnowledgeEmbeddingService {
 
     @Value("${vetassist.ai-enabled:false}") public void setAiEnabled(boolean value) { aiEnabled=value; }
     @Value("${vetassist.demo-mode:true}") public void setDemoMode(boolean value) { demoMode=value; }
+    @Value("${vetassist.ai-provider:openai}") public void setAiProvider(String value) { aiProvider=value; }
 
     /** Patient text is never sent to OpenAI for embeddings in demo mode or while AI is disabled. */
     public Optional<float[]> embed(String text) {
-        if (demoMode || !aiEnabled || key.isBlank() || text==null || text.isBlank()) return Optional.empty();
+        if (demoMode || !aiEnabled || !"openai".equalsIgnoreCase(aiProvider) || key.isBlank() || text==null || text.isBlank()) return Optional.empty();
         try {
             var factory=new SimpleClientHttpRequestFactory();
             factory.setConnectTimeout(Duration.ofMillis(connectMs)); factory.setReadTimeout(Duration.ofMillis(readMs));

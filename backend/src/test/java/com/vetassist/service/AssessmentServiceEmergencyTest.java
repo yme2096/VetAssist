@@ -87,14 +87,14 @@ class AssessmentServiceEmergencyTest {
         when(knowledge.retrieve(any(AssessmentRequest.class))).thenReturn(List.of(Map.of("title","Reviewed breathing guidance","sourceUrl","https://example.test/guidance","excerpt","Reviewed excerpt")));
         when(knowledge.retrieveEmergencyPrecautions(any(AssessmentRequest.class))).thenReturn(Map.of("precautions",List.of(),"sources",List.of()));
         when(ai.analyze(any(AssessmentRequest.class),org.mockito.ArgumentMatchers.eq(true),any(),any(),any()))
-                .thenReturn(Map.of("serviceMode","OPENAI_RAG","summary","Additional reviewed explanation","followUpQuestions",List.of(),"riskLevel","LOW","vetRecommendation","NONE"));
+                .thenReturn(Map.of("serviceMode","GROQ_RAG","summary","Additional reviewed explanation","followUpQuestions",List.of(),"riskLevel","LOW","vetRecommendation","NONE"));
         when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
 
         AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals);
-        service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("openai");
+        service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("groq");
         Map<String,Object> response=service.emergencyExplanation(9L);
 
-        assertEquals("OPENAI_RAG",response.get("serviceMode"));
+        assertEquals("GROQ_RAG",response.get("serviceMode"));
         assertEquals("EMERGENCY",response.get("riskLevel"));
         assertEquals("EMERGENCY",response.get("vetRecommendation"));
         verify(assessments).save(entity);

@@ -98,7 +98,7 @@ public class AssessmentService {
         List<Map<String, String>> sources = knowledge.retrieve(request);
         Map<String, Object> reviewedPrecautions = knowledge.retrieveEmergencyPrecautions(request);
         Map<String, Object> response = new LinkedHashMap<>();
-        boolean configured = !demoMode && aiEnabled && List.of("openai", "ollama").contains(aiProvider.toLowerCase(Locale.ROOT));
+        boolean configured = !demoMode && aiEnabled && List.of("openai", "ollama", "groq").contains(aiProvider.toLowerCase(Locale.ROOT));
         response.put("serviceMode", !configured ? "AI_NOT_CONFIGURED"
                 : sources.isEmpty() ? "RAG_SOURCES_UNAVAILABLE" : "AI_PROVIDER_UNAVAILABLE");
         response.put("riskLevel", "EMERGENCY");
@@ -111,7 +111,7 @@ public class AssessmentService {
             Map<String, Object> generated = ai.analyze(request, true, sources, null, null);
             String mode = Objects.toString(generated.get("serviceMode"), "");
             // Demo and unavailable adapter outputs are status only; never present them as live AI.
-            if ("OPENAI_RAG".equals(mode) || "OLLAMA_RAG".equals(mode)) {
+            if ("OPENAI_RAG".equals(mode) || "OLLAMA_RAG".equals(mode) || "GROQ_RAG".equals(mode)) {
                 response.put("serviceMode", mode);
                 response.put("additionalExplanation", generated.get("summary"));
                 response.put("followUpQuestions", generated.get("followUpQuestions"));

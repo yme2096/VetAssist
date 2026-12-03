@@ -13,7 +13,7 @@ VetAssist is an early safety-focused livestock health support application. It in
 - Consultation request, verified-veterinarian acceptance, completion, and participant-restricted persistent chat (periodic polling, not WebSockets).
 - Guided symptom intake and deterministic emergency screening.
 - Emergency results use immediate bilingual rule-based precautions and skip AI/knowledge calls so a slow provider cannot delay escalation.
-- Configurable OpenAI Chat Completions adapter with strict response validation, reviewed-source retrieval, bilingual output, optional persisted JPEG/PNG input, and browser voice transcription where supported. Image bytes are not sent unless `AI_VISION_ENABLED=true`; emergency rules never send images to AI. Requires provider credentials and veterinarian-approved knowledge content to return grounded AI output.
+- Configurable OpenAI-compatible Chat Completions adapter for OpenAI or Groq with strict response validation, veterinarian-reviewed source retrieval, English/Telugu output, optional persisted JPEG/PNG input, and browser voice transcription where supported. Image bytes are not sent unless `AI_VISION_ENABLED=true`; emergency rules never send images to AI. Requires provider credentials and veterinarian-approved knowledge content to return grounded AI output.
 - Optional server-side Ollama OpenAI-compatible adapter with connection/read timeouts and the same reviewed-source gate/output validator; it never exposes the Ollama port to the browser or Compose network.
 - Public veterinarian discovery is limited to active verified clinicians who opt in to share a clinic phone/address; farmers may use browser location or enter coordinates manually.
 - Emergency event tracking, timestamps, and urgent consultation escalation to the verified-veterinarian request queue (independent of the AI provider).
@@ -73,6 +73,8 @@ OLLAMA_BASE_URL=http://host.docker.internal:11434
 OLLAMA_MODEL=qwen2.5:3b
 ```
 
+Groq can use the same server-side adapter: set `DEMO_MODE=false`, `AI_ENABLED=true`, `AI_PROVIDER=groq`, `AI_API_KEY` to a Groq API key, `AI_BASE_URL=https://api.groq.com/openai/v1`, and `AI_MODEL=qwen/qwen3.8-27b`. Do not enable live AI on the public service until the provider key is authorized. The adapter refuses assessment generation without matching veterinarian-approved sources, and deterministic emergency screening remains independent. Groq Free plan inference is subject to account/model rate limits and has no production availability guarantee. Set Groq data controls before sending any non-synthetic user data. The Groq provider does not call OpenAI's embeddings endpoint; RAG uses lexical matching unless approved chunks already have usable embeddings.
+
 Restart VetAssist with `.\start-vetassist.ps1`. The browser calls only the VetAssist API; Spring Boot reaches Ollama over Docker Desktop's `host.docker.internal` bridge. Ollama is not published by Compose. Add knowledge excerpts in the admin-reviewed knowledge-source workflow and have a verified veterinarian approve them; without reviewed sources, assessment requests intentionally do not call the model. If Ollama is stopped, slow, or returns invalid/unsafe output, the application keeps its independent emergency result and returns an explicit AI-unavailable response. Do not treat any model output as a diagnosis or prescription. The selected `qwen2.5:3b` model is intended for text; use an Ollama vision model only after separately validating image handling. Browser voice transcription depends on browser support and may use browser/vendor services.
 
 On 2026-11-06, a direct local `qwen2.5:3b` request returned structured output, but the authenticated VetAssist browser assessment timed out during model startup and returned the safe `AI_PROVIDER_UNAVAILABLE` fallback. Live inference through the application is therefore unverified. This synthetic test does not establish clinical accuracy. Model quality and clinical usefulness remain unvalidated.
@@ -130,9 +132,9 @@ Open `http://localhost`. PostgreSQL data is stored in the `vetassist-data` volum
 | `FRONTEND_URL` | Allowed browser origin for API CORS |
 | `DEMO_MODE` | `true` shows clearly marked sample guidance/provider data; `false` disables these samples |
 | `AI_ENABLED` | Enable the real provider adapter only with `DEMO_MODE=false` |
-| `AI_PROVIDER` | `openai` or `ollama`; selection is server-side only |
-| `OPENAI_API_KEY` | Required provider credential when AI is enabled |
-| `OPENAI_MODEL`, `OPENAI_BASE_URL` | Optional model and OpenAI-compatible endpoint settings |
+| `AI_PROVIDER` | `openai`, `groq`, or `ollama`; selection is server-side only |
+| `AI_API_KEY` | Required provider credential when AI is enabled (`OPENAI_API_KEY` remains a supported legacy setting) |
+| `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` | Optional generic OpenAI-compatible provider settings (`OPENAI_*` remains supported for existing OpenAI setups) |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Optional local Ollama host endpoint/model (default qwen2.5:3b); no API key required |
 | `OLLAMA_CONNECT_TIMEOUT_MS`, `OLLAMA_READ_TIMEOUT_MS` | Local provider connection and response timeouts |
 | `MAPS_API_KEY` | Google Geocoding API key used to geocode practice addresses during veterinarian approval |
