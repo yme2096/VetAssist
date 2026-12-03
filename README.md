@@ -2,6 +2,8 @@
 
 VetAssist is an early safety-focused livestock health support application. It includes farmer and veterinarian authentication, owner-scoped records, manual veterinarian credential review, consultations, and an optional provider-backed assessment path. It is still an **incomplete, non-production platform**. Do not use it for real clinical decisions or sensitive production records.
 
+**Public restricted demonstration:** <https://vetassist-rc-web.onrender.com>. Use synthetic details only. AI is disabled; assessment guidance is explicitly demonstration-only. Email and credential scanning are not configured, so dependent workflows are unavailable or fail closed. This site is not clinical advice, emergency service, or production approval.
+
 ## Implemented today
 
 - English/Telugu interface with farmer signup/login, a farmer-owned farm profile, and protected farmer routes.

@@ -1,5 +1,11 @@
 # Deployment notes
 
+## Current public restricted demo
+
+The restricted demo is at <https://vetassist-rc-web.onrender.com>. The API is available through same-origin `/api`; live health reported both API and Neon PostgreSQL 16 UP. Render web/API services and Neon database use free plans. The public browser suite passed against the actual HTTPS URL. This is not a production or clinically approved service. AI is disabled, SMTP and ClamAV are not configured, and no verified doctor or admin account was seeded.
+
+To create the first admin, set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (at least 16 characters) only in the Render backend service's protected environment settings and redeploy. After the first account is bootstrapped, remove both variables and redeploy. Never store the password in source control, issues, or these docs.
+
 ## Restricted hosted demonstration status
 
 For the public demonstration path, deploy only the `feature/production-completion` branch and set `RESTRICTED_PUBLIC_DEMO=true`, `DEMO_MODE=true`, `AI_ENABLED=false`, `AI_VISION_ENABLED=false`, `FILE_SCAN_REQUIRED=true`, and `REQUIRE_EMAIL_VERIFICATION=false` until a real SMTP provider is configured. The UI and registration API require acknowledgement that only synthetic data is used. AI output is disabled; local Ollama inference did not pass authenticated live-provider verification. No clinical service or approved veterinarian directory is implied.

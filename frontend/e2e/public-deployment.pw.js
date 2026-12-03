@@ -8,6 +8,19 @@ const account = {
   password: `QArun-${suffix}-VeryLong!9`,
 };
 
+test('public demo blocks direct farmer registration without synthetic-data acknowledgement', async ({ page, request }) => {
+  await page.goto(base);
+  await expect(page.getByText('Restricted demonstration only.')).toBeVisible();
+  const response = await request.post(`${base}/api/auth/register/farmer`, { data: {
+    fullName: 'Unacknowledged synthetic farmer',
+    email: `unacknowledged-${suffix}@example.test`,
+    phone: '+15550103',
+    password: account.password,
+  } });
+  expect(response.status()).toBe(400);
+  expect(await response.json()).toMatchObject({ message: expect.stringContaining('synthetic test information only') });
+});
+
 test('public restricted demo persists synthetic farmer data and keeps emergency escalation available', async ({ page }) => {
   page.on('request', r => { if (r.url().includes('/api/')) console.log('PUBLIC request', r.method(), r.url()); });
   page.on('response', r => { if (r.url().includes('/api/')) console.log('PUBLIC response', r.status(), r.url()); });
@@ -63,6 +76,7 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
   const assessment = await teluguAssessment;
   expect([200, 201]).toContain(assessment.status());
   expect(assessment.request().postDataJSON().language).toBe('te');
+  await expect(page.getByText('Demo guidance only.')).toBeVisible();
 
   await page.locator('header select').selectOption('en');
   await page.getByRole('link', { name: 'Start another check' }).click();

@@ -6,7 +6,7 @@ Updated: 2026-12-03
 
 - Recovered project: `C:\Users\hp\Downloads\JAI PROJECTS\VetAssist`.
 - Branch: `feature/production-completion`.
-- GitHub origin: `https://github.com/yme2096/VetAssist.git`. The reviewed work is committed and pushed to `feature/production-completion` at `bd42c63` (full commit `bd42c63`); `main` remains unchanged. The working tree was clean after push.
+- GitHub origin: `https://github.com/yme2096/VetAssist.git`. Deployment work is pushed to `feature/production-completion`; `main` remains unchanged. See `git log -1` for the final checkpoint hash.
 - The previously expected `C:\Users\hp\Downloads\VetAssist` path does not exist. Do not replace the recovered project with the older remote `main` checkout.
 - `.env` and `backend/.env` are ignored and untracked. Never stage them.
 - Preserve all current working changes. No database volume was reset or removed.
@@ -20,8 +20,15 @@ Updated: 2026-12-03
 - A separate live-AI Playwright configuration is present to test a genuinely configured provider; it is excluded from the default RC suite to prevent a provider failure being represented as a product-flow success.
 - Fresh local Docker rebuild succeeded; PostgreSQL, backend and frontend containers healthy and `/api/health` returned API/database UP.
 - Fresh backend `mvn test`: **45 passed, 0 failures/errors/skips**, including clean Flyway V1–V16 test migration and restricted-demo consent tests. Fresh frontend tests: **7 passed across 4 files**; production build succeeded. Fresh default Playwright suite against the rebuilt app: **4 passed** (restricted consent, end-to-end farmer/vet/admin workflow, mobile/location permission handling, inert XSS/SQL-like input).
-- A dedicated Neon PostgreSQL 16 free project `vetassist-restricted-demo` was provisioned for the requested deployment; it is a new empty database, separate from the QA volume and unrelated Neon project. No application service has yet been deployed from this checkpoint.
-- Public hosting remains pending until the reviewed branch changes are pushed and the backend/frontend services can be configured and verified. Do not claim a public URL until the actual HTTPS page and its connected API/database are checked.
+- A dedicated Neon PostgreSQL 16 project `vetassist-restricted-demo` was provisioned for the hosted demonstration; it is separate from the local QA volume and unrelated Neon project. The live API reports its PostgreSQL database UP.
+- Restricted demo is publicly deployed over HTTPS at `https://vetassist-rc-web.onrender.com`. Render services `vetassist-rc-web` (Nginx/React) and `vetassist-rc-api` (Spring Boot) are on the free plan; API is connected to the new Neon project. Same-origin `/api/health` returned HTTP 200 with API/database UP. Frontend deep route `/register` returned HTTP 200.
+- Public Playwright against the deployed URL: **2 passed**. Verified no-consent rejection, synthetic farmer registration/login, farm and animal persistence across hard reload, Telugu assessment with visible `Demo guidance only.`, and emergency escalation. It did not test real AI, email, ClamAV uploads, admin, verified doctors, or clinical use.
+- Local Playwright on rebuilt Docker stack: **4 passed** after matching its allowed CORS origin. Backend Maven **45 passed**, frontend Vitest **7 passed**, Vite production build succeeded, and Docker PostgreSQL/API/frontend were healthy.
+- AI is disabled on the public site. Authenticated local Ollama assessment did not pass real-provider validation because output was truncated. Deterministic emergency detection and escalation work without AI.
+- No production administrator account was provisioned. To bootstrap the first admin, set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (16+ characters) only as protected Render backend environment variables and redeploy; unset those bootstrap variables after creation. No admin password is in source or chat.
+- Demo restrictions: synthetic records only and explicit signup consent; demo guidance only; credential uploads fail closed until ClamAV exists; email delivery is not live; no real veterinarian profiles/contact numbers were seeded.
+- Current hosting amount is **$0/month on selected free plans**, subject to included bandwidth, build, compute and database quotas. Free services may sleep or throttle/suspend when quotas are exhausted; this is not durable production hosting.
+- Do not claim production readiness. Dependency-Check Java/CPE findings remain untriaged; no penetration test, clinical/legal/privacy approval, live external provider test, hosted backup/restore drill, or independent TLS review was performed.
 
 - Backend `mvn test`: **42 passed, 0 failures/errors/skips** after removing out-of-scope call functionality and adding a specific not-found handler. Clean H2 migration executed Flyway V1–V16.
 - Frontend `npm test -- --run`: **7 passed across 4 files**. `npm run build` succeeded. `npm audit --audit-level=high` and `npm audit --omit=dev --audit-level=high`: **0 vulnerabilities**.

@@ -1,5 +1,11 @@
 # VetAssist production readiness report
 
+## Live restricted demonstration (2026-12-03)
+
+Public URL: https://vetassist-rc-web.onrender.com. React/Nginx, Spring Boot API, and a separate Neon PostgreSQL 16 project are deployed on free plans. The HTTPS homepage and deep registration route returned HTTP 200; same-origin API health returned HTTP 200 with database UP. The public Playwright suite passed 2/2 for synthetic-consent rejection, farmer registration/login, farm/animal persistence after reload, Telugu demo guidance, and independent emergency escalation.
+
+This is restricted demonstration only. AI is disabled because authenticated live Ollama inference failed response validation and no hosted inference credential was supplied. Demo fallback is labelled. Credential uploads fail closed because ClamAV is not configured. SMTP is not configured, so verification/recovery delivery is unavailable. No admin, verified veterinarian, real contact, or clinical data is seeded. Free hosting may sleep or exhaust quota. The app is not production-ready; Java Dependency-Check findings, independent security review, clinical/legal/privacy approvals, hosted backup/restore, and live external integrations remain unresolved.
+
 Assessment date: 2026-12-03. Branch: `feature/production-completion`. This report records the current local test run. It does not claim public deployment, clinical approval, or legal approval.
 
 ## Readiness matrix
@@ -17,8 +23,8 @@ Assessment date: 2026-12-03. Branch: `feature/production-completion`. This repor
 | Administration, analytics and audit | Partially verified | Browser credential review and account activation state passed; security-event/outbox authorization has backend coverage | Analytics/event coverage incomplete; audit is not tamper-evident; monitoring not centrally configured |
 | Email delivery | Adapter/outbox locally tested; provider unverified | Backend tests cover retry/dead-letter behavior; admin view/API exists | No SMTP credentials, actual delivery, bounce handling or SLA verification |
 | PostgreSQL and migrations | Fresh local install verified | Isolated PostgreSQL 16 healthy; fresh database migrated V1–V16; `/api/health` reported API/database UP | Production backup schedule/PITR and current-cycle restore test not performed |
-| Docker/deployment | Local images and stack verified; production deployment absent | Backend/frontend images built; all three containers healthy; production Compose syntax validated with placeholders | No hosting target, domain, TLS, production secret manager, centralized logs, persistent production file store or rollout |
-| Frontend and browser tests | Passed locally | Vitest **7/7**; Vite build passed; Playwright **3/3** against rebuilt Docker application at `http://localhost` | No full accessibility/device/browser matrix; local browser is not production acceptance |
+| Docker/deployment | Restricted hosted demo live; not production | Render frontend/API and Neon PostgreSQL 16 live; public HTTPS and database health verified; local Docker stack healthy | Free-tier sleep/quotas, no central monitoring or hosted backup drill; no production operations review |
+| Frontend and browser tests | Local and deployed browser flows passed | Vitest **7/7**; Vite build passed; local Playwright **4/4**; public Playwright **2/2** against deployed HTTPS service | No broad accessibility/device/browser matrix; limited public flow only |
 | Dependency/container security | Mixed; not cleared | NPM audit **0** vulnerabilities for full and production dependencies. Trivy reported **0 HIGH/CRITICAL Ubuntu OS package findings** on backend image | OWASP Dependency-Check Java/CPE findings are untriaged; Trivy Java dependency database was excluded; no penetration test or independent review |
 
 ## Verification record
