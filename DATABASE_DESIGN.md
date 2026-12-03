@@ -1,6 +1,6 @@
 # Database design
 
-Flyway migrations V1–V12 define the PostgreSQL schema. PostgreSQL 16 is used in Compose; backend integration tests also validate migrations against H2 PostgreSQL mode. Hibernate runs with `ddl-auto=validate`, so schema changes belong in a new migration.
+Flyway migrations V1–V15 define the PostgreSQL schema on `feature/production-completion`. V13 adds single-use account-action tokens and email outbox, V14 adds veterinarian-reviewable knowledge chunks and optional embeddings, and V15 adds security event records. PostgreSQL 16 is used in Compose; backend integration tests validate migrations against H2 PostgreSQL mode. Hibernate runs with `ddl-auto=validate`, so future schema changes belong in a new migration.
 
 ```mermaid
 erDiagram

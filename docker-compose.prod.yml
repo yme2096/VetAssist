@@ -4,6 +4,11 @@ services:
       DEMO_MODE: "false"
       FRONTEND_URL: https://${DOMAIN:?Set DOMAIN to your public hostname}
       FILE_SCAN_REQUIRED: "true"
+      REQUIRE_EMAIL_VERIFICATION: "true"
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST for account verification and password recovery}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Set MAIL_USERNAME for account email delivery}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Set MAIL_PASSWORD through deployment secrets}
   frontend:
     ports: !reset []
   edge:

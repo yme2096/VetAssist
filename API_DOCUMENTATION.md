@@ -37,7 +37,7 @@ Example farm: `{"name":"Green Farm","village":"Anantapur","district":"Anantapur"
 
 ### Assessment input and AI configuration
 
-`POST /health-assessments` accepts the structured symptom fields above, plus optional `language` (`en` or `te`). `POST /health-assessments/with-image` accepts multipart `assessment` JSON and an optional signature-checked JPEG/PNG `image` up to 3 MB. Assessments and optional images are persisted with owner checks. Voice input is transcribed in supported browsers and submitted as text.
+`POST /health-assessments` accepts the structured symptom fields above, plus optional `language` (`en` or `te`). `POST /health-assessments/with-image` accepts multipart `assessment` JSON and an optional signature-checked JPEG/PNG `image` up to 3 MB. Assessments and optional images are persisted with owner checks. Image bytes are forwarded only with `AI_VISION_ENABLED=true`; the default is false. If vision is disabled or emergency rules run, `result.imageAnalysisStatus` identifies that the image was not analyzed. Voice input is transcribed in supported browsers and submitted as text.
 
 The OpenAI adapter is enabled only when `DEMO_MODE=false` and `AI_ENABLED=true`; set `OPENAI_API_KEY`, with optional `OPENAI_MODEL` and `OPENAI_BASE_URL`. It will not call the model without matching veterinarian-approved knowledge excerpts. Admins submit source records at `/admin/knowledge-sources`; active verified veterinarians review them at `/veterinarian/knowledge-sources/pending` and approve or reject using `/veterinarian/knowledge-sources/{id}/review`. Only approved sources are retrievable. Model output cannot control emergency status and is validated before use. Without a key or matching reviewed sources, the API returns an explicit unavailable/ungrounded status and safe fallback.
 
@@ -86,9 +86,9 @@ An emergency assessment automatically creates an owner-scoped event with status 
 - `POST /care-records/{id}/complete` — owning farmer marks the item complete.
 - `GET /notifications`, `POST /notifications/{id}/read` — current account's in-app reminder notifications. The hourly scheduler creates a notification once a reminder is within three days. There is no SMS/email adapter.
 
-## WebRTC calls
+## Video calling
 
-Consultation participants can `POST /consultations/{id}/calls` to start a call, `GET` the call list, respond with `POST /calls/{callId}/response?action=ACCEPT|REJECT`, and end via `POST /calls/{callId}/end`. Connected participants exchange `OFFER`, `ANSWER`, `ICE`, and `RESTART_OFFER` messages through `POST /calls/{callId}/signals` and poll with `GET /calls/{callId}/signals?after={signalId}`. `GET /calls/ice-servers` returns STUN and, when configured, one-hour TURN REST credentials. The frontend uses browser `RTCPeerConnection`, camera/microphone capture, and automatic ICE restart on failure. Signaling is persistent REST polling, not WebSocket delivery; configure HTTPS and coturn for reliable NAT traversal.
+Audio/video calling is outside the current product scope. Call signaling endpoints and frontend controls are removed and return HTTP 404. The V11 migration remains unchanged for compatibility with databases where it has already been applied; those legacy tables are not used by the application.
 
 ## Admin operations
 
@@ -98,3 +98,10 @@ Consultation participants can `POST /consultations/{id}/calls` to start a call, 
 - `GET /admin/knowledge-sources`, `POST /admin/knowledge-sources` manage pending veterinarian-reviewed RAG sources.
 
 Authentication paths are limited to 30 requests per source IP per minute per API instance. This in-memory limit is not shared across replicas; use an API gateway or WAF in a deployed environment.
+# Account verification and recovery
+
+The public account endpoints are `POST /api/auth/verification/request`, `POST /api/auth/verify-email`, `POST /api/auth/password/forgot`, and `POST /api/auth/password/reset`. Forgot/reset-request responses are generic to avoid account enumeration. Reset accepts `{ "token": "…", "password": "10–72 characters" }`; verification accepts `{ "token": "…" }`. Registration returns a verification-required response instead of issuing a session when `REQUIRE_EMAIL_VERIFICATION=true`. Existing accounts remain verified by migration V13.
+
+`POST /api/admin/knowledge-sources/document` accepts multipart fields `title`, optional `species`, `topicTags`, `sourceUrl`, and `file` (`.txt` or text PDF, max 5 MB). Uploads create pending knowledge sources; only verified veterinarians may approve them. Scanned PDF OCR is unsupported.
+
+Admins can inspect `GET /api/admin/email-delivery`, retry dead-letter messages with `POST /api/admin/email-delivery/{id}/retry`, and inspect the latest 100 security events at `GET /api/admin/security-events`. Admin APIs require the ADMIN role. Email status `SENT` records SMTP acceptance, not proof of inbox delivery.

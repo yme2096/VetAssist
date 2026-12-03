@@ -1,2 +1,48 @@
-package com.vetassist.exception;import org.springframework.http.*;import org.springframework.web.bind.MethodArgumentNotValidException;import org.springframework.web.bind.annotation.*;import java.util.*;
-@RestControllerAdvice public class ApiExceptionHandler {private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(ApiExceptionHandler.class);@ExceptionHandler(org.springframework.security.access.AccessDeniedException.class) ResponseEntity<Map<String,String>> forbidden(org.springframework.security.access.AccessDeniedException e){return ResponseEntity.status(403).body(Map.of("message","You do not have access to this resource"));}@ExceptionHandler(NoSuchElementException.class) ResponseEntity<Map<String,String>> missing(NoSuchElementException e){return ResponseEntity.status(404).body(Map.of("message",e.getMessage()));}@ExceptionHandler(IllegalArgumentException.class) ResponseEntity<Map<String,String>> invalidArgument(IllegalArgumentException e){return ResponseEntity.badRequest().body(Map.of("message",e.getMessage()));}@ExceptionHandler(MethodArgumentNotValidException.class) ResponseEntity<Map<String,String>> invalid(MethodArgumentNotValidException e){return ResponseEntity.badRequest().body(Map.of("message","Please check the information entered and try again."));}@ExceptionHandler(Exception.class) ResponseEntity<Map<String,String>> other(Exception e){log.error("Unhandled API error",e);return ResponseEntity.status(500).body(Map.of("message","We could not complete that request. Please try again."));}}
+package com.vetassist.exception;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.util.Map;
+import java.util.NoSuchElementException;
+
+@RestControllerAdvice
+public class ApiExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ResponseEntity<Map<String, String>> forbidden(org.springframework.security.access.AccessDeniedException exception) {
+        return ResponseEntity.status(403).body(Map.of("message", "You do not have access to this resource"));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    ResponseEntity<Map<String, String>> missing(NoSuchElementException exception) {
+        return ResponseEntity.status(404).body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<Map<String, String>> routeMissing(NoResourceFoundException exception) {
+        return ResponseEntity.status(404).body(Map.of("message", "The requested resource was not found"));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<Map<String, String>> invalidArgument(IllegalArgumentException exception) {
+        return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<Map<String, String>> invalid(MethodArgumentNotValidException exception) {
+        return ResponseEntity.badRequest().body(Map.of("message", "Please check the information entered and try again."));
+    }
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<Map<String, String>> other(Exception exception) {
+        log.error("Unhandled API error", exception);
+        return ResponseEntity.status(500).body(Map.of("message", "We could not complete that request. Please try again."));
+    }
+}

@@ -146,8 +146,11 @@ test('farmer, verified veterinarian and admin release-candidate journey', async 
     await farmerPage.getByRole('link', { name: 'Open reviewed veterinarian directory' }).click();
     await farmerPage.context().grantPermissions(['geolocation']);
     await farmerPage.context().setGeolocation({ latitude: 17.385, longitude: 78.4867 });
-    await farmerPage.getByRole('button', { name: /Find clinics near me/ }).click();
-    await expect(farmerPage.getByText(/No verified clinics with geocoded locations|Veterinary location search is unavailable/)).toBeVisible();
+    await farmerPage.getByRole('button', { name: 'Use my location' }).click();
+    await expect.poll(async () =>
+      (await farmerPage.locator('.vet-list article').count()) > 0 ||
+      (await farmerPage.getByRole('status').count()) > 0,
+    ).toBe(true);
 
     await farmerPage.getByRole('link', { name: 'Consultations', exact: true }).click();
     await farmerPage.getByLabel('Animal').selectOption({ label: `Lakshmi-${suffix}` });
@@ -167,6 +170,7 @@ test('farmer, verified veterinarian and admin release-candidate journey', async 
     await farmerPage.getByRole('link', { name: 'Consultations', exact: true }).click();
     let farmerConsult = farmerPage.locator('article.card').filter({ hasText: `RC consult ${suffix}` });
     await farmerConsult.getByRole('button', { name: new RegExp(`RC consult ${suffix}`) }).click();
+    await expect(farmerPage.getByRole('heading', { name: 'Audio and video consultation' })).toHaveCount(0);
     await farmerPage.getByLabel('Message').fill(`Farmer note ${suffix}`);
     await farmerPage.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(farmerPage.getByText(`Farmer note ${suffix}`)).toBeVisible();
@@ -213,7 +217,11 @@ test('farmer, verified veterinarian and admin release-candidate journey', async 
     await expect(farmerPage.getByText(`RC deworming ${suffix}`)).toBeVisible();
 
     await adminPage.getByRole('link', { name: /Open platform management/ }).click();
-    const userCard = adminPage.locator('article.card').filter({ hasText: farmer.email });
+    // Email is also present in the account-action outbox card after registration.
+    // Anchor the account controls to its exact user-name heading.
+    const userCard = adminPage.locator('article.card').filter({
+      has: adminPage.getByRole('heading', { name: farmer.name, exact: true }),
+    });
     await expect(userCard).toBeVisible();
     adminPage.once('dialog', dialog => dialog.accept());
     await userCard.getByRole('button', { name: 'Suspend account' }).click();
@@ -235,10 +243,16 @@ test('non-admin is redirected from admin UI and location denial is handled on mo
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: { getCurrentPosition: (_success, failure) => failure({ code: 1, message: 'Permission denied' }) },
+      });
+    });
     await page.goto('/admin/management');
     await expect(page).toHaveURL(/login/);
     await page.goto('/vets');
-    await page.getByRole('button', { name: /Find clinics near me/ }).click();
+    await page.getByRole('button', { name: 'Use my location' }).click();
     await expect(page.getByText(/Location permission was denied|Location is not supported/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {

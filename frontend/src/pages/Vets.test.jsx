@@ -1,0 +1,7 @@
+// @vitest-environment jsdom
+import {afterEach,describe,expect,it,vi} from 'vitest';import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';import Vets from './Vets';import {vetApi} from '../services/api';
+vi.mock('../services/api',()=>({vetApi:{nearby:vi.fn()}}));afterEach(()=>{cleanup();vi.clearAllMocks()});
+describe('veterinarian discovery',()=>{
+ it('searches using farmer-entered coordinates and shows consented contact details',async()=>{vetApi.nearby.mockResolvedValue({data:[{name:'Dr Test',clinicName:'Test Clinic',address:'Clinic Road',phone:'+911234567890',distanceKm:4.2,mapsUrl:'https://maps.example.test'}]});render(<Vets/>);fireEvent.change(screen.getByLabelText('Latitude'),{target:{value:'17.385'}});fireEvent.change(screen.getByLabelText('Longitude'),{target:{value:'78.4867'}});fireEvent.click(screen.getByRole('button',{name:'Search coordinates'}));await waitFor(()=>expect(vetApi.nearby).toHaveBeenCalledWith(17.385,78.4867,50));expect(await screen.findByText('Test Clinic')).toBeTruthy();expect(screen.getByRole('link',{name:/Call clinic/}).getAttribute('href')).toBe('tel:+911234567890');});
+ it('rejects invalid coordinates without calling the discovery API',()=>{render(<Vets/>);fireEvent.change(screen.getByLabelText('Latitude'),{target:{value:'91'}});fireEvent.change(screen.getByLabelText('Longitude'),{target:{value:'12'}});fireEvent.click(screen.getByRole('button',{name:'Search coordinates'}));expect(screen.getByRole('status').textContent).toMatch(/valid latitude/i);expect(vetApi.nearby).not.toHaveBeenCalled();});
+});

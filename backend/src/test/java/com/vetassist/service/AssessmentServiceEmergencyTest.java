@@ -53,11 +53,12 @@ class AssessmentServiceEmergencyTest {
                 List.of("Difficulty breathing"), "", "LESS_THAN_6_HOURS", "NORMAL", "NORMAL",
                 true, false, null, false, false, "en");
 
-        var result = service.create(request);
+        var result = service.create(request, new byte[]{1, 2, 3}, "image/jpeg");
 
         assertTrue(result.emergency());
         assertEquals("EMERGENCY", result.riskLevel());
         assertEquals("EMERGENCY_RULES", result.result().get("serviceMode"));
+        assertEquals("NOT_ANALYZED_EMERGENCY_BYPASS", result.result().get("imageAnalysisStatus"));
         assertTrue(((String) result.result().get("summary")).contains("do not wait for an AI response"));
         verifyNoInteractions(ai, knowledge);
         verify(emergencies).detected(any(HealthAssessment.class));

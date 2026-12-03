@@ -15,15 +15,22 @@ import java.util.Map;
 @ConditionalOnExpression("'${vetassist.demo-mode:true}' == 'false' && '${vetassist.ai-enabled:false}' == 'true' && '${vetassist.ai-provider:openai}' == 'ollama'")
 public class OllamaRagAIService implements AIService {
     private final OpenAiRagAIService validatedChatAdapter;
+    @org.springframework.beans.factory.annotation.Autowired
     public OllamaRagAIService(
             @Value("${vetassist.ollama-model:qwen2.5:3b}") String model,
             @Value("${vetassist.ollama-base-url:http://host.docker.internal:11434}") String baseUrl,
             ObjectMapper mapper,
             RestClient.Builder clientBuilder,
             @Value("${vetassist.ollama-connect-timeout-ms:2000}") int connectTimeoutMs,
-            @Value("${vetassist.ollama-read-timeout-ms:45000}") int readTimeoutMs) {
+            @Value("${vetassist.ollama-read-timeout-ms:45000}") int readTimeoutMs,
+            @Value("${vetassist.ai-vision-enabled:false}") boolean visionEnabled) {
         this.validatedChatAdapter = new OpenAiRagAIService("ollama", model, openAiCompatibleUrl(baseUrl),
-                mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, "OLLAMA_RAG");
+                mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, "OLLAMA_RAG", visionEnabled);
+    }
+
+    public OllamaRagAIService(String model, String baseUrl, ObjectMapper mapper, RestClient.Builder clientBuilder,
+                              int connectTimeoutMs, int readTimeoutMs) {
+        this(model, baseUrl, mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, false);
     }
 
     @Override
