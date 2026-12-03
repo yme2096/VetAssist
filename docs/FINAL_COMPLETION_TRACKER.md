@@ -6,7 +6,7 @@ Updated: 2026-12-03
 
 - Recovered project: `C:\Users\hp\Downloads\JAI PROJECTS\VetAssist`.
 - Branch: `feature/production-completion`.
-- GitHub origin: `https://github.com/yme2096/VetAssist.git`; only `main` is published. Local feature branch and `main` currently point at the same starting commit; the advanced work is uncommitted in this checkout.
+- GitHub origin: `https://github.com/yme2096/VetAssist.git`. The reviewed work is committed and pushed to `feature/production-completion` at `bd42c63` (full commit `bd42c63`); `main` remains unchanged. The working tree was clean after push.
 - The previously expected `C:\Users\hp\Downloads\VetAssist` path does not exist. Do not replace the recovered project with the older remote `main` checkout.
 - `.env` and `backend/.env` are ignored and untracked. Never stage them.
 - Preserve all current working changes. No database volume was reset or removed.
@@ -43,4 +43,4 @@ Updated: 2026-12-03
 1. Authenticated live AI inference through VetAssist remains unverified; this host's Ollama startup timed out. OpenAI credentials were not supplied.
 2. No authorized hosting target/domain/cloud backend and database are configured. No public deployment URL can be claimed; provisioning paid resources requires explicit approval.
 3. Clinical review, official credential verification, live SMTP/Maps/ClamAV, hostile-file corpus testing, Java dependency-CVE triage, independent security/privacy review, and production backup/recovery operations remain external or unverified.
-4. Keep this checkpoint on `feature/production-completion`; do not merge to `main` until the live AI acceptance gate and review requirements are met.
+4. Keep the pushed checkpoint on `feature/production-completion`; do not merge to `main` until the live AI acceptance gate and review requirements are met.
