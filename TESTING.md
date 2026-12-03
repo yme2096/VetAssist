@@ -1,5 +1,13 @@
 # Current execution record — 2026-12-03
 
+## Assessment experience update — 2026-12-03
+
+- Backend: `mvn test -q` — **56 tests passed**, 0 failures/errors/skips.
+- Frontend: `npm test -- --run` — **9 passed in 5 files**; `npm run build` passed.
+- Browser: `PUBLIC_DEMO_URL=http://localhost:5173 npx playwright test --config=playwright.public-demo.config.js` against the rebuilt Docker app — **2 passed**. The journey exercised English and Telugu, emergency and non-emergency reports, immediate trigger evidence, emergency escalation, and the optional-guidance status. It confirmed `AI_NOT_CONFIGURED` and no AI explanation in restricted demo mode.
+- Docker: backend and frontend rebuilt and healthy; PostgreSQL volume preserved. The browser journey confirmed API and database health and persisted farmer/animal data.
+- Provider status: this is not evidence of live inference. Demo mode and AI-disabled configuration are intentional; no OpenAI/Ollama request was made. No approved production knowledge or live provider credential was used.
+
 - Backend: `mvn test` — **42 passed**, 0 failures/errors/skips.
 - Frontend: `npm test -- --run` — **7 passed in 4 files**; `npm run build` passed.
 - Dependency audit: `npm audit --audit-level=high` and `npm audit --omit=dev --audit-level=high` — **0 vulnerabilities**.

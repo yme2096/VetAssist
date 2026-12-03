@@ -15,6 +15,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +25,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 
 class AssessmentServiceEmergencyTest {
     @AfterEach
@@ -59,9 +62,68 @@ class AssessmentServiceEmergencyTest {
         assertEquals("EMERGENCY", result.riskLevel());
         assertEquals("EMERGENCY_RULES", result.result().get("serviceMode"));
         assertEquals("NOT_ANALYZED_EMERGENCY_BYPASS", result.result().get("imageAnalysisStatus"));
-        assertTrue(((String) result.result().get("summary")).contains("do not wait for an AI response"));
+        assertTrue(((String) result.result().get("summary")).contains("Breathing difficulty or abnormal breathing"));
+        assertEquals(List.of("Breathing difficulty or abnormal breathing"), result.result().get("triggeredObservations"));
         verifyNoInteractions(ai, knowledge);
         verify(emergencies).detected(any(HealthAssessment.class));
         verify(emergencies).eventId(null);
+    }
+
+    @Test
+    void optionalExplanationRunsOnlyAfterEmergencyAndCannotLowerPersistedRisk() {
+        HealthAssessmentRepository assessments = mock(HealthAssessmentRepository.class);
+        AIService ai = mock(AIService.class);
+        AppUserRepository users = mock(AppUserRepository.class);
+        KnowledgeRetrievalService knowledge = mock(KnowledgeRetrievalService.class);
+        EmergencyEscalationService emergencies = mock(EmergencyEscalationService.class);
+        AnimalRepository animals = mock(AnimalRepository.class);
+        AppUser farmer = new AppUser(); farmer.id=7L; farmer.email="owner@example.test"; farmer.role=UserRole.FARMER;
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(farmer.email,"test"));
+        when(users.findByEmail(farmer.email)).thenReturn(Optional.of(farmer));
+        HealthAssessment entity = new HealthAssessment(); entity.id=9L; entity.owner=farmer; entity.emergency=true;
+        entity.animalType="Cow"; entity.language="en"; entity.symptoms=List.of("Difficulty breathing");
+        entity.duration="LESS_THAN_6_HOURS"; entity.aiResult="{\"serviceMode\":\"EMERGENCY_RULES\",\"riskLevel\":\"EMERGENCY\"}";
+        when(assessments.findByIdAndOwner_Id(9L,farmer.id)).thenReturn(Optional.of(entity));
+        when(knowledge.retrieve(any(AssessmentRequest.class))).thenReturn(List.of(Map.of("title","Reviewed breathing guidance","sourceUrl","https://example.test/guidance","excerpt","Reviewed excerpt")));
+        when(knowledge.retrieveEmergencyPrecautions(any(AssessmentRequest.class))).thenReturn(Map.of("precautions",List.of(),"sources",List.of()));
+        when(ai.analyze(any(AssessmentRequest.class),org.mockito.ArgumentMatchers.eq(true),any(),any(),any()))
+                .thenReturn(Map.of("serviceMode","OPENAI_RAG","summary","Additional reviewed explanation","followUpQuestions",List.of(),"riskLevel","LOW","vetRecommendation","NONE"));
+        when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
+
+        AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals);
+        service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("openai");
+        Map<String,Object> response=service.emergencyExplanation(9L);
+
+        assertEquals("OPENAI_RAG",response.get("serviceMode"));
+        assertEquals("EMERGENCY",response.get("riskLevel"));
+        assertEquals("EMERGENCY",response.get("vetRecommendation"));
+        verify(assessments).save(entity);
+        assertTrue(entity.aiResult.contains("additionalGuidance"));
+    }
+
+    @Test
+    void demoModeDoesNotUseDemoAdapterAsLiveEmergencyExplanation() {
+        HealthAssessmentRepository assessments = mock(HealthAssessmentRepository.class);
+        AIService ai = mock(AIService.class);
+        AppUserRepository users = mock(AppUserRepository.class);
+        KnowledgeRetrievalService knowledge = mock(KnowledgeRetrievalService.class);
+        EmergencyEscalationService emergencies = mock(EmergencyEscalationService.class);
+        AnimalRepository animals = mock(AnimalRepository.class);
+        AppUser farmer = new AppUser(); farmer.id=7L; farmer.email="owner@example.test";
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(farmer.email,"test"));
+        when(users.findByEmail(farmer.email)).thenReturn(Optional.of(farmer));
+        HealthAssessment entity = new HealthAssessment(); entity.id=9L; entity.owner=farmer; entity.emergency=true;
+        entity.animalType="Cow"; entity.language="en"; entity.symptoms=List.of("Difficulty breathing");
+        entity.aiResult="{\"serviceMode\":\"EMERGENCY_RULES\",\"riskLevel\":\"EMERGENCY\"}";
+        when(assessments.findByIdAndOwner_Id(9L,farmer.id)).thenReturn(Optional.of(entity));
+        when(knowledge.retrieve(any(AssessmentRequest.class))).thenReturn(List.of(Map.of("title","Approved","sourceUrl","","excerpt","text")));
+        when(knowledge.retrieveEmergencyPrecautions(any(AssessmentRequest.class))).thenReturn(Map.of("precautions",List.of(),"sources",List.of()));
+        when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
+
+        AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals);
+        Map<String,Object> response=service.emergencyExplanation(9L);
+        assertEquals("AI_NOT_CONFIGURED",response.get("serviceMode"));
+        assertEquals("EMERGENCY",response.get("riskLevel"));
+        verify(ai,never()).analyze(any(),anyBoolean(),any(),any(),any());
     }
 }
