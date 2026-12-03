@@ -23,14 +23,15 @@ public class OllamaRagAIService implements AIService {
             RestClient.Builder clientBuilder,
             @Value("${vetassist.ollama-connect-timeout-ms:2000}") int connectTimeoutMs,
             @Value("${vetassist.ollama-read-timeout-ms:45000}") int readTimeoutMs,
-            @Value("${vetassist.ai-vision-enabled:false}") boolean visionEnabled) {
+            @Value("${vetassist.ai-vision-enabled:false}") boolean visionEnabled,
+            @Value("${vetassist.ai-max-output-tokens:256}") int maxOutputTokens) {
         this.validatedChatAdapter = new OpenAiRagAIService("ollama", model, openAiCompatibleUrl(baseUrl),
-                mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, "OLLAMA_RAG", visionEnabled);
+                mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, "OLLAMA_RAG", visionEnabled, maxOutputTokens);
     }
 
     public OllamaRagAIService(String model, String baseUrl, ObjectMapper mapper, RestClient.Builder clientBuilder,
                               int connectTimeoutMs, int readTimeoutMs) {
-        this(model, baseUrl, mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, false);
+        this(model, baseUrl, mapper, clientBuilder, connectTimeoutMs, readTimeoutMs, false, 256);
     }
 
     @Override

@@ -21,7 +21,10 @@ async function register(page, account, route = '/register') {
   await page.goto(route);
   await page.getByLabel('Full name').fill(account.name);
   await page.getByLabel('Email').fill(account.email);
+  await page.getByLabel('Mobile number').fill('+15550102');
   await page.getByLabel('Password').fill(account.password);
+  const demoConsent = page.getByRole('checkbox', { name: /synthetic test details only/i });
+  if (await demoConsent.count()) await demoConsent.check();
   const registration = page.waitForResponse(response => response.url().includes('/api/auth/register/') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Create account' }).click();
   const response = await registration;
@@ -34,6 +37,21 @@ async function login(page, account) {
   await page.getByLabel('Password').fill(account.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
+
+test('restricted demo shows the synthetic-data notice and rejects direct registration without acknowledgement', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.getByText('Restricted demonstration only.')).toBeVisible();
+  await page.goto('/register');
+  await expect(page.getByRole('checkbox', { name: /synthetic test details only/i })).toBeVisible();
+  const response = await request.post('/api/auth/register/farmer', { data: {
+    fullName: 'Unacknowledged synthetic farmer',
+    email: `unacknowledged-${Date.now()}@example.test`,
+    phone: '+15550103',
+    password: qaPassword,
+  }});
+  expect(response.status()).toBe(400);
+  expect(await response.json()).toMatchObject({ message: expect.stringContaining('synthetic test information only') });
+});
 
 test('farmer, verified veterinarian and admin release-candidate journey', async ({ browser }) => {
   const farmerContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });

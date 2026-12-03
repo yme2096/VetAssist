@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: '**/*.pw.js',
+  testMatch: '**/release-candidate.pw.js',
   fullyParallel: false,
   workers: 1,
   timeout: 180000,

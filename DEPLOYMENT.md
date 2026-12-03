@@ -1,5 +1,13 @@
 # Deployment notes
 
+## Restricted hosted demonstration status
+
+For the public demonstration path, deploy only the `feature/production-completion` branch and set `RESTRICTED_PUBLIC_DEMO=true`, `DEMO_MODE=true`, `AI_ENABLED=false`, `AI_VISION_ENABLED=false`, `FILE_SCAN_REQUIRED=true`, and `REQUIRE_EMAIL_VERIFICATION=false` until a real SMTP provider is configured. The UI and registration API require acknowledgement that only synthetic data is used. AI output is disabled; local Ollama inference did not pass authenticated live-provider verification. No clinical service or approved veterinarian directory is implied.
+
+Credential uploads must remain unavailable until a reachable ClamAV service is configured; with `FILE_SCAN_REQUIRED=true`, uploads fail closed. Email-dependent recovery/verification cannot be considered operational without SMTP. Do not seed real veterinarian phone numbers, medical records, or admin credentials into a public demo. Configure admin bootstrap values only as protected hosting secrets, use a password of at least 16 characters, and rotate/remove bootstrap values after account creation. Use synthetic accounts and test contact information only.
+
+The hosted demo uses a separately provisioned PostgreSQL 16 Neon project; it is separate from the local QA volume and unrelated projects. Neon free capacity can suspend or throttle database access when quotas are exhausted, and it is not a production backup/recovery plan. Render free web services can sleep and have limited memory/CPU. These free-tier constraints affect cold-start response time and availability. Current deployment state is tracked in `docs/FINAL_COMPLETION_TRACKER.md`; no public deployment is verified until the HTTPS browser check is recorded there.
+
 ## Windows 11 local execution
 
 Use Docker Desktop, then copy `.env.example` to `.env`, set a unique database password and random JWT secret of at least 32 characters, and run `.\start-vetassist.ps1` from PowerShell. The example project namespace is `vetassist-local`; keep `COMPOSE_PROJECT_NAME` stable to use its named data volume. The script checks Docker Engine, required settings, Compose parsing, port 80, and the health of PostgreSQL/backend/frontend; the local URL is `http://localhost`. `.\stop-vetassist.ps1` uses Compose stop and preserves the named PostgreSQL data volume. `.\check-vetassist.ps1` prints health/config presence without printing secret values. `.\backup-vetassist.ps1` writes a custom-format PostgreSQL dump under `backups`; `.\restore-vetassist.ps1 -BackupFile <dump>` creates a separate `vetassist_restore_...` database and never drops/replaces the application database. Scripts and restore behavior were exercised in an isolated QA project.

@@ -13,6 +13,16 @@ Updated: 2026-12-03
 
 ## Current verified evidence (2026-12-03)
 
+### Restricted public-demo preparation (2026-12-03)
+
+- Restricted-demo mode is enforced in both registration UI and API: farmer/veterinarian registration requires explicit synthetic-data consent. Layout shows a persistent restricted-demo disclosure. Admin registration is not exposed.
+- The Ollama/OpenAI adapter now has a configurable bounded output-token limit and rejects truncated responses; prompt output is constrained. This does not resolve local Qwen live-inference truncation: actual authenticated Ollama assessment remains unavailable and the public demo must keep AI disabled.
+- A separate live-AI Playwright configuration is present to test a genuinely configured provider; it is excluded from the default RC suite to prevent a provider failure being represented as a product-flow success.
+- Fresh local Docker rebuild succeeded; PostgreSQL, backend and frontend containers healthy and `/api/health` returned API/database UP.
+- Fresh backend `mvn test`: **45 passed, 0 failures/errors/skips**, including clean Flyway V1–V16 test migration and restricted-demo consent tests. Fresh frontend tests: **7 passed across 4 files**; production build succeeded. Fresh default Playwright suite against the rebuilt app: **4 passed** (restricted consent, end-to-end farmer/vet/admin workflow, mobile/location permission handling, inert XSS/SQL-like input).
+- A dedicated Neon PostgreSQL 16 free project `vetassist-restricted-demo` was provisioned for the requested deployment; it is a new empty database, separate from the QA volume and unrelated Neon project. No application service has yet been deployed from this checkpoint.
+- Public hosting remains pending until the reviewed branch changes are pushed and the backend/frontend services can be configured and verified. Do not claim a public URL until the actual HTTPS page and its connected API/database are checked.
+
 - Backend `mvn test`: **42 passed, 0 failures/errors/skips** after removing out-of-scope call functionality and adding a specific not-found handler. Clean H2 migration executed Flyway V1–V16.
 - Frontend `npm test -- --run`: **7 passed across 4 files**. `npm run build` succeeded. `npm audit --audit-level=high` and `npm audit --omit=dev --audit-level=high`: **0 vulnerabilities**.
 - Browser `npx playwright test e2e/release-candidate.pw.js` against the freshly built Docker application at `http://localhost`: **3 passed**. The journey exercised farmer/veterinarian/admin UI, reload and refresh, farm/animal, English and Telugu assessment submission, emergency alert, directory, consultation acceptance, persistent chat, prescription PDF, reminders, admin verification/suspension/activation, XSS-like input and mobile layout. The first full attempt timed out; the focused rerun and final full rerun passed.

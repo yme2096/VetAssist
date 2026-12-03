@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:live-ai": "playwright test --config=playwright.live-ai.config.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
