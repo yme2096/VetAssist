@@ -3,6 +3,7 @@ import {afterEach,describe,expect,it,vi} from 'vitest';
 import {cleanup,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter,Route,Routes} from 'react-router-dom';
 import Result from './Result';
+import {LanguageProvider} from '../context/LanguageContext';
 
 vi.mock('../services/api',()=>({
  assessmentApi:{get:vi.fn(),emergencyExplanation:vi.fn()},
@@ -12,7 +13,7 @@ vi.mock('../services/api',()=>({
 import {assessmentApi,emergencyApi,vetApi} from '../services/api';
 afterEach(()=>{cleanup();vi.clearAllMocks()});
 
-const mount=()=>render(<MemoryRouter initialEntries={['/result/12']}><Routes><Route path="/result/:id" element={<Result/>}/></Routes></MemoryRouter>);
+const mount=()=>render(<LanguageProvider><MemoryRouter initialEntries={['/result/12']}><Routes><Route path="/result/:id" element={<Result/>}/></Routes></MemoryRouter></LanguageProvider>);
 
 describe('assessment result experience',()=>{
  it('renders the emergency warning and submitted trigger before optional explanation resolves',async()=>{

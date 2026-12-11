@@ -11,13 +11,16 @@ afterEach(()=>{cleanup();vi.clearAllMocks()});
 describe('health assessment intake',()=>{
  it('collects animal details and requires symptoms before continuing',()=>{
   render(<LanguageProvider><MemoryRouter><Assessment/></MemoryRouter></LanguageProvider>);
-  expect(screen.getByText('Animal information')).toBeTruthy();
+  expect(screen.getByRole('group',{name:'Animal details'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Continue'}));
-  expect(screen.getByText('Symptoms and observations')).toBeTruthy();
+  expect(screen.getByRole('group',{name:'What have you noticed?'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Back'}));
   fireEvent.change(screen.getByLabelText('Name or ID (optional)'),{target:{value:'Lakshmi'}});
   fireEvent.click(screen.getByRole('button',{name:'Continue'}));
   fireEvent.click(screen.getByRole('button',{name:'Continue'}));
-  expect(screen.getByText('Choose at least one symptom or describe what you observe.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Continue'}));
+  fireEvent.click(screen.getByRole('button',{name:'Continue'}));
+  fireEvent.click(screen.getByRole('button',{name:'Get safe guidance'}));
+  expect(screen.getByText('Choose a sign or describe what you observe to continue.')).toBeTruthy();
  });
 });
