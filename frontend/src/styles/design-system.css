@@ -47,19 +47,19 @@ img, svg { display: block; }
 
 /* Navigation */
 .site-header { position: sticky; top: 0; z-index: 30; height: 72px; background: rgba(255,255,255,.96); border-bottom: 1px solid rgba(30,68,48,.1); backdrop-filter: blur(12px); }
-.header-inner { max-width: 1320px; height: 100%; margin: auto; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+.header-inner { max-width: 1440px; height: 100%; margin: auto; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; color: var(--forest-950); font-weight: 780; font-size: 1.18rem; letter-spacing: -.035em; }
 .brand:hover { color: var(--forest-800); }
 .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 11px; background: var(--forest-100); color: var(--forest-800); }
 .brand-ai { margin-left: 1px; color: var(--subtle); font-size: .7rem; font-weight: 550; letter-spacing: .015em; }
-.header-content { display: flex; align-items: center; justify-content: flex-end; gap: 25px; min-width: 0; }
-.header-content nav { display: flex; align-items: center; gap: 3px; min-width: 0; }
-.nav-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 11px; border-radius: 9px; color: #475a4d; font-size: .87rem; font-weight: 620; white-space: nowrap; transition: color .16s ease, background .16s ease; }
+.header-content { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.header-content nav { display: flex; align-items: center; gap: 1px; min-width: 0; }
+.nav-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 7px; border-radius: 9px; color: #475a4d; font-size: .82rem; font-weight: 620; white-space: nowrap; transition: color .16s ease, background .16s ease; }
 .nav-link:hover, .nav-link.active { color: var(--forest-950); background: var(--forest-50); }
 .nav-link.active { font-weight: 730; }
-.header-tools { display: flex; align-items: center; gap: 13px; }
+.header-tools { display: flex; align-items: center; gap: 9px; }
 .language-select select { min-height: 38px; max-width: 120px; border: 1px solid var(--border); border-radius: 9px; padding: 7px 28px 7px 10px; color: #3a5144; background: #fff; font-size: .82rem; font-weight: 620; }
-.account-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 150px; color: #52665a; font-size: .8rem; font-weight: 620; }
+.account-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 120px; color: #52665a; font-size: .8rem; font-weight: 620; }
 .account-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #edf3ed; color: var(--forest-800); }
 .nav-signout { border: 0; background: transparent; color: var(--forest-800); padding: 8px 4px; font-size: .85rem; font-weight: 700; cursor: pointer; }
@@ -430,6 +430,15 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
   .account-chip { max-width: 100px; }
   .app-main { padding-right: 24px; padding-left: 24px; }
   .footer-inner { padding-right: 24px; padding-left: 24px; }
+}
+@media (max-width: 1260px) {
+  .menu-toggle { display: grid; margin-left: auto; }
+  .header-content { position: absolute; top: 71px; left: 0; right: 0; display: none; align-items: stretch; gap: 10px; border-bottom: 1px solid var(--border); padding: 12px 24px 17px; background: #fff; box-shadow: var(--shadow-md); }
+  .header-content.open { display: grid; }
+  .header-content nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+  .header-content nav .nav-link { min-height: 44px; padding: 0 11px; font-size: .88rem; }
+  .header-content nav .button { grid-column: 1/-1; }
+  .header-tools { justify-content: space-between; border-top: 1px solid #edf0ec; padding-top: 10px; }
 }
 @media (max-width: 900px) {
   .site-header { height: 66px; }
