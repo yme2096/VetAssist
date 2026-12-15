@@ -148,3 +148,37 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
   expect(health.status()).toBe(200);
   expect(await health.json()).toMatchObject({ status: 'UP', database: 'UP' });
 });
+
+for (const language of ['en', 'te']) {
+  test(`guest ${language} emergency assessment remains available without registration and fits mobile layouts`, async ({ page }) => {
+    await page.goto(base);
+    if (language === 'te') await page.locator('header select').selectOption('te');
+    await page.getByRole('link', { name: language === 'te' ? 'జంతు ఆరోగ్యాన్ని తనిఖీ చేయండి' : 'Check Animal Health' }).first().click();
+    const next = page.getByRole('button', { name: /Continue|కొనసాగించ/ });
+    await next.click();
+    await page.getByLabel(/Difficulty breathing|శ్వాస తీసుకోవడంలో ఇబ్బంది/).check();
+    await next.click();
+    await next.click();
+    await next.click();
+    const responsePromise = page.waitForResponse(r => r.url().includes('/api/guest/health-cases') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: /Get safe guidance|సురక్షిత సూచనలు పొందండి/ }).click();
+    const response = await responsePromise;
+    expect(response.status()).toBe(201);
+    const result = await response.json();
+    expect(result.emergency).toBe(true);
+    expect(result.result.serviceMode).toBe('EMERGENCY_RULES');
+    await expect(page.getByRole('alert')).toContainText(/Emergency warning|అత్యవసర/);
+    await expect(page.getByText(/do not wait for this chat|ఈ చాట్ కోసం వేచి ఉండకుండా/).first()).toBeVisible();
+
+    for (const width of [360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(100);
+      const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+      expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
+      await page.screenshot({ path: `test-results/guest-${language}-${width}.png`, fullPage: true });
+    }
+    await page.getByLabel(/Add a new observation|కొత్తగా గమనించినది/).fill(language === 'te' ? 'ఇంకా శ్వాసలో ఇబ్బంది ఉంది' : 'Breathing is still difficult');
+    await page.getByRole('button', { name: /Add observation|వివరాలు జోడించండి/ }).click();
+    await expect(page.getByText(/Your additional observation is noted|మీ అదనపు వివరాలను నమోదు చేశాం/)).toBeVisible();
+  });
+}

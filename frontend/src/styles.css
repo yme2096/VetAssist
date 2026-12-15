@@ -1,8 +1,9 @@
 @import './styles/design-system.css';
 
 .guest-case-page .guest-conversation,.guest-case-page .guest-save{margin-top:1.25rem}
-.guest-messages{display:grid;gap:.65rem;margin:1rem 0}
-.guest-message{display:grid;gap:.25rem;max-width:48rem;margin:0;padding:.8rem 1rem;border-radius:1rem;background:#f3f5f0}
+.guest-case-page{grid-template-columns:minmax(0,1fr)}
+.guest-messages{display:grid;gap:.65rem;margin:1rem 0;max-width:100%;min-width:0}
+.guest-message{display:grid;gap:.25rem;max-width:min(100%,48rem);min-width:0;margin:0;padding:.8rem 1rem;border-radius:1rem;background:#f3f5f0}
 .guest-message.farmer{justify-self:end;background:#e7efe5}
 .guest-message strong{font-size:.78rem;color:#526453}
 .guest-message span{overflow-wrap:anywhere;white-space:pre-wrap}
@@ -10,6 +11,9 @@
 .guest-followup textarea{min-height:5.5rem}
 .guest-save{display:grid;gap:.85rem}
 .guest-save label:not(.checkbox){display:grid;gap:.35rem}
+.guest-gate{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+.guest-gate>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.guest-gate .actions{margin-top:0}
 .guest-gate small{display:block;margin-top:.75rem;color:#556253}
 .upload-control input:disabled{cursor:not-allowed}
 /* Persistent health case conversation */
