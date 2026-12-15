@@ -1,0 +1,216 @@
+package com.vetassist.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vetassist.ai.AIService;
+import com.vetassist.ai.EmergencyGuidance;
+import com.vetassist.dto.AssessmentRequest;
+import com.vetassist.dto.AssessmentResponse;
+import com.vetassist.entity.GuestHealthCase;
+import com.vetassist.repository.GuestHealthCaseRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Short-lived guest cases use an unguessable bearer token; only its SHA-256 digest is stored. */
+@Service
+public class GuestHealthCaseService {
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private record RequestWindow(Instant start, int count) { }
+    private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
+    private static final TypeReference<List<Map<String, String>>> MESSAGES = new TypeReference<>() {};
+    private final GuestHealthCaseRepository cases;
+    private final AssessmentService assessments;
+    private final EmergencyDetector detector;
+    private final KnowledgeRetrievalService knowledge;
+    private final AIService ai;
+    private final ObjectMapper json;
+    private final ConcurrentHashMap<String, RequestWindow> nonEmergencyStarts = new ConcurrentHashMap<>();
+    private volatile Instant lastQuotaCleanup = Instant.now();
+    private boolean demoMode = true;
+    private boolean aiEnabled;
+    private String aiProvider = "openai";
+
+    public GuestHealthCaseService(GuestHealthCaseRepository cases, AssessmentService assessments,
+            EmergencyDetector detector, KnowledgeRetrievalService knowledge, AIService ai, ObjectMapper json) {
+        this.cases = cases; this.assessments = assessments; this.detector = detector;
+        this.knowledge = knowledge; this.ai = ai; this.json = json;
+    }
+    @Value("${vetassist.demo-mode:true}") public void setDemoMode(boolean value) { demoMode = value; }
+    @Value("${vetassist.ai-enabled:false}") public void setAiEnabled(boolean value) { aiEnabled = value; }
+    @Value("${vetassist.ai-provider:openai}") public void setAiProvider(String value) { aiProvider = value; }
+
+    @Transactional
+    public Map<String, Object> create(AssessmentRequest request, boolean allowAiProcessing, String clientAddress) {
+        validate(request);
+        String token = newToken();
+        Instant now = Instant.now();
+        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(request);
+        boolean emergency = !triggers.isEmpty();
+        if (!emergency) enforceNonEmergencyStartLimit(clientAddress);
+        Map<String, Object> result = initialResult(request, allowAiProcessing, emergency, triggers);
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(message("FARMER", initialObservation(request), now));
+        GuestHealthCase guest = new GuestHealthCase();
+        guest.sessionHash = hash(token);
+        guest.assessmentJson = write(request); guest.resultJson = write(result); guest.messagesJson = write(messages);
+        guest.emergency = emergency; guest.createdAt = now; guest.updatedAt = now;
+        guest.expiresAt = now.plus(emergency ? 7 : 1, ChronoUnit.DAYS);
+        cases.save(guest);
+        Map<String, Object> response = view(guest);
+        response.put("sessionToken", token);
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> get(UUID id, String token) { return view(requireCase(id, token)); }
+
+    @Transactional
+    public Map<String, Object> message(UUID id, String token, String text) {
+        String body = text == null ? "" : text.trim();
+        if (body.isEmpty() || body.length() > 1000) throw new IllegalArgumentException("Message must be 1–1000 characters");
+        GuestHealthCase guest = requireCase(id, token);
+        AssessmentRequest prior = read(guest.assessmentJson, AssessmentRequest.class);
+        AssessmentRequest updated = withAdditionalObservation(prior, body);
+        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(updated);
+        boolean emergencyNow = !triggers.isEmpty();
+        // Screen the new message before enforcing the non-emergency registration gate.
+        if (!guest.emergency && !emergencyNow) {
+            return Map.of("registrationRequired", true,
+                    "message", "Sign in or create an account to continue this non-emergency case. Your guest case is kept for 24 hours.");
+        }
+        Instant now = Instant.now();
+        List<Map<String, String>> conversation = readList(guest.messagesJson);
+        conversation.add(message("FARMER", body, now));
+        Map<String, Object> result = EmergencyGuidance.forAssessment(updated, triggers);
+        String acknowledgement = "te".equalsIgnoreCase(updated.language())
+                ? "మీ అదనపు వివరాలను నమోదు చేశాం. వెంటనే పశువైద్యుడిని సంప్రదించండి; ఈ చాట్ కోసం వేచి ఉండకండి."
+                : "Your additional observation is noted. Contact a veterinarian now; do not wait on this chat.";
+        conversation.add(message("ASSISTANT", acknowledgement, now));
+        guest.assessmentJson = write(updated); guest.resultJson = write(result); guest.messagesJson = write(conversation);
+        guest.emergency = true; guest.updatedAt = now;
+        cases.save(guest);
+        return view(guest);
+    }
+
+    @Transactional
+    public Map<String, Object> claim(UUID id, String token, Long animalId) {
+        GuestHealthCase guest = requireCase(id, token);
+        if (guest.linkedAssessment != null) {
+            Map<String, Object> existing = new LinkedHashMap<>();
+            existing.put("assessmentId", guest.linkedAssessment.id); existing.put("alreadyClaimed", true);
+            return existing;
+        }
+        AssessmentRequest request = read(guest.assessmentJson, AssessmentRequest.class);
+        Map<String, Object> result = readMap(guest.resultJson);
+        AssessmentResponse assessment = assessments.createFromGuest(request, result, animalId, readList(guest.messagesJson));
+        guest.linkedAssessment = assessments.reference(assessment.id());
+        guest.linkedAnimal = animalId == null ? null : assessments.ownedAnimalReference(animalId);
+        guest.claimedOwner = assessments.currentFarmer();
+        guest.updatedAt = Instant.now();
+        cases.save(guest);
+        return Map.of("assessmentId", assessment.id(), "alreadyClaimed", false);
+    }
+
+    @Scheduled(cron = "0 23 * * * *")
+    @Transactional public void removeExpired() { cases.deleteAllByExpiresAtBefore(Instant.now()); }
+
+    private Map<String, Object> initialResult(AssessmentRequest request, boolean consent, boolean emergency,
+            List<EmergencyDetector.Trigger> triggers) {
+        if (emergency) return EmergencyGuidance.forAssessment(request, triggers);
+        if (demoMode) return safeAcknowledgement(request, "DEMO_RULE_BASED");
+        boolean configured = aiEnabled && List.of("openai", "groq", "ollama").contains(aiProvider.toLowerCase(Locale.ROOT));
+        if (!configured) return safeAcknowledgement(request, "AI_NOT_CONFIGURED");
+        if (!consent) return safeAcknowledgement(request, "AI_CONSENT_REQUIRED");
+        List<Map<String, String>> sources = knowledge.retrieve(request);
+        if (sources.isEmpty()) return safeAcknowledgement(request, "RAG_SOURCES_UNAVAILABLE");
+        Map<String, Object> generated = ai.analyze(request, false, sources, null, null);
+        return new LinkedHashMap<>(generated);
+    }
+
+    private Map<String, Object> safeAcknowledgement(AssessmentRequest request, String mode) {
+        boolean te = "te".equalsIgnoreCase(request.language());
+        String observations = initialObservation(request);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("serviceMode", mode); result.put("language", te ? "te" : "en");
+        result.put("riskLevel", Boolean.TRUE.equals(request.gettingWorse()) ? "HIGH" : "MODERATE");
+        result.put("vetRecommendation", Boolean.TRUE.equals(request.gettingWorse()) ? "URGENT" : "RECOMMENDED");
+        result.put("summary", (te ? "మీరు తెలిపిన వివరాలు: " : "You reported: ") + observations + (te
+                ? ". ఈ సందేశం కారణాన్ని నిర్ధారించదు. లక్షణాలు కొనసాగితే లేదా తీవ్రమైతే పశువైద్యుడిని సంప్రదించండి."
+                : ". This does not identify a cause. Contact a veterinarian if signs persist or worsen."));
+        result.put("followUpQuestions", List.of(te ? "ఇది ఎప్పుడు మొదలైంది? పరిస్థితి మారుతోందా?"
+                : "When did this begin, and has the animal's condition changed?"));
+        result.put("observationsToTellVeterinarian", List.of(observations));
+        result.put("dataSources", List.of());
+        result.put("disclaimer", te ? "ఇది నిర్ధారణ లేదా చికిత్స కాదు." : "This is not a diagnosis or treatment.");
+        return result;
+    }
+
+    private AssessmentRequest withAdditionalObservation(AssessmentRequest r, String text) {
+        String description = (r.description() == null || r.description().isBlank()) ? text : r.description() + "\n" + text;
+        return new AssessmentRequest(r.animalType(), r.animalName(), r.breed(), r.age(), r.sex(), r.symptoms(), description,
+                r.duration(), r.eatingStatus(), r.drinkingStatus(), r.standingNormally(), r.breathingNormal(), r.temperature(),
+                r.gettingWorse(), r.otherAnimalsAffected(), r.language(), null);
+    }
+
+    private void enforceNonEmergencyStartLimit(String address) {
+        Instant now = Instant.now();
+        String key = address == null || address.isBlank() ? "unknown" : address;
+        RequestWindow current = nonEmergencyStarts.compute(key, (k, w) -> w == null || w.start().plus(1, ChronoUnit.HOURS).isBefore(now)
+                ? new RequestWindow(now, 1) : new RequestWindow(w.start(), w.count() + 1));
+        if (now.isAfter(lastQuotaCleanup.plus(5, ChronoUnit.MINUTES))) synchronized (this) {
+            if (now.isAfter(lastQuotaCleanup.plus(5, ChronoUnit.MINUTES))) {
+                nonEmergencyStarts.entrySet().removeIf(e -> e.getValue().start().plus(1, ChronoUnit.HOURS).isBefore(now));
+                lastQuotaCleanup = now;
+            }
+        }
+        if (current.count() > 12) throw new GuestCaseRateLimitException();
+    }
+
+    private void validate(AssessmentRequest r) {
+        if (r == null || r.animalType() == null || r.animalType().isBlank() || r.animalType().length() > 60)
+            throw new IllegalArgumentException("Choose an animal species");
+        if ((r.symptoms() == null || r.symptoms().isEmpty()) && (r.description() == null || r.description().isBlank()))
+            throw new IllegalArgumentException("Choose a sign or describe what you observe");
+        if (r.description() != null && r.description().length() > 3000) throw new IllegalArgumentException("Observation is too long");
+        if (r.symptoms() != null && r.symptoms().size() > 30) throw new IllegalArgumentException("Too many symptoms were selected");
+    }
+    private GuestHealthCase requireCase(UUID id, String token) {
+        if (token == null || token.length() < 32) throw new org.springframework.security.access.AccessDeniedException("Guest session required");
+        GuestHealthCase c = cases.findByIdAndSessionHashAndExpiresAtAfter(id, hash(token), Instant.now())
+                .orElseThrow(() -> new NoSuchElementException("Guest case is unavailable or expired"));
+        if (c.linkedAssessment != null) throw new org.springframework.security.access.AccessDeniedException("Guest case has been saved to the farmer account");
+        return c;
+    }
+    private Map<String, Object> view(GuestHealthCase c) {
+        Map<String, Object> result = readMap(c.resultJson);
+        Map<String, Object> response = new LinkedHashMap<>(); response.put("id", c.id); response.put("emergency", c.emergency);
+        response.put("assessment", readMap(c.assessmentJson)); response.put("result", result);
+        response.put("messages", readList(c.messagesJson)); response.put("expiresAt", c.expiresAt);
+        response.put("registrationRequired", !c.emergency); return response;
+    }
+    private String initialObservation(AssessmentRequest r) {
+        List<String> parts = new ArrayList<>(); parts.add(r.animalName() == null || r.animalName().isBlank() ? r.animalType() : r.animalName()+" ("+r.animalType()+")");
+        if (r.symptoms() != null) parts.addAll(r.symptoms()); if (r.description() != null && !r.description().isBlank()) parts.add(r.description().trim());
+        return String.join(" — ", parts);
+    }
+    private Map<String, String> message(String sender, String body, Instant at) { return Map.of("sender", sender, "body", body, "createdAt", at.toString()); }
+    private String newToken() { byte[] bytes = new byte[32]; RANDOM.nextBytes(bytes); return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); }
+    private String hash(String token) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
+        catch (Exception ex) { throw new IllegalStateException("Guest session hashing is unavailable"); }
+    }
+    private String write(Object value) { try { return json.writeValueAsString(value); } catch (Exception ex) { throw new IllegalStateException("Could not save guest case"); } }
+    private <T> T read(String value, Class<T> type) { try { return json.readValue(value, type); } catch (Exception ex) { throw new IllegalStateException("Guest case could not be read"); } }
+    private Map<String, Object> readMap(String value) { try { return json.readValue(value, MAP); } catch (Exception ex) { throw new IllegalStateException("Guest case could not be read"); } }
+    private List<Map<String, String>> readList(String value) { try { return json.readValue(value, MESSAGES); } catch (Exception ex) { throw new IllegalStateException("Guest conversation could not be read"); } }
+}

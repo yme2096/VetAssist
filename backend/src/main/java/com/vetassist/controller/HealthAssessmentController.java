@@ -36,6 +36,14 @@ public class HealthAssessmentController {
     }
     @PostMapping("/{id}/emergency-explanation")
     public Map<String,Object> emergencyExplanation(@PathVariable Long id) { return service.emergencyExplanation(id); }
+    @PostMapping("/{id}/messages")
+    public Map<String,Object> message(@PathVariable Long id, @Valid @RequestBody com.vetassist.dto.HealthCaseMessageRequest request) {
+        return service.addMessage(id, request.message(), request.allowAiProcessing());
+    }
+    @PatchMapping("/{id}/status")
+    public Map<String,Object> status(@PathVariable Long id, @Valid @RequestBody com.vetassist.dto.HealthCaseStatusRequest request) {
+        return service.updateStatus(id, request.status());
+    }
     @GetMapping public List<AssessmentResponse> all() { return service.all(); }
     @GetMapping("/{id}") public AssessmentResponse one(@PathVariable Long id) { return service.one(id); }
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void delete(@PathVariable Long id) { service.delete(id); }

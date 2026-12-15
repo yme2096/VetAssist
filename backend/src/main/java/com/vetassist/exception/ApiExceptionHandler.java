@@ -25,6 +25,12 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(404).body(Map.of("message", exception.getMessage()));
     }
 
+    @ExceptionHandler(com.vetassist.service.GuestCaseRateLimitException.class)
+    ResponseEntity<Map<String, String>> guestRateLimit(com.vetassist.service.GuestCaseRateLimitException exception) {
+        return ResponseEntity.status(429).header("Retry-After", "3600")
+                .body(Map.of("message", "Too many non-emergency guest checks. Please sign in to continue."));
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<Map<String, String>> routeMissing(NoResourceFoundException exception) {
         return ResponseEntity.status(404).body(Map.of("message", "The requested resource was not found"));

@@ -42,6 +42,7 @@ class AssessmentServiceEmergencyTest {
         KnowledgeRetrievalService knowledge = mock(KnowledgeRetrievalService.class);
         EmergencyEscalationService emergencies = mock(EmergencyEscalationService.class);
         AnimalRepository animals = mock(AnimalRepository.class);
+        var messages = mock(com.vetassist.repository.HealthAssessmentMessageRepository.class);
         AppUser farmer = new AppUser();
         farmer.email = "farmer@example.test";
         farmer.role = UserRole.FARMER;
@@ -51,7 +52,7 @@ class AssessmentServiceEmergencyTest {
         when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
 
         AssessmentService service = new AssessmentService(assessments, ai, new EmergencyDetector(), new ObjectMapper(),
-                users, knowledge, emergencies, animals);
+                users, knowledge, emergencies, animals, messages);
         AssessmentRequest request = new AssessmentRequest("Cow", "Lakshmi", null, null, null,
                 List.of("Difficulty breathing"), "", "LESS_THAN_6_HOURS", "NORMAL", "NORMAL",
                 true, false, null, false, false, "en");
@@ -77,6 +78,7 @@ class AssessmentServiceEmergencyTest {
         KnowledgeRetrievalService knowledge = mock(KnowledgeRetrievalService.class);
         EmergencyEscalationService emergencies = mock(EmergencyEscalationService.class);
         AnimalRepository animals = mock(AnimalRepository.class);
+        var messages = mock(com.vetassist.repository.HealthAssessmentMessageRepository.class);
         AppUser farmer = new AppUser(); farmer.id=7L; farmer.email="owner@example.test"; farmer.role=UserRole.FARMER;
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(farmer.email,"test"));
         when(users.findByEmail(farmer.email)).thenReturn(Optional.of(farmer));
@@ -90,7 +92,7 @@ class AssessmentServiceEmergencyTest {
                 .thenReturn(Map.of("serviceMode","GROQ_RAG","summary","Additional reviewed explanation","followUpQuestions",List.of(),"riskLevel","LOW","vetRecommendation","NONE"));
         when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
 
-        AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals);
+        AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals,messages);
         service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("groq");
         Map<String,Object> response=service.emergencyExplanation(9L);
 
@@ -109,6 +111,7 @@ class AssessmentServiceEmergencyTest {
         KnowledgeRetrievalService knowledge = mock(KnowledgeRetrievalService.class);
         EmergencyEscalationService emergencies = mock(EmergencyEscalationService.class);
         AnimalRepository animals = mock(AnimalRepository.class);
+        var messages = mock(com.vetassist.repository.HealthAssessmentMessageRepository.class);
         AppUser farmer = new AppUser(); farmer.id=7L; farmer.email="owner@example.test";
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(farmer.email,"test"));
         when(users.findByEmail(farmer.email)).thenReturn(Optional.of(farmer));
@@ -120,7 +123,7 @@ class AssessmentServiceEmergencyTest {
         when(knowledge.retrieveEmergencyPrecautions(any(AssessmentRequest.class))).thenReturn(Map.of("precautions",List.of(),"sources",List.of()));
         when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
 
-        AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals);
+        AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals,messages);
         Map<String,Object> response=service.emergencyExplanation(9L);
         assertEquals("AI_NOT_CONFIGURED",response.get("serviceMode"));
         assertEquals("EMERGENCY",response.get("riskLevel"));

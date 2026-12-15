@@ -1,8 +1,9 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {useLanguage} from '../context/LanguageContext';
-import {animalApi,assessmentApi} from '../services/api';
+import {animalApi,assessmentApi,guestApi} from '../services/api';
 import Icon from '../components/Icon';
+import {useAuth} from '../context/AuthContext';
 
 const symptoms=['Fever','Cough','Difficulty breathing','Diarrhea','Vomiting','Loss of appetite','Weakness','Excessive salivation','Swelling','Wound','Limping','Skin problems','Eye problems','Nasal discharge','Reduced milk production','Abnormal behavior','Other'];
 const symptomTe=['జ్వరం','దగ్గు','శ్వాస తీసుకోవడంలో ఇబ్బంది','విరేచనాలు','వాంతులు','ఆకలి తగ్గడం','బలహీనత','అధిక లాలాజలం','వాపు','గాయం','కుంటడం','చర్మ సమస్యలు','కంటి సమస్యలు','ముక్కు స్రావం','పాల ఉత్పత్తి తగ్గడం','అసాధారణ ప్రవర్తన','ఇతర'];
@@ -15,8 +16,8 @@ const sexValues={UNKNOWN:['Not sure','తెలియదు'],FEMALE:['Female','
 
 export default function Assessment(){
   const [form,setForm]=useState(initial),[step,setStep]=useState(1),[error,setError]=useState(''),[sending,setSending]=useState(false);
-  const nav=useNavigate(),{language,t}=useLanguage(),[image,setImage]=useState(null),[animals,setAnimals]=useState([]),[animalsLoading,setAnimalsLoading]=useState(true),[unit,setUnit]=useState('C');
-  useEffect(()=>{let active=true;animalApi.list().then(r=>{if(active)setAnimals(r.data||[])}).catch(()=>{}).finally(()=>{if(active)setAnimalsLoading(false)});return()=>{active=false}},[]);
+  const nav=useNavigate(),{language,t}=useLanguage(),{user,loading:authLoading}=useAuth()||{user:null,loading:false},[image,setImage]=useState(null),[animals,setAnimals]=useState([]),[animalsLoading,setAnimalsLoading]=useState(true),[unit,setUnit]=useState('C'),[allowAiProcessing,setAllowAiProcessing]=useState(false);
+  useEffect(()=>{let active=true;if(!user){setAnimals([]);setAnimalsLoading(false);return()=>{active=false}}setAnimalsLoading(true);animalApi.list().then(r=>{if(active)setAnimals(r.data||[])}).catch(()=>{}).finally(()=>{if(active)setAnimalsLoading(false)});return()=>{active=false}},[user]);
   const set=(key,value)=>setForm(current=>({...current,[key]:value}));
   const locale=language==='te'?1:0;
   const temperatureC=useMemo(()=>{if(form.temperature==='')return null;const value=Number(form.temperature);return unit==='F'?(value-32)*5/9:value},[form.temperature,unit]);
@@ -33,6 +34,7 @@ export default function Assessment(){
     try{
       const payload={...form,language,animalId:form.animalId?Number(form.animalId):null,age:form.age?Number(form.age):null,temperature:temperatureC===null?null:Number(temperatureC.toFixed(2))};
       let data;
+      if(!user){({data}=await guestApi.create({assessment:payload,allowAiProcessing}));sessionStorage.setItem(`vetassist.guest.${data.id}`,data.sessionToken);nav(`/guest-cases/${data.id}`);return}
       if(image){const multipart=new FormData();multipart.append('assessment',new Blob([JSON.stringify(payload)],{type:'application/json'}));multipart.append('image',image);({data}=await assessmentApi.createWithImage(multipart))}
       else ({data}=await assessmentApi.create(payload));
       nav(`/results/${data.id}`);
@@ -40,6 +42,7 @@ export default function Assessment(){
   };
   const recognition=()=>{const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){setError(language==='te'?'ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు.':'Voice input is not supported by this browser.');return}const instance=new Speech();instance.lang=language==='te'?'te-IN':'en-IN';instance.onresult=e=>set('description',`${form.description} ${e.results[0][0].transcript}`.trim());instance.onerror=()=>setError(language==='te'?'వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. మీరు టైప్ చేయవచ్చు.':'Voice input was unavailable. You can type your observations.');instance.start()};
   const animalOptionChange=id=>{const selected=animals.find(a=>String(a.id)===id);setForm(current=>({...current,animalId:id,animalType:selected?.animalType||current.animalType,animalName:selected?.name||current.animalName,breed:selected?.breed||current.breed,age:selected?.age??current.age,sex:selected?.sex||current.sex}))};
+  if(authLoading)return <section className="result-skeleton" aria-label="Loading account state"><i/><i/><div/></section>;
   return <section className="assessment-page">
     <div className="assessment-heading"><div><p className="eyebrow"><span className="eyebrow-dot"/>{t.healthCheck}</p><h1>{language==='te'?'జంతువు గురించి చెప్పండి':'Tell us what you observe'}</h1><p>{language==='te'?'ఇది ఐదు చిన్న దశలు. తెలిసిన వివరాలనే నమోదు చేయండి.':'A guided five-step check. Share only what you know; estimates are okay to leave blank.'}</p></div><span className="assessment-heading-icon"><Icon name="heartPulse" size={27}/></span></div>
     <section className="assessment-card">
@@ -49,9 +52,10 @@ export default function Assessment(){
       {error&&<div className="error field-error" role="alert"><Icon name="warning" size={19}/>{error}</div>}
 
       {step===1&&<fieldset className="assessment-fields"><legend>{t.animalDetails}</legend><p className="field-intro">{language==='te'?'జంతువు గురించి తెలిసిన వివరాలను జోడించండి.':'Link an existing record or enter a few details. You can leave optional fields blank.'}</p>
-        {animals.length>0&&<label className="field-wide">{t.linkAnimal} <span className="optional-tag">{t.optional}</span><select value={form.animalId||''} onChange={e=>animalOptionChange(e.target.value)}><option value="">{t.noLinkedAnimal}</option>{animals.map(a=><option key={a.id} value={a.id}>{a.name||a.animalType}</option>)}</select></label>}
+        {user&&animals.length>0&&<label className="field-wide">{t.linkAnimal} <span className="optional-tag">{t.optional}</span><select value={form.animalId||''} onChange={e=>animalOptionChange(e.target.value)}><option value="">{t.noLinkedAnimal}</option>{animals.map(a=><option key={a.id} value={a.id}>{a.name||a.animalType}</option>)}</select></label>}
         {animalsLoading&&<p className="inline-loading">{language==='te'?'జంతు రికార్డులను లోడ్ చేస్తున్నాం…':'Loading animal records…'}</p>}
-        {!animalsLoading&&!animals.length&&<p className="field-hint field-wide"><Icon name="records" size={18}/>{t.noAnimals}. {t.addAnimalFirst} <Link to="/animals">{language==='te'?'జంతువును జోడించండి':'Add an animal'}</Link>.</p>}
+        {!user&&<p className="field-hint field-wide"><Icon name="shield" size={18}/>{language==='te'?'మీరు అతిథిగా కొనసాగవచ్చు. అత్యవసర హెచ్చరికలకు ఖాతా అవసరం లేదు.':'You can continue as a guest. No account is needed to see an emergency warning.'}</p>}
+        {user&&!animalsLoading&&!animals.length&&<p className="field-hint field-wide"><Icon name="records" size={18}/>{t.noAnimals}. {t.addAnimalFirst} <Link to="/animals">{language==='te'?'జంతువును జోడించండి':'Add an animal'}</Link>.</p>}
         <label>{t.animalType}<select value={form.animalType} onChange={e=>set('animalType',e.target.value)}>{['Cow','Buffalo','Calf','Goat','Sheep','Poultry','Dog','Other'].map(x=><option key={x}>{x}</option>)}</select></label>
         <label>{t.animalName} <span className="optional-tag">{t.optional}</span><input aria-label="Name or ID (optional)" value={form.animalName} onChange={e=>set('animalName',e.target.value)} maxLength="120"/></label>
         <label>{t.age} <span className="optional-tag">{t.optional}</span><input type="number" min="0" max="80" step="0.1" value={form.age} onChange={e=>set('age',e.target.value)}/></label>
@@ -63,7 +67,7 @@ export default function Assessment(){
 
       {step===3&&<fieldset className="assessment-fields"><legend>{t.observationsTitle}</legend><p className="field-intro">{language==='te'?'లక్షణాలు ఎప్పుడు మొదలయ్యాయి, ఎలా కనిపిస్తున్నాయి అని వివరించండి.':'Describe when the signs started or what they look like.'}</p>
         <label className="field-wide">{t.describeSymptoms} <span className="optional-tag">{t.optional}</span><textarea value={form.description} onChange={e=>set('description',e.target.value)} maxLength="2000" placeholder={language==='te'?'ఉదా: ఎప్పుడు మొదలైంది, నడకలో లేదా ప్రవర్తనలో ఏ మార్పు ఉంది…':'For example: when it started or a change in movement or behavior…'}/><small>{form.description.length}/2000</small></label>
-        <div className="assessment-input-actions field-wide"><label className="upload-control"><Icon name="records" size={19}/><span>{t.addPhoto}<small>{t.photoLimit}</small></span><input type="file" accept="image/jpeg,image/png" capture="environment" onChange={e=>{const file=e.target.files?.[0];if(file&&file.size>3*1024*1024){setError(language==='te'?'చిత్రం 3 MB కంటే చిన్నదిగా ఉండాలి.':'Photo must be 3 MB or smaller.');setImage(null)}else{setError('');setImage(file||null)}}}/></label><button type="button" className="button secondary" onClick={recognition}><Icon name="chat" size={18}/>{t.addVoice}</button></div>
+        <div className="assessment-input-actions field-wide"><label className="upload-control"><Icon name="records" size={19}/><span>{t.addPhoto}<small>{!user?(language==='te'?'ఫోటో జోడించడానికి రైతు ఖాతాలో ప్రవేశించండి': 'Sign in to attach a photo'):t.photoLimit}</small></span><input type="file" accept="image/jpeg,image/png" capture="environment" disabled={!user} onChange={e=>{const file=e.target.files?.[0];if(file&&file.size>3*1024*1024){setError(language==='te'?'చిత్రం 3 MB కంటే చిన్నదిగా ఉండాలి.':'Photo must be 3 MB or smaller.');setImage(null)}else{setError('');setImage(file||null)}}}/></label><button type="button" className="button secondary" onClick={recognition}><Icon name="chat" size={18}/>{t.addVoice}</button></div>
         {image&&<p className="selected-file field-wide"><Icon name="check" size={17}/>{image.name}<button type="button" className="link-button" onClick={()=>setImage(null)}>{language==='te'?'తొలగించు':'Remove'}</button></p>}
         <p className="field-hint field-wide"><Icon name="shield" size={18}/>{t.sendPrivacy}</p>
       </fieldset>}
@@ -76,7 +80,7 @@ export default function Assessment(){
         <div className="toggle-grid field-wide">{[['standingNormally',t.standing],['breathingNormal',t.breathing],['gettingWorse',t.gettingWorse],['otherAnimalsAffected',t.otherAffected]].map(([key,label])=><label className="toggle-row" key={key}><input type="checkbox" checked={form[key]} onChange={e=>set(key,e.target.checked)}/><span className="toggle-switch"/><span>{label}</span></label>)}</div>
       </fieldset>}
 
-      {step===5&&<div className="assessment-review"><h2>{t.reviewTitle}</h2><p className="field-intro">{language==='te'?'మీరు నమోదు చేసిన వివరాలు సరిచూసి, సురక్షిత సూచనల కోసం పంపండి.':'Check the details you entered, then submit for safety-first guidance.'}</p><div className="review-list">
+      {step===5&&<div className="assessment-review"><h2>{t.reviewTitle}</h2><p className="field-intro">{language==='te'?'మీరు నమోదు చేసిన వివరాలు సరిచూసి, సురక్షిత సూచనల కోసం పంపండి.':'Check the details you entered, then submit for safety-first guidance.'}</p>{!user&&import.meta.env.VITE_DEMO_MODE!=='true'&&<label className="checkbox field-wide"><input type="checkbox" checked={allowAiProcessing} onChange={e=>setAllowAiProcessing(e.target.checked)}/><span>{language==='te'?'ఈ ఆరోగ్య వివరాలను పశువైద్యుడు సమీక్షించిన మూలాల ఆధారంగా AI వివరణ కోసం Groqకు పంపడానికి నేను అంగీకరిస్తున్నాను. ఇది నిర్ధారణ లేదా చికిత్స కాదు.':'I consent to sending these health details to Groq for an AI explanation grounded in veterinarian-reviewed sources. This is not a diagnosis or treatment.'}</span></label>}<div className="review-list">
           <div className="review-row"><span>{t.animalDetails}</span><strong>{form.animalName||form.animalType}{form.age?` · ${form.age} ${language==='te'?'సంవత్సరాలు':'years'}`:''}{form.breed?` · ${form.breed}`:''}</strong></div>
           <div className="review-row"><span>{t.symptomsTitle}</span><strong>{form.symptoms.length?form.symptoms.map((s)=>locale?symptomTe[symptomEn.indexOf(s)]:s).join(', '):(form.description.trim()?t.describeSymptoms:'—')}</strong></div>
           {form.description.trim()&&<div className="review-row"><span>{t.observationsTitle}</span><strong>{form.description}</strong></div>}

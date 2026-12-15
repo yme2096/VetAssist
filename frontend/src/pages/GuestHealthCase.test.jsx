@@ -1,0 +1,35 @@
+// @vitest-environment jsdom
+import {afterEach,describe,expect,it,vi} from 'vitest';
+import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {MemoryRouter,Route,Routes} from 'react-router-dom';
+import {LanguageProvider} from '../context/LanguageContext';
+import GuestHealthCase from './GuestHealthCase';
+
+vi.mock('../context/AuthContext',()=>({useAuth:()=>({user:null})}));
+vi.mock('../services/api',()=>({guestApi:{get:vi.fn(),message:vi.fn(),claim:vi.fn()},animalApi:{list:vi.fn()}}));
+import {guestApi} from '../services/api';
+afterEach(()=>{cleanup();vi.clearAllMocks();sessionStorage.clear();localStorage.removeItem('vetassist-language')});
+const mount=()=>render(<LanguageProvider><MemoryRouter initialEntries={['/guest-cases/case-1']}><Routes><Route path="/guest-cases/:id" element={<GuestHealthCase/>}/></Routes></MemoryRouter></LanguageProvider>);
+
+describe('guest health case',()=>{
+ it('shows emergency warning before allowing an unauthenticated follow-up',async()=>{
+  guestApi.get.mockResolvedValue({data:{id:'case-1',emergency:true,assessment:{animalType:'Cow'},messages:[],result:{serviceMode:'EMERGENCY_RULES',summary:'Contact a veterinarian now.',triggeredObservations:['Severe abdominal swelling or bloat'],immediateActions:['Call now'],thingsToAvoid:['Do not give medicine.'],followUpQuestions:['When did it start?']}}});
+  guestApi.message.mockResolvedValue({data:{id:'case-1',emergency:true,assessment:{animalType:'Cow'},messages:[{sender:'FARMER',body:'Still bloated'}],result:{serviceMode:'EMERGENCY_RULES',summary:'The emergency warning remains active.',triggeredObservations:['Severe abdominal swelling or bloat']}}});
+  mount();
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(screen.getByText('Severe abdominal swelling or bloat')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Add a new observation'),{target:{value:'Still bloated'}});
+  fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
+  expect((await screen.findAllByText('The emergency warning remains active.')).length).toBeGreaterThan(0);
+  expect(guestApi.message).toHaveBeenCalledWith('case-1','Still bloated');
+ });
+
+ it('offers the guest result in Telugu and preserves a path back through account access',async()=>{
+  localStorage.setItem('vetassist-language','te');
+  guestApi.get.mockResolvedValue({data:{id:'case-1',emergency:false,assessment:{animalType:'Cow'},messages:[],result:{serviceMode:'DEMO_RULE_BASED',riskLevel:'MODERATE',summary:'మీరు తెలిపిన వివరాలు భద్రపరచబడ్డాయి.',followUpQuestions:[]}}});
+  mount();
+  expect(await screen.findByText('మీరు తెలిపిన వివరాలు భద్రపరచబడ్డాయి.')).toBeTruthy();
+  expect(screen.getByRole('link',{name:'ఖాతా సృష్టించండి'}).getAttribute('href')).toContain('returnTo=');
+  expect(screen.getByText(/24 గంటల తర్వాత/)).toBeTruthy();
+ });
+});

@@ -23,6 +23,7 @@ public class AssessmentService {
     private final KnowledgeRetrievalService knowledge;
     private final EmergencyEscalationService emergencies;
     private final com.vetassist.repository.AnimalRepository animals;
+    private final com.vetassist.repository.HealthAssessmentMessageRepository messagesRepo;
     private boolean demoMode = true;
     private boolean aiEnabled;
     private String aiProvider = "openai";
@@ -30,9 +31,10 @@ public class AssessmentService {
     public AssessmentService(HealthAssessmentRepository repo, AIService ai, EmergencyDetector detector,
             ObjectMapper json, com.vetassist.repository.AppUserRepository users,
             KnowledgeRetrievalService knowledge, EmergencyEscalationService emergencies,
-            com.vetassist.repository.AnimalRepository animals) {
+            com.vetassist.repository.AnimalRepository animals,
+            com.vetassist.repository.HealthAssessmentMessageRepository messagesRepo) {
         this.repo = repo; this.ai = ai; this.detector = detector; this.json = json; this.users = users;
-        this.knowledge = knowledge; this.emergencies = emergencies; this.animals = animals;
+        this.knowledge = knowledge; this.emergencies = emergencies; this.animals = animals; this.messagesRepo = messagesRepo;
     }
 
     @org.springframework.beans.factory.annotation.Value("${vetassist.demo-mode:true}")
@@ -46,6 +48,20 @@ public class AssessmentService {
         String email = org.springframework.security.core.context.SecurityContextHolder.getContext()
                 .getAuthentication().getName();
         return users.findByEmail(email).orElseThrow(() -> new NoSuchElementException("User not found"));
+    }
+
+    @Transactional(readOnly = true) public com.vetassist.entity.AppUser currentFarmer() {
+        com.vetassist.entity.AppUser owner = current();
+        if (owner.role != com.vetassist.entity.UserRole.FARMER)
+            throw new org.springframework.security.access.AccessDeniedException("Farmer account required");
+        return owner;
+    }
+    @Transactional(readOnly = true) public HealthAssessment reference(Long id) {
+        return repo.findById(id).orElseThrow(() -> new NoSuchElementException("Assessment not found"));
+    }
+    @Transactional(readOnly = true) public com.vetassist.entity.Animal ownedAnimalReference(Long id) {
+        com.vetassist.entity.AppUser owner = currentFarmer();
+        return animals.findByIdAndOwner_Id(id, owner.id).orElseThrow(() -> new NoSuchElementException("Animal not found"));
     }
 
     @Transactional public AssessmentResponse create(AssessmentRequest request) { return create(request, null, null); }
@@ -71,12 +87,52 @@ public class AssessmentService {
         assessment.temperature = request.temperature(); assessment.gettingWorse = request.gettingWorse();
         assessment.otherAnimalsAffected = request.otherAnimalsAffected();
         assessment.language = "te".equalsIgnoreCase(request.language()) ? "te" : "en";
+        assessment.caseStatus = emergency ? "AWAITING_VETERINARIAN" : "ONGOING";
         assessment.imageData = image; assessment.imageContentType = imageType; assessment.emergency = emergency;
         assessment.riskLevel = (String) result.get("riskLevel");
         assessment.vetRecommendation = (String) result.get("vetRecommendation");
         try { assessment.aiResult = json.writeValueAsString(result); }
         catch (Exception ex) { throw new IllegalStateException("Could not prepare safe guidance"); }
         HealthAssessment saved = repo.save(assessment);
+        saveMessage(saved, "FARMER", initialObservation(request));
+        if (emergency) emergencies.detected(saved);
+        return to(saved);
+    }
+
+    /** Save an explicitly claimed guest case without re-running AI or changing its original result. */
+    @Transactional public AssessmentResponse createFromGuest(AssessmentRequest request, Map<String, Object> priorResult,
+            Long animalId, List<Map<String, String>> conversation) {
+        com.vetassist.entity.AppUser owner = current();
+        if (owner.role != com.vetassist.entity.UserRole.FARMER)
+            throw new org.springframework.security.access.AccessDeniedException("Farmer account required");
+        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(request);
+        boolean emergency = !triggers.isEmpty();
+        Map<String, Object> result = emergency ? EmergencyGuidance.forAssessment(request, triggers)
+                : new LinkedHashMap<>(priorResult);
+        HealthAssessment assessment = new HealthAssessment();
+        assessment.owner = owner;
+        if (animalId != null) assessment.animal = animals.findByIdAndOwner_Id(animalId, owner.id)
+                .orElseThrow(() -> new NoSuchElementException("Animal not found"));
+        assessment.animalName = request.animalName(); assessment.animalType = request.animalType();
+        assessment.breed = request.breed(); assessment.age = request.age(); assessment.sex = request.sex();
+        assessment.symptoms = request.symptoms() == null ? List.of() : request.symptoms();
+        assessment.description = request.description(); assessment.duration = request.duration();
+        assessment.eatingStatus = request.eatingStatus(); assessment.drinkingStatus = request.drinkingStatus();
+        assessment.standingNormally = request.standingNormally(); assessment.breathingNormal = request.breathingNormal();
+        assessment.temperature = request.temperature(); assessment.gettingWorse = request.gettingWorse();
+        assessment.otherAnimalsAffected = request.otherAnimalsAffected();
+        assessment.language = "te".equalsIgnoreCase(request.language()) ? "te" : "en";
+        assessment.caseStatus = emergency ? "AWAITING_VETERINARIAN" : "ONGOING";
+        assessment.emergency = emergency;
+        assessment.riskLevel = Objects.toString(result.get("riskLevel"), emergency ? "EMERGENCY" : "MODERATE");
+        assessment.vetRecommendation = Objects.toString(result.get("vetRecommendation"), "RECOMMENDED");
+        try { assessment.aiResult = json.writeValueAsString(result); }
+        catch (Exception ex) { throw new IllegalStateException("Could not prepare safe guidance"); }
+        HealthAssessment saved = repo.save(assessment);
+        if (conversation == null || conversation.isEmpty()) saveMessage(saved, "FARMER", initialObservation(request));
+        else for (Map<String, String> message : conversation)
+            if (message.get("sender") != null && message.get("body") != null)
+                saveMessage(saved, message.get("sender"), message.get("body"));
         if (emergency) emergencies.detected(saved);
         return to(saved);
     }
@@ -128,6 +184,129 @@ public class AssessmentService {
         return response;
     }
 
+    @Transactional
+    public Map<String, Object> addMessage(Long id, String text, boolean allowAiProcessing) {
+        com.vetassist.entity.AppUser owner = currentFarmer();
+        HealthAssessment assessment = repo.findByIdAndOwner_IdForUpdate(id, owner.id)
+                .orElseThrow(() -> new NoSuchElementException("Health case not found"));
+        String body = text == null ? "" : text.trim();
+        if (body.isEmpty() || body.length() > 1000) throw new IllegalArgumentException("Message must be 1–1000 characters");
+        AssessmentRequest request = new AssessmentRequest(assessment.animalType, assessment.animalName,
+                assessment.breed, assessment.age, assessment.sex, assessment.symptoms, assessment.description,
+                assessment.duration, assessment.eatingStatus, assessment.drinkingStatus, assessment.standingNormally,
+                assessment.breathingNormal, assessment.temperature, assessment.gettingWorse,
+                assessment.otherAnimalsAffected, assessment.language, assessment.animal == null ? null : assessment.animal.id);
+        String combined = ((request.description() == null || request.description().isBlank()) ? "" : request.description() + "\n") + body;
+        if (combined.length() > 3000) combined = combined.substring(combined.length() - 3000);
+        AssessmentRequest updated = new AssessmentRequest(request.animalType(), request.animalName(), request.breed(),
+                request.age(), request.sex(), request.symptoms(), combined, request.duration(), request.eatingStatus(),
+                request.drinkingStatus(), request.standingNormally(), request.breathingNormal(), request.temperature(),
+                request.gettingWorse(), request.otherAnimalsAffected(), request.language(), request.animalId());
+        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(updated);
+        boolean newlyEmergency = !Boolean.TRUE.equals(assessment.emergency) && !triggers.isEmpty();
+        boolean emergency = Boolean.TRUE.equals(assessment.emergency) || !triggers.isEmpty();
+        Map<String, Object> result;
+        try { result = json.readValue(assessment.aiResult, new TypeReference<>() {}); }
+        catch (Exception ex) { throw new IllegalStateException("Saved health case could not be read"); }
+        List<Map<String, String>> messages = messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id)
+                .stream().map(this::messageMap).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        if (messages.isEmpty()) messages.add(conversationMessage("FARMER", initialObservation(request)));
+        saveMessage(assessment, "FARMER", body);
+        messages.add(messageMap(messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id).getLast()));
+        Map<String, Object> latest;
+        String assistantText;
+        if (emergency) {
+            latest = EmergencyGuidance.forAssessment(updated, triggers.isEmpty() ? detector.triggeredObservations(request) : triggers);
+            assistantText = "te".equalsIgnoreCase(updated.language())
+                    ? "మీ వివరాలను నమోదు చేశాం. వెంటనే పశువైద్యుడిని సంప్రదించండి; చాట్ కోసం వేచి ఉండకండి."
+                    : "Your update is noted. Contact a veterinarian now; do not wait on this chat.";
+            result = latest;
+            result.put("caseStatus", "AWAITING_VETERINARIAN");
+            assessment.emergency = true;
+            assessment.riskLevel = "EMERGENCY";
+            assessment.vetRecommendation = "EMERGENCY";
+        } else {
+            List<Map<String, String>> sources = List.of();
+            boolean configured = !demoMode && aiEnabled && List.of("openai", "groq", "ollama").contains(aiProvider.toLowerCase(Locale.ROOT));
+            if (demoMode) {
+                latest = ai.analyze(updated, false);
+            } else if (!configured) {
+                latest = noFollowUpGuidance(updated, "AI_NOT_CONFIGURED");
+            } else if (!allowAiProcessing) {
+                latest = noFollowUpGuidance(updated, "AI_CONSENT_REQUIRED");
+            } else {
+                sources = knowledge.retrieve(updated);
+                latest = sources.isEmpty() ? noFollowUpGuidance(updated, "RAG_SOURCES_UNAVAILABLE")
+                        : ai.analyze(updated, false, sources, null, null);
+            }
+            String serviceMode = Objects.toString(latest.get("serviceMode"), "AI_PROVIDER_UNAVAILABLE");
+            assistantText = List.of("OPENAI_RAG", "GROQ_RAG", "OLLAMA_RAG", "DEMO_RULE_BASED").contains(serviceMode)
+                    ? Objects.toString(latest.get("summary"), "")
+                    : "te".equalsIgnoreCase(updated.language())
+                        ? "ఈ వివరాలకు సమీక్షించిన మార్గదర్శకం అందుబాటులో లేదు. పశువైద్యుడిని సంప్రదించండి."
+                        : "No reviewed guidance is available for this update. Contact a veterinarian.";
+            result.put("latestFollowUp", latest);
+        }
+        saveMessage(assessment, "ASSISTANT", assistantText);
+        messages.add(messageMap(messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id).getLast()));
+        assessment.caseStatus = emergency ? "AWAITING_VETERINARIAN" : assessment.caseStatus;
+        result.put("caseStatus", assessment.caseStatus);
+        assessment.description = combined;
+        assessment.riskLevel = emergency ? "EMERGENCY" : Objects.toString(latest.get("riskLevel"), assessment.riskLevel);
+        assessment.vetRecommendation = emergency ? "EMERGENCY" : Objects.toString(latest.get("vetRecommendation"), assessment.vetRecommendation);
+        try { assessment.aiResult = json.writeValueAsString(result); }
+        catch (Exception ex) { throw new IllegalStateException("Could not save conversation update"); }
+        repo.save(assessment);
+        if (newlyEmergency) emergencies.detected(assessment);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("id", assessment.id); response.put("emergency", emergency); response.put("result", result);
+        response.put("messages", messages); response.put("emergencyEventId", emergencies.eventId(assessment.id));
+        return response;
+    }
+
+    /** Case progress is farmer-controlled and is never inferred from AI output. */
+    @Transactional
+    public Map<String,Object> updateStatus(Long id, String status) {
+        com.vetassist.entity.AppUser owner = currentFarmer();
+        HealthAssessment assessment = repo.findByIdAndOwner_IdForUpdate(id, owner.id)
+                .orElseThrow(() -> new NoSuchElementException("Health case not found"));
+        if (!List.of("ONGOING", "AWAITING_VETERINARIAN", "RECOVERING", "RESOLVED").contains(status))
+            throw new IllegalArgumentException("Choose a valid health case status");
+        assessment.caseStatus = status;
+        repo.save(assessment);
+        return Map.of("id", assessment.id, "caseStatus", assessment.caseStatus);
+    }
+
+    private Map<String, Object> noFollowUpGuidance(AssessmentRequest request, String mode) {
+        boolean telugu = "te".equalsIgnoreCase(request.language());
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("serviceMode", mode); response.put("language", telugu ? "te" : "en");
+        response.put("riskLevel", Boolean.TRUE.equals(request.gettingWorse()) ? "HIGH" : "MODERATE");
+        response.put("vetRecommendation", Boolean.TRUE.equals(request.gettingWorse()) ? "URGENT" : "RECOMMENDED");
+        response.put("summary", telugu ? "మీ అదనపు వివరాలను నమోదు చేశాం. ఇది కారణాన్ని నిర్ధారించదు; లక్షణాలు కొనసాగితే పశువైద్యుడిని సంప్రదించండి."
+                : "Your additional observation is recorded. This does not identify a cause; contact a veterinarian if signs persist.");
+        response.put("dataSources", List.of());
+        return response;
+    }
+    private Map<String, String> conversationMessage(String sender, String body) {
+        return Map.of("sender", sender, "body", body, "createdAt", java.time.Instant.now().toString());
+    }
+    private void saveMessage(HealthAssessment assessment, String sender, String body) {
+        com.vetassist.entity.HealthAssessmentMessage row = new com.vetassist.entity.HealthAssessmentMessage();
+        row.assessment = assessment; row.sender = sender; row.body = body == null ? "" : body;
+        messagesRepo.save(row);
+    }
+    private Map<String, String> messageMap(com.vetassist.entity.HealthAssessmentMessage row) {
+        return Map.of("sender", row.sender, "body", row.body, "createdAt", row.createdAt.toString());
+    }
+    private String initialObservation(AssessmentRequest request) {
+        List<String> details = new ArrayList<>();
+        details.add(request.animalName() == null || request.animalName().isBlank() ? request.animalType() : request.animalName() + " (" + request.animalType() + ")");
+        if (request.symptoms() != null) details.addAll(request.symptoms());
+        if (request.description() != null && !request.description().isBlank()) details.add(request.description().trim());
+        return String.join(" — ", details);
+    }
+
     @Transactional(readOnly=true) public List<AssessmentResponse> all() {
         return repo.findAllByOwner_Id(current().id).stream()
                 .sorted(Comparator.comparing((HealthAssessment e) -> e.createdAt).reversed()).map(this::to).toList();
@@ -141,9 +320,14 @@ public class AssessmentService {
         repo.delete(assessment);
     }
     private AssessmentResponse to(HealthAssessment entity) {
-        try { return new AssessmentResponse(entity.id, entity.animalName, entity.animalType,
+        try { Map<String,Object> result=json.readValue(entity.aiResult, new TypeReference<>() {});
+            List<Map<String,String>> transcript=messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(entity.id).stream().map(this::messageMap).toList();
+            if(transcript.isEmpty() && result.get("conversationMessages") instanceof List<?> legacy) result.put("conversationMessages", legacy);
+            else result.put("conversationMessages", transcript);
+            result.put("caseStatus",entity.caseStatus);
+            return new AssessmentResponse(entity.id, entity.animalName, entity.animalType,
                 List.copyOf(entity.symptoms), entity.riskLevel, entity.vetRecommendation, entity.emergency,
-                emergencies.eventId(entity.id), json.readValue(entity.aiResult, new TypeReference<>() {}), entity.createdAt); }
+                emergencies.eventId(entity.id), result, entity.createdAt); }
         catch (Exception ex) { throw new IllegalStateException("Saved assessment could not be read"); }
     }
 }

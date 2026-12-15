@@ -5,11 +5,13 @@ import {useLanguage} from '../context/LanguageContext';
 import Icon from '../components/Icon';
 
 export default function Register(){
-  const veterinarian=useLocation().pathname==='/register/veterinarian',nav=useNavigate(),{register}=useAuth(),{language,t}=useLanguage();
+  const location=useLocation(),veterinarian=location.pathname==='/register/veterinarian',nav=useNavigate(),{register}=useAuth(),{language,t}=useLanguage();
+  const requestedReturn=new URLSearchParams(location.search).get('returnTo');
+  const safeReturn=requestedReturn?.startsWith('/')&&!requestedReturn.startsWith('//')?requestedReturn:null;
   const restrictedDemo=import.meta.env.VITE_DEMO_MODE==='true';
   const [form,setForm]=useState({fullName:'',email:'',phone:'',password:'',syntheticDemoConsent:false}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const change=e=>setForm({...form,[e.target.name]:e.target.value});
-  const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{const result=await register(form,veterinarian);nav(result?.verificationRequired?`/verify-email?email=${encodeURIComponent(form.email)}`:(veterinarian?'/veterinarian-pending':'/dashboard'),{replace:true})}catch(x){setError(x.response?.data?.message||'Registration failed. Please check your details.')}finally{setBusy(false)}};
+  const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{const result=await register(form,veterinarian);nav(result?.verificationRequired?`/verify-email?email=${encodeURIComponent(form.email)}${safeReturn?`&returnTo=${encodeURIComponent(safeReturn)}`:''}`:(safeReturn|| (veterinarian?'/veterinarian-pending':'/dashboard')),{replace:true})}catch(x){setError(x.response?.data?.message||'Registration failed. Please check your details.')}finally{setBusy(false)}};
   const te=language==='te';
   return <section className="auth-layout register-layout">
     <aside className="auth-sidepanel"><span className="auth-side-icon"><Icon name={veterinarian?'user':'animal'} size={25}/></span><p className="auth-side-kicker">{veterinarian?'VETERINARIAN':'FARMER'} · VETASSIST</p><h2>{veterinarian?(te?'మీ నైపుణ్యాన్ని రైతులతో కలపండి':'Make it easier for farmers to reach your clinic'):(te?'మీ సంరక్షణ రికార్డులను ఒకేచోట ఉంచండి':'Keep your animal care details together')}</h2><p>{veterinarian?(te?'ధృవీకరణ పూర్తయ్యాక, సంప్రదింపుల అభ్యర్థనలను నిర్వహించండి.':'After credential review, you can manage consultation requests.'):(te?'జంతువుల వివరాలు, ఆరోగ్య తనిఖీలు మరియు గుర్తింపులను సులభంగా నిర్వహించండి.':'Manage animal details, health checks, and care reminders in one place.')}</p><div className="auth-side-note"><Icon name="shield" size={18}/><span>{te?'మీ పాత్రకు అనుగుణంగా ఖాతా అనుమతులు పరిమితం చేయబడతాయి.':'Your account access is limited to your role.'}</span></div></aside>

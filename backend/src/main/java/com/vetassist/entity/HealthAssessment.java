@@ -8,5 +8,5 @@ import jakarta.persistence.*;import java.time.Instant;import java.util.*;
  @ElementCollection public List<String> symptoms=new ArrayList<>();@Column(length=3000) public String description;
  public String duration;public String eatingStatus;public String drinkingStatus;public Boolean standingNormally;public Boolean breathingNormal;public Double temperature;public Boolean gettingWorse;public Boolean otherAnimalsAffected;
  @Column(nullable=false,length=10) public String language="en";@Column(length=100) public String imageContentType;@Column(columnDefinition="bytea") public byte[] imageData;
- public String riskLevel;public String vetRecommendation;public Boolean emergency;@Column(length=12000) public String aiResult;public Instant createdAt=Instant.now();
+ public String riskLevel;public String vetRecommendation;public Boolean emergency;@Column(length=12000) public String aiResult;@Column(nullable=false,length=32) public String caseStatus="ONGOING";public Instant createdAt=Instant.now();
 }

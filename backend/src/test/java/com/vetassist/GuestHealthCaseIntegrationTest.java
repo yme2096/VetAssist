@@ -1,0 +1,85 @@
+package com.vetassist;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.*;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "vetassist.auth.rate-limit=1000")
+class GuestHealthCaseIntegrationTest {
+    @Autowired TestRestTemplate http;
+    private final String password = "Guest-" + UUID.randomUUID().toString().replace("-", "") + "Aa1!";
+
+    @Test void emergencyCaseAndFollowupAreAvailableWithoutAuthenticationAndSessionIsRequired() {
+        Map<String, Object> assessment = assessment("Cow", List.of("Swelling"), "The cow has a bloated, distended stomach", "en");
+        ResponseEntity<Map> created = http.postForEntity("/api/guest/health-cases",
+                Map.of("assessment", assessment, "allowAiProcessing", true), Map.class);
+        assertEquals(HttpStatus.CREATED, created.getStatusCode());
+        assertEquals(true, created.getBody().get("emergency"));
+        assertEquals("EMERGENCY_RULES", ((Map) created.getBody().get("result")).get("serviceMode"));
+        assertTrue(((List<?>) ((Map) created.getBody().get("result")).get("triggeredObservations")).toString().contains("bloat"));
+        String id = created.getBody().get("id").toString(); String token = created.getBody().get("sessionToken").toString();
+        assertEquals(43, token.length());
+        assertEquals(HttpStatus.FORBIDDEN, http.getForEntity("/api/guest/health-cases/" + id, Map.class).getStatusCode());
+        HttpHeaders guest = new HttpHeaders(); guest.set("X-Guest-Session", token); guest.setContentType(MediaType.APPLICATION_JSON);
+        ResponseEntity<Map> followup = http.exchange("/api/guest/health-cases/" + id + "/messages", HttpMethod.POST,
+                new HttpEntity<>(Map.of("message", "The animal is now struggling to breathe"), guest), Map.class);
+        assertEquals(HttpStatus.OK, followup.getStatusCode());
+        assertEquals(true, followup.getBody().get("emergency"));
+        assertFalse(((List<?>) ((Map) followup.getBody().get("result")).get("triggeredObservations")).isEmpty());
+    }
+
+    @Test void ordinaryGuestCaseGatesFollowupsThenFarmerCanExplicitlySaveIt() {
+        ResponseEntity<Map> created = http.postForEntity("/api/guest/health-cases",
+                Map.of("assessment", assessment("Cow", List.of("Cough"), "A mild cough began yesterday", "en"), "allowAiProcessing", false), Map.class);
+        assertEquals(HttpStatus.CREATED, created.getStatusCode());
+        String id = created.getBody().get("id").toString(), token = created.getBody().get("sessionToken").toString();
+        HttpHeaders guest = new HttpHeaders(); guest.set("X-Guest-Session", token); guest.setContentType(MediaType.APPLICATION_JSON);
+        ResponseEntity<Map> gated = http.exchange("/api/guest/health-cases/" + id + "/messages", HttpMethod.POST,
+                new HttpEntity<>(Map.of("message", "It is eating less today"), guest), Map.class);
+        assertEquals(true, gated.getBody().get("registrationRequired"));
+
+        String email = "guest-" + UUID.randomUUID() + "@example.test";
+        Map farmer = http.postForObject("/api/auth/register/farmer", Map.of("fullName", "Guest Farmer", "email", email, "password", password), Map.class);
+        HttpHeaders farmerHeaders = new HttpHeaders(); farmerHeaders.setBearerAuth((String)farmer.get("accessToken"));
+        farmerHeaders.set("X-Guest-Session", token); farmerHeaders.setContentType(MediaType.APPLICATION_JSON);
+        Map animal = http.exchange("/api/animals", HttpMethod.POST,
+                new HttpEntity<>(Map.of("name", "Guest Cow", "animalType", "Cow"), farmerHeaders), Map.class).getBody();
+        Long animalId = ((Number)animal.get("id")).longValue();
+        ResponseEntity<Map> claimed = http.exchange("/api/guest/health-cases/" + id + "/claim?animalId=" + animalId,
+                HttpMethod.POST, new HttpEntity<>(null, farmerHeaders), Map.class);
+        assertEquals(HttpStatus.OK, claimed.getStatusCode());
+        Long assessmentId = ((Number)claimed.getBody().get("assessmentId")).longValue();
+        ResponseEntity<Map> saved = http.exchange("/api/health-assessments/" + assessmentId, HttpMethod.GET,
+                new HttpEntity<>(farmerHeaders), Map.class);
+        assertEquals(HttpStatus.OK, saved.getStatusCode());
+        List<Map> transcript = (List<Map>) ((Map) saved.getBody().get("result")).get("conversationMessages");
+        assertEquals(1, transcript.size());
+        assertTrue(transcript.get(0).get("body").toString().contains("A mild cough began yesterday"));
+        ResponseEntity<Map> followup = http.exchange("/api/health-assessments/" + assessmentId + "/messages", HttpMethod.POST,
+                new HttpEntity<>(Map.of("message", "The cough is still present today", "allowAiProcessing", false), farmerHeaders), Map.class);
+        assertEquals(HttpStatus.OK, followup.getStatusCode());
+        ResponseEntity<Map> reopened = http.exchange("/api/health-assessments/" + assessmentId, HttpMethod.GET,
+                new HttpEntity<>(farmerHeaders), Map.class);
+        List<Map> reopenedTranscript = (List<Map>) ((Map) reopened.getBody().get("result")).get("conversationMessages");
+        assertEquals(3, reopenedTranscript.size());
+        assertEquals("The cough is still present today", reopenedTranscript.get(1).get("body"));
+        ResponseEntity<Map> recovering = http.exchange("/api/health-assessments/" + assessmentId + "/status", HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("status", "RECOVERING"), farmerHeaders), Map.class);
+        assertEquals(HttpStatus.OK, recovering.getStatusCode());
+        assertEquals("RECOVERING", recovering.getBody().get("caseStatus"));
+        ResponseEntity<List> timeline = http.exchange("/api/animals/" + animalId + "/medical-history", HttpMethod.GET,
+                new HttpEntity<>(farmerHeaders), List.class);
+        assertFalse(timeline.getBody().isEmpty());
+        assertEquals(HttpStatus.FORBIDDEN, http.exchange("/api/guest/health-cases/" + id, HttpMethod.GET,
+                new HttpEntity<>(guest), Map.class).getStatusCode());
+    }
+
+    private Map<String,Object> assessment(String type, List<String> symptoms, String description, String language) {
+        return Map.of("animalType", type, "symptoms", symptoms, "description", description,
+                "duration", "LESS_THAN_6_HOURS", "language", language);
+    }
+}
