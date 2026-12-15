@@ -167,12 +167,15 @@ for (const language of ['en', 'te']) {
     const result = await response.json();
     expect(result.emergency).toBe(true);
     expect(result.result.serviceMode).toBe('EMERGENCY_RULES');
+    expect(result.messages[0].body).toContain(language === 'te' ? 'శ్వాస తీసుకోవడంలో ఇబ్బంది' : 'Difficulty breathing');
     await expect(page.getByRole('alert')).toContainText(/Emergency warning|అత్యవసర/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page.getByText(/do not wait for this chat|ఈ చాట్ కోసం వేచి ఉండకుండా/).first()).toBeVisible();
 
     for (const width of [360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(100);
+      await page.evaluate(() => window.scrollTo(0, 0));
       const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
       expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
       await page.screenshot({ path: `test-results/guest-${language}-${width}.png`, fullPage: true });

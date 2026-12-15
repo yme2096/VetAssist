@@ -199,9 +199,7 @@ public class GuestHealthCaseService {
         response.put("registrationRequired", !c.emergency); return response;
     }
     private String initialObservation(AssessmentRequest r) {
-        List<String> parts = new ArrayList<>(); parts.add(r.animalName() == null || r.animalName().isBlank() ? r.animalType() : r.animalName()+" ("+r.animalType()+")");
-        if (r.symptoms() != null) parts.addAll(r.symptoms()); if (r.description() != null && !r.description().isBlank()) parts.add(r.description().trim());
-        return String.join(" — ", parts);
+        return AssessmentObservationFormatter.format(r);
     }
     private Map<String, String> message(String sender, String body, Instant at) { return Map.of("sender", sender, "body", body, "createdAt", at.toString()); }
     private String newToken() { byte[] bytes = new byte[32]; RANDOM.nextBytes(bytes); return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); }

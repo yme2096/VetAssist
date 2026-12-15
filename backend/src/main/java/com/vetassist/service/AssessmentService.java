@@ -300,11 +300,7 @@ public class AssessmentService {
         return Map.of("sender", row.sender, "body", row.body, "createdAt", row.createdAt.toString());
     }
     private String initialObservation(AssessmentRequest request) {
-        List<String> details = new ArrayList<>();
-        details.add(request.animalName() == null || request.animalName().isBlank() ? request.animalType() : request.animalName() + " (" + request.animalType() + ")");
-        if (request.symptoms() != null) details.addAll(request.symptoms());
-        if (request.description() != null && !request.description().isBlank()) details.add(request.description().trim());
-        return String.join(" — ", details);
+        return AssessmentObservationFormatter.format(request);
     }
 
     @Transactional(readOnly=true) public List<AssessmentResponse> all() {
