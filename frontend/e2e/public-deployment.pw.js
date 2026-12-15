@@ -169,6 +169,7 @@ for (const language of ['en', 'te']) {
     expect(result.result.serviceMode).toBe('EMERGENCY_RULES');
     expect(result.messages[0].body).toContain(language === 'te' ? 'శ్వాస తీసుకోవడంలో ఇబ్బంది' : 'Difficulty breathing');
     await expect(page.getByRole('alert')).toContainText(/Emergency warning|అత్యవసర/);
+    await expect(page.getByRole('heading', { name: /Emergency warning|అత్యవసర సూచన/ })).toHaveCount(1);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page.getByText(/do not wait for this chat|ఈ చాట్ కోసం వేచి ఉండకుండా/).first()).toBeVisible();
 
