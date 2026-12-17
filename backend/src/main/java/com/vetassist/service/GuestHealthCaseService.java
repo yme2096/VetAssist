@@ -102,6 +102,14 @@ public class GuestHealthCaseService {
         return view(guest);
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> reviewedPrecautions(UUID id, String token) {
+        GuestHealthCase guest = requireCase(id, token);
+        if (!guest.emergency) throw new IllegalArgumentException("Emergency case required");
+        AssessmentRequest request = read(guest.assessmentJson, AssessmentRequest.class);
+        return knowledge.retrieveEmergencyPrecautions(request);
+    }
+
     @Transactional
     public Map<String, Object> claim(UUID id, String token, Long animalId) {
         GuestHealthCase guest = requireCase(id, token);

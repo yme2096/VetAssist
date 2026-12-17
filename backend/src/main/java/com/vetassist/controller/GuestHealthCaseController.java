@@ -33,6 +33,12 @@ public class GuestHealthCaseController {
             @Valid @RequestBody GuestMessageRequest request) {
         return service.message(id, token, request.message());
     }
+    @GetMapping("/{id}/reviewed-precautions")
+    public Map<String, Object> reviewedPrecautions(@PathVariable UUID id,
+            @RequestHeader(name = "X-Guest-Session", required = false) String token) {
+        return service.reviewedPrecautions(id, token);
+    }
+
     @PostMapping("/{id}/claim")
     @PreAuthorize("hasRole('FARMER')")
     public Map<String, Object> claim(@PathVariable UUID id,

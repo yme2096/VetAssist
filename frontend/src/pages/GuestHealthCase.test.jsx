@@ -6,7 +6,7 @@ import {LanguageProvider} from '../context/LanguageContext';
 import GuestHealthCase from './GuestHealthCase';
 
 vi.mock('../context/AuthContext',()=>({useAuth:()=>({user:null})}));
-vi.mock('../services/api',()=>({guestApi:{get:vi.fn(),message:vi.fn(),claim:vi.fn()},animalApi:{list:vi.fn()}}));
+vi.mock('../services/api',()=>({guestApi:{get:vi.fn(),message:vi.fn(),claim:vi.fn(),reviewedPrecautions:vi.fn().mockResolvedValue({data:{precautions:[],sources:[]}})},animalApi:{list:vi.fn()}}));
 import {guestApi} from '../services/api';
 afterEach(()=>{cleanup();vi.clearAllMocks();sessionStorage.clear();localStorage.removeItem('vetassist-language')});
 const mount=()=>render(<LanguageProvider><MemoryRouter initialEntries={['/guest-cases/case-1']}><Routes><Route path="/guest-cases/:id" element={<GuestHealthCase/>}/></Routes></MemoryRouter></LanguageProvider>);

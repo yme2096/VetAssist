@@ -1,3 +1,4 @@
+import {emergencyObservations} from '../services/emergencyScreen';
 import {useEffect,useMemo,useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {useLanguage} from '../context/LanguageContext';
@@ -42,9 +43,11 @@ export default function Assessment(){
   };
   const recognition=()=>{const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){setError(language==='te'?'ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు.':'Voice input is not supported by this browser.');return}const instance=new Speech();instance.lang=language==='te'?'te-IN':'en-IN';instance.onresult=e=>set('description',`${form.description} ${e.results[0][0].transcript}`.trim());instance.onerror=()=>setError(language==='te'?'వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. మీరు టైప్ చేయవచ్చు.':'Voice input was unavailable. You can type your observations.');instance.start()};
   const animalOptionChange=id=>{const selected=animals.find(a=>String(a.id)===id);setForm(current=>({...current,animalId:id,animalType:selected?.animalType||current.animalType,animalName:selected?.name||current.animalName,breed:selected?.breed||current.breed,age:selected?.age??current.age,sex:selected?.sex||current.sex}))};
+  const urgent=emergencyObservations(form,language);
   if(authLoading)return <section className="result-skeleton" aria-label="Loading account state"><i/><i/><div/></section>;
   return <section className="assessment-page">
     <div className="assessment-heading"><div><p className="eyebrow"><span className="eyebrow-dot"/>{t.healthCheck}</p><h1>{language==='te'?'జంతువు గురించి చెప్పండి':'Tell us what you observe'}</h1><p>{language==='te'?'ఇది ఐదు చిన్న దశలు. తెలిసిన వివరాలనే నమోదు చేయండి.':'A guided five-step check. Share only what you know; estimates are okay to leave blank.'}</p></div><span className="assessment-heading-icon"><Icon name="heartPulse" size={27}/></span></div>
+    {urgent.length>0&&<div className="emergency big" role="alert"><strong>{language==='te'?'అత్యవసర సూచన':'Emergency warning'}</strong><p>{language==='te'?'వెంటనే స్థానిక పశువైద్యుడిని సంప్రదించండి. ఆన్‌లైన్ సమాధానం కోసం వేచి ఉండకండి.':'Contact a local veterinarian now. Do not wait for an online response.'}</p><ul>{urgent.map(x=><li key={x.key}>{x.label}</li>)}</ul><Link to="/vets">{language==='te'?'పశువైద్యులను కనుగొనండి':'Find veterinarians'}</Link></div>}
     <section className="assessment-card">
       <div className="assessment-topline"><span>{t.step} {step} {t.of} 5</span><span>{t[stepNames[step-1]]}</span></div>
       <div className="progress assessment-progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow={step} aria-label={`${t.step} ${step} ${t.of} 5`}><i style={{width:`${step*20}%`}}/></div>

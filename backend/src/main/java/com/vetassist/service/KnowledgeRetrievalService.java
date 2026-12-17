@@ -50,6 +50,10 @@ public class KnowledgeRetrievalService {
         String query = String.join(" ", Optional.ofNullable(request.symptoms()).orElse(List.of())) + " "
                 + Optional.ofNullable(request.description()).orElse("");
         Set<String> queryTerms = terms(query);
+        // Match reviewed bloat protocols across English and Telugu reports.
+        if (new EmergencyDetector().triggeredObservations(request).stream().anyMatch(t -> t.key().equals("BLOAT"))) {
+            queryTerms.addAll(Set.of("bloat", "ruminal", "tympany", "rumen"));
+        }
         List<String> precautions = new ArrayList<>();
         List<Map<String,String>> sources = new ArrayList<>();
         for (VeterinaryKnowledgeSource source : approvedFor(request)) {
