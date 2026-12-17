@@ -18,6 +18,15 @@ export default function Vets(){
   const locate=()=>{if(!navigator.geolocation){setStatus(te?'స్థాన సదుపాయం అందుబాటులో లేదు. కింద అక్షాంశం, రేఖాంశం నమోదు చేయండి.':'Location is not supported. Enter coordinates below.');return}setBusy(true);setStatus(te?'మీ స్థాన అనుమతిని కోరుతున్నాం…':'Requesting permission to use your location…');navigator.geolocation.getCurrentPosition(p=>{setLat(String(p.coords.latitude));setLng(String(p.coords.longitude));search(p.coords.latitude,p.coords.longitude)},()=>{setBusy(false);setStatus(te?'స్థాన అనుమతి నిరాకరించబడింది. అక్షాంశం, రేఖాంశం నమోదు చేయండి.':'Location permission was denied. Enter coordinates manually below.')},{enableHighAccuracy:false,timeout:10000,maximumAge:60000})};
   return <section className="vets-page">
     <div className="page-title"><p className="eyebrow"><span className="eyebrow-dot"/>{te?'ధృవీకరించిన పశువైద్యులు':'VERIFIED VETERINARIANS'}</p><h1>{t.nearby}</h1><p>{te?'క్రియాశీలంగా ఉన్న, అర్హతలు సమీక్షించిన మరియు క్లినిక్ వివరాలను పంచుకోవడానికి అంగీకరించిన పశువైద్యులను మాత్రమే చూపిస్తాము. ప్రయాణానికి ముందు కాల్ చేసి అందుబాటును నిర్ధారించండి.':'Only active, credential-reviewed veterinarians who opted to share their clinic contact details are shown. Call ahead to confirm availability.'}</p></div>
+    <section className="card" aria-label="Government veterinary contacts">
+      <h2>{te?'ఆంధ్రప్రదేశ్ ప్రభుత్వ పశువైద్య సేవలు':'Andhra Pradesh government veterinary contacts'}</h2>
+      <p>{te?'అత్యవసర పశువైద్య సేవల కోసం మొబైల్ వెటర్నరీ హెల్ప్‌లైన్‌ను సంప్రదించండి. అందుబాటు మారవచ్చు.':'For mobile veterinary assistance, call the published animal helpline. Availability can vary.'}</p>
+      <a className="button primary" href="tel:1962">{te?'1962కు కాల్ చేయండి':'Call 1962'}</a>
+      <p><a href="https://tirupati.ap.gov.in/departments/animal-husbandry/" target="_blank" rel="noreferrer">{te?'ప్రభుత్వ జిల్లా సమాచారం':'Government district information'}</a></p>
+      <p><a href="https://kurnool.ap.gov.in/district-officers-contact-list/" target="_blank" rel="noreferrer">Kurnool Animal Husbandry office directory</a> · <a href="tel:08518277137">08518 277137</a></p>
+      <p><a href="https://spsnellore.ap.gov.in/animal-husbandry-2/" target="_blank" rel="noreferrer">SPS Nellore district service information</a></p>
+      <p><a href="https://anakapalli.ap.gov.in/animal-husbandry-2/" target="_blank" rel="noreferrer">Anakapalli district service information</a></p>
+    </section>
     <section className="vet-search-card">
       <div className="vet-search-heading"><span className="vet-search-icon"><Icon name="pin" size={21}/></span><div><h2>{te?'మీ దగ్గర క్లినిక్‌లను వెతకండి':'Search near you'}</h2><p>{te?'మీ స్థానాన్ని ఉపయోగించండి లేదా అక్షాంశం, రేఖాంశం నమోదు చేయండి.':'Use your location or enter coordinates manually.'}</p></div></div>
       <label className="radius-field">{te?'శోధన పరిధి':'Search radius'}<select value={radius} onChange={e=>setRadius(Number(e.target.value))}><option value={10}>10 km</option><option value={25}>25 km</option><option value={50}>50 km</option><option value={100}>100 km</option><option value={250}>250 km</option></select></label>

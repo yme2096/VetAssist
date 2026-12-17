@@ -21,8 +21,9 @@ export default function Result(){
  const [busy,setBusy]=useState(false); const [additional,setAdditional]=useState(null); const [loadingMore,setLoadingMore]=useState(false);
  const [vets,setVets]=useState([]); const [vetStatus,setVetStatus]=useState(''); const [findingVets,setFindingVets]=useState(false);
  const [followup,setFollowup]=useState(''); const [aiConsent,setAiConsent]=useState(false); const [sendingFollowup,setSendingFollowup]=useState(false);
- const [statusBusy,setStatusBusy]=useState(false);
+ const [statusBusy,setStatusBusy]=useState(false); const [reviewed,setReviewed]=useState(null);
  useEffect(()=>{let active=true;assessmentApi.get(id).then(async response=>{if(!active)return;setData(response.data);if(response.data.emergencyEventId){try{const events=await emergencyApi.list();if(active)setEvent(events.data.find(x=>x.id===response.data.emergencyEventId)||null)}catch{}}}).catch(()=>{if(active)setError('This assessment could not be loaded.')});return()=>{active=false}},[id]);
+ useEffect(()=>{setReviewed(null);if(!data?.emergency)return;let active=true;assessmentApi.reviewedPrecautions(id).then(r=>{if(active)setReviewed(r.data)}).catch(()=>{});return()=>{active=false}},[data?.id,id,data?.emergency]);
  // Separate effect means the deterministic warning has already committed to the page before optional AI/RAG starts.
  useEffect(()=>{if(!data?.emergency)return;let active=true;const timer=setTimeout(()=>{setLoadingMore(true);assessmentApi.emergencyExplanation(id).then(r=>{if(active)setAdditional(r.data)}).catch(()=>{if(active)setAdditional({serviceMode:'OPTIONAL_GUIDANCE_UNAVAILABLE'})}).finally(()=>{if(active)setLoadingMore(false)})},0);return()=>{active=false;clearTimeout(timer)}},[data?.id,id]);
  const escalate=async()=>{if(!data?.emergencyEventId)return;setBusy(true);setError('');try{const r=await emergencyApi.escalate(data.emergencyEventId);setEvent(r.data)}catch(e){setError(e.response?.data?.message||'Emergency request could not be sent. Contact a veterinarian directly now.')}finally{setBusy(false)}};
@@ -51,6 +52,7 @@ export default function Result(){
    {event?.consultationId&&<Link to="/consultations">Open emergency consultation</Link>}
    <p>For immediate care, call your local veterinarian or animal-health service. Do not delay for the location search.</p>
   </div>}
+  {emergency&&reviewed?.precautions?.length>0&&reviewed?.sources?.length>0&&<article><h2>{language==='te'?'పశువైద్యులు సమీక్షించిన జాగ్రత్తలు':'Veterinarian-reviewed precautions'}</h2><ul>{reviewed.precautions.map((x,i)=><li key={i}>{x}</li>)}</ul><p>{reviewed.sources.map((s,i)=><span key={i}>{i>0?', ':''}<a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.title}</a></span>)}</p></article>}
   {error&&<div className="error">{error}</div>}
   <p className="eyebrow">HEALTH GUIDANCE</p>
   <div className={`risk ${r.riskLevel||data.riskLevel||'MODERATE'}`}><span>{t.riskLevel}</span><b>{r.riskLevel||data.riskLevel}</b></div>

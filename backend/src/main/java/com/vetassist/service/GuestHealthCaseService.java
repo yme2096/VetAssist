@@ -32,6 +32,7 @@ public class GuestHealthCaseService {
     private final AssessmentService assessments;
     private final EmergencyDetector detector;
     private final KnowledgeRetrievalService knowledge;
+    @org.springframework.beans.factory.annotation.Autowired private ClinicalReviewService clinical;
     private final AIService ai;
     private final ObjectMapper json;
     private final ConcurrentHashMap<String, RequestWindow> nonEmergencyStarts = new ConcurrentHashMap<>();
@@ -107,7 +108,15 @@ public class GuestHealthCaseService {
         GuestHealthCase guest = requireCase(id, token);
         if (!guest.emergency) throw new IllegalArgumentException("Emergency case required");
         AssessmentRequest request = read(guest.assessmentJson, AssessmentRequest.class);
-        return knowledge.retrieveEmergencyPrecautions(request);
+        Map<String,Object> result = "te".equalsIgnoreCase(request.language()) ? Map.of("precautions",List.of(),"sources",List.of()) : knowledge.retrieveEmergencyPrecautions(request);
+        List<String> precautions = new ArrayList<>((List<String>)result.getOrDefault("precautions",List.of()));
+        List<Map<String,String>> sources = new ArrayList<>((List<Map<String,String>>)result.getOrDefault("sources",List.of()));
+        for (EmergencyDetector.Trigger trigger : clinical == null ? List.<EmergencyDetector.Trigger>of() : detector.triggeredObservations(request)) {
+            Map<String,Object> approved = clinical.precautions(trigger.key(),request.animalType(),request.language());
+            precautions.addAll((List<String>)approved.get("precautions"));
+            sources.addAll((List<Map<String,String>>)approved.get("sources"));
+        }
+        return Map.of("precautions",precautions.stream().distinct().toList(),"sources",sources.stream().distinct().toList());
     }
 
     @Transactional

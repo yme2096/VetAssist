@@ -16,6 +16,7 @@ import java.util.*;
 @Service
 public class AssessmentService {
     private final HealthAssessmentRepository repo;
+    @org.springframework.beans.factory.annotation.Autowired private ClinicalReviewService clinical;
     private final AIService ai;
     private final EmergencyDetector detector;
     private final ObjectMapper json;
@@ -137,6 +138,26 @@ public class AssessmentService {
         return to(saved);
     }
 
+    /** Local approved guidance only. This path never calls AI or external retrieval. */
+    @Transactional(readOnly = true)
+    public Map<String,Object> reviewedPrecautions(Long id) {
+        HealthAssessment a=repo.findByIdAndOwner_Id(id,current().id)
+                .orElseThrow(() -> new NoSuchElementException("Assessment not found"));
+        if(!Boolean.TRUE.equals(a.emergency)) throw new IllegalArgumentException("Emergency assessment required");
+        AssessmentRequest request=new AssessmentRequest(a.animalType,a.animalName,a.breed,a.age,a.sex,a.symptoms,
+                a.description,a.duration,a.eatingStatus,a.drinkingStatus,a.standingNormally,a.breathingNormal,
+                a.temperature,a.gettingWorse,a.otherAnimalsAffected,a.language,a.animal==null?null:a.animal.id);
+        Map<String,Object> legacy="te".equalsIgnoreCase(request.language()) ? Map.of("precautions",List.of(),"sources",List.of()) : knowledge.retrieveEmergencyPrecautions(request);
+        List<String> text=new ArrayList<>((List<String>)legacy.getOrDefault("precautions",List.of()));
+        List<Map<String,String>> sources=new ArrayList<>((List<Map<String,String>>)legacy.getOrDefault("sources",List.of()));
+        if(clinical!=null) for(EmergencyDetector.Trigger trigger:detector.triggeredObservations(request)) {
+            Map<String,Object> approved=clinical.precautions(trigger.key(),request.animalType(),request.language());
+            text.addAll((List<String>)approved.get("precautions"));
+            sources.addAll((List<Map<String,String>>)approved.get("sources"));
+        }
+        return Map.of("precautions",text.stream().distinct().toList(),"sources",sources.stream().distinct().toList());
+    }
+
     /** Called only after the emergency page has rendered its immediate deterministic warning. */
     @Transactional
     public Map<String, Object> emergencyExplanation(Long id) {
@@ -152,7 +173,7 @@ public class AssessmentService {
                 assessment.animal == null ? null : assessment.animal.id);
 
         List<Map<String, String>> sources = knowledge.retrieve(request);
-        Map<String, Object> reviewedPrecautions = knowledge.retrieveEmergencyPrecautions(request);
+        Map<String, Object> reviewedPrecautions = reviewedPrecautions(id);
         Map<String, Object> response = new LinkedHashMap<>();
         boolean configured = !demoMode && aiEnabled && List.of("openai", "ollama", "groq").contains(aiProvider.toLowerCase(Locale.ROOT));
         response.put("serviceMode", !configured ? "AI_NOT_CONFIGURED"

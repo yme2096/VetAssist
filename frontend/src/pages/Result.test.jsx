@@ -7,7 +7,7 @@ import {LanguageProvider} from '../context/LanguageContext';
 
 vi.mock('../context/AuthContext',()=>({useAuth:()=>({user:{role:'FARMER'}})}));
 vi.mock('../services/api',()=>({
- assessmentApi:{get:vi.fn(),message:vi.fn(),status:vi.fn(),emergencyExplanation:vi.fn()},
+ assessmentApi:{get:vi.fn(),message:vi.fn(),status:vi.fn(),reviewedPrecautions:vi.fn().mockResolvedValue({data:{precautions:[],sources:[]}}),emergencyExplanation:vi.fn()},
  emergencyApi:{list:vi.fn().mockResolvedValue({data:[]}),escalate:vi.fn()},
  vetApi:{nearby:vi.fn()}
 }));
@@ -29,6 +29,16 @@ describe('assessment result experience',()=>{
   expect(screen.queryByText('Possible concerns to discuss (not diagnoses)')).toBeNull();
   expect(screen.queryByText('Preventive precautions')).toBeNull();
   resolveMore({data:{serviceMode:'AI_NOT_CONFIGURED',riskLevel:'EMERGENCY',preventivePrecautions:[]}});
+ });
+
+ it('shows approved precautions independently of an unavailable AI explanation',async()=>{
+  assessmentApi.get.mockResolvedValue({data:{id:12,emergency:true,result:{serviceMode:'EMERGENCY_RULES',summary:'Emergency screening'}}});
+  assessmentApi.reviewedPrecautions.mockResolvedValueOnce({data:{precautions:['Synthetic reviewed precaution'],sources:[{title:'Review source',sourceUrl:'https://example.org/reference'}]}});
+  assessmentApi.emergencyExplanation.mockRejectedValueOnce(new Error('Provider unavailable'));
+  mount();
+  expect(await screen.findByText('Synthetic reviewed precaution')).toBeTruthy();
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(screen.getByRole('link',{name:'Review source'}).getAttribute('href')).toBe('https://example.org/reference');
  });
 
  it('shows only actual consented nearby verified-vet API results and phone links',async()=>{

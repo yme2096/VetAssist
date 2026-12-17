@@ -34,6 +34,8 @@ public class HealthAssessmentController {
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, data, type));
     }
+    @GetMapping("/{id}/reviewed-precautions")
+    public Map<String,Object> reviewedPrecautions(@PathVariable Long id) { return service.reviewedPrecautions(id); }
     @PostMapping("/{id}/emergency-explanation")
     public Map<String,Object> emergencyExplanation(@PathVariable Long id) { return service.emergencyExplanation(id); }
     @PostMapping("/{id}/messages")
