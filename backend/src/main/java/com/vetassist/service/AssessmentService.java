@@ -237,7 +237,7 @@ public class AssessmentService {
             } else {
                 sources = knowledge.retrieve(updated);
                 latest = sources.isEmpty() ? noFollowUpGuidance(updated, "RAG_SOURCES_UNAVAILABLE")
-                        : ai.analyze(updated, false, sources, null, null);
+                        : ai.analyzeWithHistory(updated, false, sources, authorizedHistory(assessment, messages));
             }
             String serviceMode = Objects.toString(latest.get("serviceMode"), "AI_PROVIDER_UNAVAILABLE");
             assistantText = List.of("OPENAI_RAG", "GROQ_RAG", "OLLAMA_RAG", "DEMO_RULE_BASED").contains(serviceMode)
@@ -275,6 +275,20 @@ public class AssessmentService {
         assessment.caseStatus = status;
         repo.save(assessment);
         return Map.of("id", assessment.id, "caseStatus", assessment.caseStatus);
+    }
+
+    private List<String> authorizedHistory(HealthAssessment assessment, List<Map<String,String>> messages) {
+        List<String> context = new ArrayList<>();
+        if (assessment.animal != null) {
+            repo.findAllByAnimal_IdAndOwner_IdOrderByCreatedAtDesc(assessment.animal.id, assessment.owner.id)
+                    .stream().filter(a -> !Objects.equals(a.id, assessment.id)).limit(3)
+                    .forEach(a -> context.add("Previous case: " + Objects.toString(a.symptoms, "") + " "
+                            + Objects.toString(a.description, "")));
+        }
+        messages.stream().filter(m -> "FARMER".equals(m.get("sender")))
+                .skip(Math.max(0, messages.stream().filter(m -> "FARMER".equals(m.get("sender"))).count()-6))
+                .forEach(m -> context.add(Objects.toString(m.get("body"), "")));
+        return context.stream().map(x -> x.substring(0, Math.min(1000,x.length()))).toList();
     }
 
     private Map<String, Object> noFollowUpGuidance(AssessmentRequest request, String mode) {
