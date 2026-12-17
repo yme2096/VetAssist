@@ -1,3 +1,4 @@
+@import './styles/care-home.css';
 @import './styles/design-system.css';
 
 .guest-case-page .guest-conversation,.guest-case-page .guest-save{margin-top:1.25rem}

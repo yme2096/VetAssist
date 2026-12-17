@@ -11,5 +11,6 @@ public class ClinicalReviewController {
     @PostMapping public Map<String,Object> submit(@RequestBody ClinicalReviewService.Draft draft) { return service.submit(draft); }
     @PostMapping("/{id}/corrections") public Map<String,Object> correct(@PathVariable Long id,@RequestBody ClinicalReviewService.Draft draft) { return service.correct(id,draft); }
     public record Decision(boolean approve,String note) {}
+    @PostMapping("/{id}/withdraw") public Map<String,Object> withdraw(@PathVariable Long id,@RequestBody Decision d) { return service.withdraw(id,d.note()); }
     @PostMapping("/{id}/review") public Map<String,Object> review(@PathVariable Long id,@RequestBody Decision d) { return service.review(id,d.approve(),d.note()); }
 }

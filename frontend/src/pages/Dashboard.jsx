@@ -1,26 +1,28 @@
 import {Link} from 'react-router-dom';
 import {useEffect,useState} from 'react';
-import {animalApi,assessmentApi} from '../services/api';
+import {animalApi,assessmentApi,careApi} from '../services/api';
 import {useLanguage} from '../context/LanguageContext';
 import Icon from '../components/Icon';
 
 export default function Dashboard(){
-  const [stats,setStats]=useState({animals:0,assessments:0,high:0});
-  const [loading,setLoading]=useState(true),[error,setError]=useState('');
-  const {t}=useLanguage();
-  useEffect(()=>{let active=true;Promise.all([animalApi.list(),assessmentApi.list()]).then(([a,h])=>{if(!active)return;const assessments=h.data||[];setStats({animals:a.data.length,assessments:assessments.length,high:assessments.filter(x=>['HIGH','EMERGENCY'].includes(x.riskLevel)).length})}).catch(()=>{if(active)setError(t.dashboardUnavailable||'Your overview could not be loaded right now.')}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[t.dashboardUnavailable]);
-  return <section className="dashboard-page">
-    <div className="dashboard-heading"><div><p className="eyebrow"><span className="eyebrow-dot"/>{t.farmerWorkspace||'FARMER DASHBOARD'}</p><h1>{t.farmerDashboard}</h1><p>{t.dashboardIntro}</p></div><Link className="button primary dashboard-quick" to="/assessment"><Icon name="heartPulse"/>{t.start}</Link></div>
-    <section className="stats stats-premium" aria-label={t.careSnapshot||'Care snapshot'}>
-      {[[t.animalCount,stats.animals,'animal'],[t.assessmentCount,stats.assessments,'records'],[t.highRiskCount,stats.high,'warning']].map(([label,value,icon])=><article className="stat-card" key={label}><span className="stat-icon"><Icon name={icon}/></span><div><span>{label}</span>{loading?<i className="skeleton skeleton-value" aria-label="Loading"/>:<b>{value}</b>}</div></article>)}
-    </section>
-    {error&&<div className="error" role="alert"><Icon name="warning"/>{error}</div>}
-    <div className="section-heading dashboard-actions-heading"><div><p className="eyebrow">{t.simpleCare||'SIMPLE, SAFER CARE'}</p><h2>{t.primaryActions}</h2></div><p>{t.primaryActionsDescription}</p></div>
-    <div className="primary-action-grid dashboard-action-grid">
-      <Link className="primary-action-card health-action" to="/assessment"><span className="action-icon"><Icon name="heartPulse" size={24}/></span><span className="action-card-copy"><strong>{t.start}</strong><small>{t.healthCheckHelp||'Share what you notice in a few clear steps.'}</small></span><Icon className="action-arrow" name="arrow" size={20}/></Link>
-      <Link className="primary-action-card vet-action" to="/vets"><span className="action-icon"><Icon name="pin" size={24}/></span><span className="action-card-copy"><strong>{t.nearby}</strong><small>{t.findVetHelp||'Search active, verified clinics near you.'}</small></span><Icon className="action-arrow" name="arrow" size={20}/></Link>
-      <Link className="primary-action-card animal-action" to="/animals"><span className="action-icon"><Icon name="animal" size={24}/></span><span className="action-card-copy"><strong>{t.manageAnimals}</strong><small>{t.manageAnimalsDescription}</small></span><Icon className="action-arrow" name="arrow" size={20}/></Link>
-    </div>
-    <div className="dashboard-secondary"><Link to="/history"><Icon name="records"/>{t.healthRecords}<Icon name="arrow" size={16}/></Link><Link to="/preventive"><Icon name="calendar"/>{t.preventive}<Icon name="arrow" size={16}/></Link></div>
-  </section>;
+ const {t,language}=useLanguage(),te=language==='te';
+ const [animals,setAnimals]=useState([]),[checks,setChecks]=useState([]),[care,setCare]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(false);
+ useEffect(()=>{let active=true;Promise.allSettled([animalApi.list(),assessmentApi.list(),careApi.list()]).then(results=>{
+  if(!active)return;const setters=[setAnimals,setChecks,setCare];results.forEach((r,i)=>{if(r.status==='fulfilled')setters[i](r.value.data||[]);else setError(true)});setLoading(false)
+ });return()=>{active=false}},[]);
+ const upcoming=care.filter(c=>!c.completedAt).sort((a,b)=>new Date(a.scheduledAt)-new Date(b.scheduledAt));
+ const actions=[[t.start,'/assessment','heartPulse'],[t.nearby,'/vets','pin'],[t.manageAnimals,'/animals','animal']];
+ return <section className="dashboard-page">
+  <div className="dashboard-heading"><div><p className="eyebrow">{t.farmerWorkspace}</p><h1>{t.farmerDashboard}</h1><p>{t.dashboardIntro}</p></div><Link className="button secondary" to="/vets"><Icon name="warning"/>{t.emergency}</Link></div>
+  <div className="primary-action-grid dashboard-action-grid">{actions.map(([label,path,icon])=><Link key={path} className="primary-action-card" to={path}><span className="action-icon"><Icon name={icon} size={24}/></span><strong>{label}</strong><Icon className="action-arrow" name="arrow"/></Link>)}</div>
+  {error&&<p className="error" role="alert">{te?'కొన్ని రికార్డులు లోడ్ కాలేదు. పేజీని మళ్లీ తెరవండి.':'Some records could not be loaded. Please reopen this page to try again.'}</p>}
+  {loading?<p role="status">{te?'రికార్డులు లోడ్ అవుతున్నాయి…':'Loading your records…'}</p>:<>
+   <div className="section-heading"><h2>{t.animalCount}</h2><Link className="record-link" to="/animals">{t.manageAnimals} →</Link></div>
+   {animals.length?<div className="records">{animals.map(a=>{const ongoing=checks.filter(c=>c.animalId===a.id&&c.result?.caseStatus!=='RESOLVED').length;return <article className="record animal-record" key={a.id}><div><span className="badge">{a.animalType}</span><h3>{a.name}</h3><p>{te?'కొనసాగుతున్న కేసులు':'Ongoing cases'} · {ongoing}</p></div><Link className="button secondary" to={'/animals/'+a.id+'/history'}>{te?'వైద్య చరిత్ర':'Medical timeline'}</Link></article>})}</div>:<p>{te?'ఇంకా జంతు రికార్డులు లేవు.':'No animals recorded yet.'} <Link to="/animals">{te?'జంతువును జోడించండి':'Add an animal'}</Link></p>}
+   <div className="section-heading"><h2>{te?'రాబోయే సంరక్షణ':'Upcoming care'}</h2><Link to="/preventive">{t.preventive} →</Link></div>
+   {upcoming.length?<div className="records">{upcoming.slice(0,5).map(c=><article className="record" key={c.id}><h3>{c.title}</h3><p>{c.animalName} · {new Date(c.scheduledAt).toLocaleString(te?'te-IN':'en-IN')}</p></article>)}</div>:<p>{te?'సమీప సంరక్షణ గుర్తింపులు లేవు.':'No upcoming care reminders.'}</p>}
+   <div className="section-heading"><h2>{te?'ఇటీవలి ఆరోగ్య తనిఖీలు':'Recent health checks'}</h2><Link to="/history">{t.healthRecords} →</Link></div>
+   {checks.length?<div className="records">{checks.slice(0,5).map(c=><article className="record" key={c.id}><div><h3>{c.animalName||c.animalType}</h3><p>{new Date(c.createdAt).toLocaleDateString(te?'te-IN':'en-IN')}</p></div><Link className="button secondary" to={'/results/'+c.id}>{te?'కేసు తెరవండి':'Open case'}</Link></article>)}</div>:<p>{te?'ఇంకా ఆరోగ్య తనిఖీలు లేవు.':'No health checks recorded yet.'}</p>}
+  </>}
+ </section>;
 }

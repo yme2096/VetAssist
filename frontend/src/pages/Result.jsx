@@ -37,6 +37,7 @@ export default function Result(){
  const sectionsToShow=sections.filter(([key])=>Array.isArray(r[key])&&r[key].some(x=>String(x).trim()));
  return <section className="result result-page">
   {r.serviceMode==='DEMO_RULE_BASED'&&<div className="notice"><strong>Restricted demonstration guidance.</strong> This personalized text restates reported observations and is not live AI, veterinary-reviewed advice, diagnosis, or treatment.</div>}
+  {r.serviceMode==='AI_CONSENT_REQUIRED'&&<div className="notice">{language==='te'?'AI సహాయం కోసం మీ అనుమతి అవసరం. అత్యవసర లక్షణాలకు వెంటనే పశువైద్యుడిని సంప్రదించండి.':'AI assistance requires your consent. You can add an observation with consent below.'}</div>}
   {r.serviceMode==='AI_NOT_CONFIGURED'&&<div className="notice"><strong>AI is not configured.</strong> Emergency screening ran without AI assessment.</div>}
   {r.serviceMode==='IMAGE_ANALYSIS_UNAVAILABLE'&&<div className="notice"><strong>Image not analyzed.</strong> Vision is not enabled for this provider. Describe symptoms and consult a veterinarian.</div>}
   {r.imageAnalysisStatus==='NOT_ANALYZED_EMERGENCY_BYPASS'&&<div className="notice"><strong>Image not analyzed.</strong> Deterministic emergency rules ran without waiting for an AI model.</div>}
@@ -48,10 +49,12 @@ export default function Result(){
    <button className="button primary" disabled={busy||Boolean(event&&event.status!=='DETECTED')} onClick={escalate}>{busy?(language==='te'?'అభ్యర్థన పంపుతోంది…':'Sending request…'):event?.status==='DETECTED'?t.requestUrgentContact:event?.status==='REQUESTED'?t.urgentRequestSent:`${language==='te'?'అత్యవసర స్థితి':'Emergency status'}: ${event?.status||'DETECTED'}`}</button>
    {event?.veterinarianName&&<p>Accepted by {event.veterinarianName}</p>}
    <button className="button secondary" onClick={findNearby} disabled={findingVets}>{findingVets?(language==='te'?'సమీప క్లినిక్‌లను వెతుకుతున్నాం…':'Finding nearby clinics…'):t.findVerifiedVets}</button>
+   <a href="tel:1962">{language==='te'?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a>
    <Link to="/vets">{t.openVetDirectory}</Link>
    {event?.consultationId&&<Link to="/consultations">Open emergency consultation</Link>}
    <p>For immediate care, call your local veterinarian or animal-health service. Do not delay for the location search.</p>
   </div>}
+  {emergency&&reviewed&&(!reviewed.precautions?.length||!reviewed.sources?.length)&&<p className="notice">{language==='te'?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
   {emergency&&reviewed?.precautions?.length>0&&reviewed?.sources?.length>0&&<article><h2>{language==='te'?'పశువైద్యులు సమీక్షించిన జాగ్రత్తలు':'Veterinarian-reviewed precautions'}</h2><ul>{reviewed.precautions.map((x,i)=><li key={i}>{x}</li>)}</ul><p>{reviewed.sources.map((s,i)=><span key={i}>{i>0?', ':''}<a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.title}</a></span>)}</p></article>}
   {error&&<div className="error">{error}</div>}
   <p className="eyebrow">HEALTH GUIDANCE</p>

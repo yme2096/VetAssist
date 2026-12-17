@@ -101,6 +101,13 @@ public class ClinicalReviewService {
         r.reviewerLicense=reviewer.professionalLicense;r.reviewNote=note.trim();
         return view(records.save(r));
     }
+    @Transactional public Map<String,Object> withdraw(Long id,String note) {
+        AppUser reviewer=vet();required(note,1000);
+        ClinicalReviewRecord r=records.lock(id).orElseThrow();
+        if(!"APPROVED".equals(r.status)) throw new IllegalArgumentException("Only approved versions can be withdrawn");
+        r.status="SUPERSEDED";r.withdrawnAt=Instant.now();r.withdrawnBy=reviewer;r.withdrawalNote=note.trim();
+        return view(records.save(r));
+    }
     @Transactional(readOnly=true) public List<Map<String,Object>> list() {
         staff();return records.findAllByOrderBySubmittedAtDesc().stream().map(this::view).toList();
     }
@@ -111,6 +118,7 @@ public class ClinicalReviewService {
         Map<String,Object> m=new LinkedHashMap<>();
         m.put("id",r.id);m.put("seriesId",r.seriesId);m.put("version",r.version);m.put("recordType",r.recordType);
         m.put("topic",r.topic);m.put("species",r.species);m.put("title",r.title);m.put("status",r.status);
+        if(r.withdrawnAt!=null) { m.put("status","WITHDRAWN");m.put("withdrawnAt",r.withdrawnAt);m.put("withdrawnBy",r.withdrawnBy.id);m.put("withdrawalNote",r.withdrawalNote); }
         m.put("content",content(r));m.put("reviewNote",r.reviewNote);m.put("reviewedAt",r.reviewedAt);
         m.put("reviewerLicense",r.reviewerLicense);m.put("submittedBy",r.submittedBy.id);
         return m;
@@ -125,7 +133,7 @@ public class ClinicalReviewService {
             text.add(Objects.toString(c.get("instructions"+lang),""));
             text.add(Objects.toString(c.get("contraindications"+lang),""));
             if(c.get("sources") instanceof List<?> list) for(Object url:list)
-                sources.add(Map.of("title",r.title+" (v"+r.version+")","sourceUrl",url.toString()));
+                sources.add(Map.of("title",r.title+" (v"+r.version+", reviewed "+r.reviewedAt+")","sourceUrl",url.toString()));
         }
         return Map.of("precautions",text.stream().filter(s->!s.isBlank()).toList(),"sources",sources);
     }

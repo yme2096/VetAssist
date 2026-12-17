@@ -35,3 +35,13 @@ Verify species applicability, urgency, translation, local contact routes and con
 - FAO, Chapter 3, Unit 8: https://www.fao.org/4/t0690e/t0690e05.htm
 
 These links support professional review. No reference is a substitute for local veterinary approval. The professional interface includes a draft template that can be checked and edited before submission.
+
+## Professional differential and review boundaries
+
+A report of swelling alone does not establish ruminal bloat. MSD distinguishes free-gas accumulation from frothy contents. An obstruction or impaired gas release can contribute to free-gas bloat. Other causes of abdominal enlargement or distress require veterinary examination. Do not attempt to distinguish these conditions in the farmer interface.
+
+## Escalation and scope
+
+Severe distension, breathing difficulty, inability to stand or collapse require immediate veterinary contact. Record onset, progression and recent feed when it is safe to do so. Do not delay the call. Diagnosis and any invasive assessment or decompression belong to a trained veterinary professional. Do not publish instructions for invasive procedures, forced oral administration, medicines or doses.
+
+FAO Unit 8 is useful for recognition context. Some interventions in that older source are unsuitable for unsupervised use and must not be copied into farmer guidance. The proposed English and Telugu text above remains pending independent veterinary and translation review. Review each species and local referral route separately. Withdraw an approved version immediately if its safety is questioned, then submit a corrected version for independent review.

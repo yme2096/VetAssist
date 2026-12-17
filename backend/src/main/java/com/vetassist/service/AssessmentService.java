@@ -68,17 +68,30 @@ public class AssessmentService {
     @Transactional public AssessmentResponse create(AssessmentRequest request) { return create(request, null, null); }
 
     @Transactional public AssessmentResponse create(AssessmentRequest request, byte[] image, String imageType) {
-        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(request);
-        boolean emergency = !triggers.isEmpty();
-        // This branch is deliberately synchronous, deterministic and independent of AI, retrieval and I/O.
-        Map<String, Object> result = emergency ? EmergencyGuidance.forAssessment(request, triggers)
-                : ai.analyze(request, false, knowledge.retrieve(request), imageType, image);
-        if (emergency && image != null) result.put("imageAnalysisStatus", "NOT_ANALYZED_EMERGENCY_BYPASS");
         HealthAssessment assessment = new HealthAssessment();
-        assessment.owner = current();
+        assessment.owner = currentFarmer();
         if (request.animalId() != null) assessment.animal = animals
                 .findByIdAndOwner_Id(request.animalId(), assessment.owner.id)
                 .orElseThrow(() -> new NoSuchElementException("Animal not found"));
+        if(assessment.animal!=null) {
+            var a=assessment.animal;
+            request=new AssessmentRequest(a.animalType,a.name,a.breed,a.age,a.sex,request.symptoms(),request.description(),
+                    request.duration(),request.eatingStatus(),request.drinkingStatus(),request.standingNormally(),request.breathingNormal(),
+                    request.temperature(),request.gettingWorse(),request.otherAnimalsAffected(),request.language(),a.id,request.allowAiProcessing());
+        }
+        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(request);
+        boolean emergency = !triggers.isEmpty();
+        // Screening never waits for retrieval or an external provider.
+        Map<String,Object> result;
+        if(emergency) result=EmergencyGuidance.forAssessment(request,triggers);
+        else if(demoMode || !aiEnabled) result=ai.analyze(request,false,List.of(),imageType,image);
+        else if(!Boolean.TRUE.equals(request.allowAiProcessing())) result=noFollowUpGuidance(request,"AI_CONSENT_REQUIRED");
+        else {
+            List<Map<String,String>> sources=knowledge.retrieve(request);
+            result=image==null?ai.analyzeWithHistory(request,false,sources,authorizedHistory(assessment,List.of()))
+                    :ai.analyze(request,false,sources,imageType,image);
+        }
+        if (emergency && image != null) result.put("imageAnalysisStatus", "NOT_ANALYZED_EMERGENCY_BYPASS");
         assessment.animalName = request.animalName(); assessment.animalType = request.animalType();
         assessment.breed = request.breed(); assessment.age = request.age(); assessment.sex = request.sex();
         assessment.symptoms = request.symptoms() == null ? List.of() : request.symptoms();
@@ -301,6 +314,10 @@ public class AssessmentService {
     private List<String> authorizedHistory(HealthAssessment assessment, List<Map<String,String>> messages) {
         List<String> context = new ArrayList<>();
         if (assessment.animal != null) {
+            var profile=assessment.animal;
+            if(profile.medicalConditions!=null&&!profile.medicalConditions.isBlank()) context.add("Recorded medical conditions: "+profile.medicalConditions);
+            if(profile.currentMedicines!=null&&!profile.currentMedicines.isBlank()) context.add("Recorded current medicines: "+profile.currentMedicines);
+            if(profile.milkProductionStatus!=null&&!profile.milkProductionStatus.isBlank()) context.add("Recorded milk production status: "+profile.milkProductionStatus);
             repo.findAllByAnimal_IdAndOwner_IdOrderByCreatedAtDesc(assessment.animal.id, assessment.owner.id)
                     .stream().filter(a -> !Objects.equals(a.id, assessment.id)).limit(3)
                     .forEach(a -> context.add("Previous case: " + Objects.toString(a.symptoms, "") + " "
@@ -358,7 +375,7 @@ public class AssessmentService {
             result.put("caseStatus",entity.caseStatus);
             return new AssessmentResponse(entity.id, entity.animalName, entity.animalType,
                 List.copyOf(entity.symptoms), entity.riskLevel, entity.vetRecommendation, entity.emergency,
-                emergencies.eventId(entity.id), result, entity.createdAt); }
+                emergencies.eventId(entity.id), result, entity.createdAt, entity.animal==null?null:entity.animal.id); }
         catch (Exception ex) { throw new IllegalStateException("Saved assessment could not be read"); }
     }
 }

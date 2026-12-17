@@ -40,6 +40,20 @@ class ClinicalReviewServiceTest {
         verify(records).findAllByRecordTypeAndStatusAndTopic("PROTOCOL","APPROVED","BLOAT");
         verifyNoMoreInteractions(records);
     }
+    @Test void onlyVerifiedVetsCanWithdrawApprovedVersions() {
+        actor(UserRole.FARMER,"NOT_REQUIRED");
+        assertThrows(AccessDeniedException.class,()->service.withdraw(1L,"Safety concern"));
+        verifyNoInteractions(records);
+    }
+    @Test void withdrawalPreservesApprovalAndRemovesPublication() {
+        AppUser vet=actor(UserRole.VETERINARIAN,"VERIFIED");
+        ClinicalReviewRecord r=new ClinicalReviewRecord();r.id=1L;r.status="APPROVED";r.submittedBy=vet;
+        r.reviewedBy=vet;r.reviewerLicense="TEST-LICENSE";r.contentJson="{}";
+        when(records.lock(1L)).thenReturn(Optional.of(r));when(records.save(r)).thenReturn(r);
+        Map<String,Object> result=service.withdraw(1L,"Safety concern");
+        assertEquals("WITHDRAWN",result.get("status"));assertEquals("SUPERSEDED",r.status);
+        assertEquals("TEST-LICENSE",r.reviewerLicense);assertEquals(vet,r.withdrawnBy);
+    }
     @Test void submitterCannotApproveOwnVersion() {
         AppUser vet=actor(UserRole.VETERINARIAN,"VERIFIED");
         ClinicalReviewRecord r=new ClinicalReviewRecord();r.status="PENDING";r.submittedBy=vet;

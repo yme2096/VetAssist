@@ -20,6 +20,7 @@ export default function ClinicalReview({reviewer=false}){
    setDraft(blank());setSource('');setRevision(null);await load();
  }catch(e){setError(e.response?.data?.message||'Could not save the draft.')}finally{setBusy(false)}};
  const correct=r=>{setRevision(r.id);setDraft({recordType:r.recordType,topic:r.topic,species:r.species,title:r.title,content:r.content});setSource((r.content.sources||[]).join('\n'));window.scrollTo(0,0)};
+ const withdraw=async id=>{setBusy(true);setError('');try{await clinicalApi.withdraw(id,notes[id]||'');await load()}catch(e){setError(e.response?.data?.message||'Withdrawal could not be saved.')}finally{setBusy(false)}};
  const decide=async(id,approve)=>{setBusy(true);setError('');try{await clinicalApi.review(id,approve,notes[id]||'');await load()}catch(e){setError(e.response?.data?.message||'Review could not be saved.')}finally{setBusy(false)}};
  return <section className="card clinical-review"><h2>Clinical review</h2><p>Only approved protocols can appear in emergency guidance. Medicine records remain in this professional workspace.</p>
  {error&&<p role="alert" className="error">{error}</p>}
@@ -38,5 +39,7 @@ export default function ClinicalReview({reviewer=false}){
  {(r.content.sources||[]).map(url=><p key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></p>)}
  {r.reviewerLicense&&<p>Reviewer license {r.reviewerLicense} · {new Date(r.reviewedAt).toLocaleDateString()}</p>}
  <button className="button" onClick={()=>correct(r)}>Prepare correction</button>
+ {reviewer&&r.status==='APPROVED'&&<><label>Reason for withdrawal<textarea value={notes[r.id]||''} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></label><button className="button" disabled={busy||!notes[r.id]?.trim()} onClick={()=>withdraw(r.id)}>Withdraw published version</button></>}
+ {r.withdrawalNote&&<p>Withdrawal reason {r.withdrawalNote}</p>}
  {reviewer&&r.status==='PENDING'&&<><label>Review note<textarea value={notes[r.id]||''} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></label><div className="actions"><button className="button primary" disabled={busy||!notes[r.id]?.trim()} onClick={()=>decide(r.id,true)}>Approve</button><button className="button" disabled={busy||!notes[r.id]?.trim()} onClick={()=>decide(r.id,false)}>Reject</button></div></>}</article>)}</section>;
 }

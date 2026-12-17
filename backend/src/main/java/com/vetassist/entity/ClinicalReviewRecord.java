@@ -21,4 +21,7 @@ public class ClinicalReviewRecord {
     @Column(name="reviewed_at") public Instant reviewedAt;
     @Column(name="reviewer_license",length=120) public String reviewerLicense;
     @Column(name="review_note",length=1000) public String reviewNote;
+    @Column(name="withdrawn_at") public Instant withdrawnAt;
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="withdrawn_by") public AppUser withdrawnBy;
+    @Column(name="withdrawal_note",length=1000) public String withdrawalNote;
 }

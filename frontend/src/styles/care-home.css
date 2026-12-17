@@ -1,0 +1,38 @@
+.care-home{max-width:1120px;margin:0 auto;padding:1.5rem 0 2rem;color:#193e2c}
+.care-home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,4rem);align-items:start}
+.care-home-intro{min-width:0;padding:.3rem 0}
+.care-home-language{display:flex;align-items:center;gap:.6rem;margin-bottom:1.6rem;font-size:.9rem;font-weight:650;color:#496052}
+.care-home-language select{width:auto;min-height:42px;border:1px solid #c5d4c7;border-radius:10px;background:#fff;padding:.4rem .8rem;color:#234632}
+.care-home-intro h1{font-size:clamp(2rem,4vw,3.5rem);line-height:1.1;letter-spacing:-.045em;margin:.55rem 0 1rem;max-width:15ch}
+.care-home-lead{font-size:clamp(1rem,1.5vw,1.18rem);line-height:1.55;color:#465c4d;max-width:43ch;margin:0 0 1.3rem}
+.care-home-art{overflow:hidden;border-radius:20px;line-height:0;margin:1.2rem 0}
+.care-home-art img{display:block;width:100%;height:auto}
+.care-home-links,.care-urgent-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+.care-home-links a{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:#23563c;font-weight:650;text-decoration:underline;text-underline-offset:3px;margin-right:.5rem}
+.care-home-form{background:#fffdf8;border:1px solid #cedbcf;border-radius:22px;padding:clamp(1.1rem,2.4vw,2rem);box-shadow:0 8px 25px #2443340b;display:grid;gap:1.1rem;min-width:0}
+.care-form-title{display:flex;align-items:center;gap:.8rem}
+.care-form-icon,.care-urgent-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;background:#e4efe4;color:#22583b}
+.care-form-title h2,.care-emergency-bar h2{margin:0;font-size:1.35rem;line-height:1.25}
+.care-form-title p,.care-emergency-bar p{margin:.3rem 0 0;line-height:1.45;color:#4b5e50}
+.care-home-form>label:not(.checkbox){display:grid;gap:.45rem;font-weight:650}
+.care-home-form select,.care-home-form textarea{width:100%;border:1px solid #bacbbd;background:white;color:#1f3627;border-radius:10px;padding:.8rem;min-height:46px}
+.care-home-form textarea{min-height:145px;resize:vertical;line-height:1.5}
+.care-home-form .checkbox{font-size:.88rem;line-height:1.45}
+.care-submit{width:100%;justify-content:center;min-height:48px}
+.care-form-note{display:flex;align-items:flex-start;gap:.45rem;margin:0;color:#536356;font-size:.83rem;line-height:1.45}
+.care-form-note .icon{flex:none;margin-top:.1rem}
+.care-emergency-bar,.care-inline-urgent{background:#fff0e5;border:1px solid #e5bfa6;color:#70331c;border-radius:16px;padding:1.1rem}
+.care-emergency-bar{display:flex;align-items:center;gap:1rem;margin-top:1.6rem}
+.care-urgent-icon{background:#f7decb;color:#8b3d20}
+.care-emergency-bar>div:nth-child(2){flex:1}
+.care-emergency-bar p{color:#713e2b;font-size:.95rem}
+.care-urgent-actions .button{color:#70331c;border-color:#d6ae94;background:#fff8f1;min-height:44px}
+.care-inline-urgent p,.care-inline-urgent ul{margin:.5rem 0}
+.care-inline-urgent a{color:#70331c;font-weight:700}
+@media(max-width:760px){.care-home{padding:.5rem 0 1rem}.care-home-grid{display:flex;flex-direction:column;gap:1rem}.care-home-intro,.care-home-form{width:100%}.care-home-language{margin-bottom:.8rem}.care-home-intro h1{max-width:none;font-size:clamp(1.8rem,7vw,2.5rem);margin:.4rem 0 .6rem}.care-home-lead{margin-bottom:.35rem}.care-home-art{display:none}.care-home-links{gap:.3rem}.care-home-links a{font-size:.9rem;min-height:40px}.care-home-form{border-radius:16px;gap:.9rem}.care-emergency-bar{align-items:flex-start;flex-wrap:wrap;margin-top:1rem}.care-emergency-bar>div:nth-child(2){flex:1;min-width:180px}.care-urgent-actions{width:100%}.care-urgent-actions .button{flex:1;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.care-home *{scroll-behavior:auto}}
+
+
+.care-home-links .care-emergency-shortcut{color:#873e22}
+@media(max-width:760px){.care-home{display:flex;flex-direction:column}.care-home-grid{display:contents}.care-home-intro{order:0}.care-emergency-bar{order:1;margin:0 0 1rem}.care-home-form{order:2}}
+.animal-photo-preview img{display:block;max-width:min(100%,420px);max-height:320px;object-fit:contain;border-radius:12px}
