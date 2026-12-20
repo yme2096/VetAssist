@@ -127,9 +127,14 @@ public class ClinicalReviewService {
     @Transactional(readOnly=true) public Map<String,Object> precautions(String topic,String species,String language) {
         List<String> text=new ArrayList<>();List<Map<String,String>> sources=new ArrayList<>();
         for(ClinicalReviewRecord r:records.findAllByRecordTypeAndStatusAndTopic("PROTOCOL","APPROVED",topic)) {
-            if(!r.species.equalsIgnoreCase(species)) continue;
+            if(!r.species.equalsIgnoreCase(species) || !"APPROVED".equals(r.status) || r.withdrawnAt!=null
+                    || r.reviewedBy==null || r.reviewedAt==null || r.reviewerLicense==null || r.reviewerLicense.isBlank()
+                    || r.submittedBy==null || Objects.equals(r.submittedBy.id,r.reviewedBy.id)) continue;
             Map<String,Object> c=content(r);
             String lang="te".equalsIgnoreCase(language)?"Te":"En";
+            if(!(c.get("sources") instanceof List<?> urls) || urls.isEmpty()
+                    || Objects.toString(c.get("instructions"+lang),"").isBlank()
+                    || Objects.toString(c.get("contraindications"+lang),"").isBlank()) continue;
             text.add(Objects.toString(c.get("instructions"+lang),""));
             text.add(Objects.toString(c.get("contraindications"+lang),""));
             if(c.get("sources") instanceof List<?> list) for(Object url:list)

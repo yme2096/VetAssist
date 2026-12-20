@@ -1,0 +1,7 @@
+.public-vet-contacts .actions { margin: 10px 0; }
+.public-vet-contacts details { border-top: 1px solid var(--border); padding-top: 6px; }
+.public-vet-contacts summary { color: var(--forest-800); font-weight: 650; padding: 12px 0; cursor: pointer; }
+.public-vet-contacts a:not(.button) { display: flex; align-items: center; min-height: 44px; padding: 6px 0; font-size: .89rem; text-decoration: underline; text-underline-offset: 3px; }
+.public-vet-office { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 8px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.vet-search-actions .button, .vet-card-actions .button, .public-vet-contacts a { white-space: normal; overflow-wrap: anywhere; }
+.vets-page .vet-card-heading > div, .vets-page .vet-card { min-width: 0; overflow-wrap: anywhere; }

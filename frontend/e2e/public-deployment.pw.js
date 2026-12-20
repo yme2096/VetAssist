@@ -10,7 +10,7 @@ const account = {
 
 test('public demo blocks direct farmer registration without synthetic-data acknowledgement', async ({ page, request }) => {
   await page.goto(base);
-  await expect(page.getByText('Restricted demonstration only.')).toBeVisible();
+  await expect(page.locator('.demo-banner').getByText('Restricted demo')).toBeVisible();
   const response = await request.post(`${base}/api/auth/register/farmer`, { data: {
     fullName: 'Unacknowledged synthetic farmer',
     email: `unacknowledged-${suffix}@example.test`,
@@ -22,12 +22,10 @@ test('public demo blocks direct farmer registration without synthetic-data ackno
 });
 
 test('public restricted demo persists synthetic farmer data and keeps emergency escalation available', async ({ page }) => {
-  page.on('request', r => { if (r.url().includes('/api/')) console.log('PUBLIC request', r.method(), r.url()); });
-  page.on('response', r => { if (r.url().includes('/api/')) console.log('PUBLIC response', r.status(), r.url()); });
   const home = await page.goto(base);
   console.log('PUBLIC: home loaded');
   expect(home.status()).toBe(200);
-  await expect(page.getByText('Restricted demonstration only.')).toBeVisible();
+  await expect(page.locator('.demo-banner').getByText('Restricted demo')).toBeVisible();
   console.log('PUBLIC: restricted notice visible');
   await page.goto(`${base}/register`);
   console.log('PUBLIC: register route loaded');
@@ -54,14 +52,14 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
   expect((await loginResponse).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Care overview' })).toBeVisible();
   console.log('PUBLIC: farmer login complete');
-  await page.getByRole('link', { name: 'My farm' }).click();
+  await page.getByRole('link', { name: 'My farm' }).first().click();
   await page.getByLabel('Farm name').fill(`Synthetic demo farm ${suffix}`);
   await page.getByLabel('Village').fill('Synthetic village');
   await page.getByLabel('District').fill('Synthetic district');
   await page.getByRole('button', { name: 'Save farm profile' }).click();
   await expect(page.getByText('Farm profile saved.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Animals', exact: true }).click();
+  await page.getByRole('link', { name: 'My animals', exact: true }).click();
   await page.getByLabel('Name or ID').fill(`Synthetic animal ${suffix}`);
   await page.getByRole('button', { name: 'Add animal' }).click();
   const animal = page.locator('article.record').filter({ hasText: `Synthetic animal ${suffix}` });
@@ -70,80 +68,46 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
   await expect(page.locator('article.record').filter({ hasText: `Synthetic animal ${suffix}` })).toBeVisible();
   console.log('PUBLIC: animal survives page reload');
 
-  await page.getByRole('link', { name: 'Check Animal Health', exact: true }).click();
-  await page.locator('header select').selectOption('te');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Describe anything else you notice').fill('జంతువుకు దగ్గు ఉంది');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const teluguAssessment = page.waitForResponse(r => r.url().includes('/api/health-assessments') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: /Get safe guidance|సురక్షిత సూచనలు పొందండి/ }).click();
-  const assessment = await teluguAssessment;
-  expect([200, 201]).toContain(assessment.status());
-  expect(assessment.request().postDataJSON().language).toBe('te');
-  const teluguResult = await assessment.json();
-  expect(teluguResult.emergency).toBe(false);
-  expect(teluguResult.result.serviceMode).toBe('DEMO_RULE_BASED');
-  await expect(page.getByText('Restricted demonstration guidance.')).toBeVisible();
-
-  await page.locator('header select').selectOption('en');
-  await page.getByRole('link', { name: 'Start another check' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Cough').check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const englishAssessment = page.waitForResponse(r => r.url().includes('/api/health-assessments') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: /Get safe guidance|సురక్షిత సూచనలు పొందండి/ }).click();
-  const english = await englishAssessment;
-  expect([200, 201]).toContain(english.status());
-  expect((await english.json()).result.serviceMode).toBe('DEMO_RULE_BASED');
-  await page.getByRole('link', { name: 'Start another check' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Difficulty breathing').check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Is breathing normal?').uncheck();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const emergencyAssessment = page.waitForResponse(r => r.url().includes('/api/health-assessments') && r.request().method() === 'POST');
-  const optionalGuidance = page.waitForResponse(r => r.url().includes('/emergency-explanation') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: /Get safe guidance|సురక్షిత సూచనలు పొందండి/ }).click();
-  const emergency = await emergencyAssessment;
-  expect(emergency.status()).toBe(201);
-  const emergencyData = await emergency.json();
-  expect(emergencyData.emergency).toBe(true);
-  expect(emergencyData.result.serviceMode).toBe('EMERGENCY_RULES');
-  expect(emergencyData.result.triggeredObservations).toContain('Breathing difficulty or abnormal breathing');
-  await expect(page.getByRole('alert')).toContainText('Emergency warning signs were detected');
-  await expect(page.getByText('What triggered this warning')).toBeVisible();
-  const optional = await optionalGuidance;
-  expect(optional.status()).toBe(200);
-  const optionalData = await optional.json();
-  expect(optionalData.riskLevel).toBe('EMERGENCY');
-  expect(optionalData.serviceMode).toBe('AI_NOT_CONFIGURED');
-  expect(optionalData.additionalExplanation).toBeUndefined();
-  await page.getByRole('button', { name: 'Request urgent veterinarian contact' }).click();
-  await expect(page.getByRole('button', { name: 'Urgent request sent' })).toBeVisible();
-
-  await page.locator('header select').selectOption('te');
-  await page.getByRole('link', { name: 'Start another check' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Describe anything else you notice').fill('శ్వాస తీసుకోవడం కష్టం');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const teluguEmergencyResponse = page.waitForResponse(r => r.url().includes('/api/health-assessments') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: /Get safe guidance|సురక్షిత సూచనలు పొందండి/ }).click();
-  const teluguEmergency = await teluguEmergencyResponse;
-  expect(teluguEmergency.status()).toBe(201);
-  const teEmergencyData = await teluguEmergency.json();
-  expect(teEmergencyData.emergency).toBe(true);
-  expect(teEmergencyData.result.language).toBe('te');
-  expect(teEmergencyData.result.triggeredObservations).toContain('శ్వాసలో ఇబ్బంది లేదా అసాధారణ శ్వాస');
-
+  // The public demo is synthetic-only. Never send a real dispatch request here.
+  for(const language of ['te','en']){
+    for(const urgent of [false,true]){
+      await page.goto(base);
+      await page.locator('#home-language').selectOption(language);
+      await expect(page.locator('.care-home-form select').first()).toBeVisible();
+      const observations=language==='te'?(urgent?'ఆవు పొట్ట బాగా ఉబ్బింది. శ్వాస తీసుకోవడంలో ఇబ్బంది ఉంది':'జంతువుకు దగ్గు ఉంది'):(urgent?'Synthetic cow with severe abdominal swelling and difficulty breathing':'Synthetic cow with an occasional cough');
+      await page.locator('#home-description').fill(observations);
+      await expect(page.locator('.care-inline-urgent')).toHaveCount(urgent?1:0);
+      const response=page.waitForResponse(r=>r.url().endsWith('/api/health-assessments')&&r.request().method()==='POST');
+      await page.locator('.care-submit').click();
+      const saved=await response;
+      expect(saved.status()).toBe(201);
+      expect(saved.request().postDataJSON().language).toBe(language);
+      const current=await saved.json();
+      expect(current.emergency).toBe(urgent);
+      await expect(page.locator('.case-conversation')).toContainText(observations);
+      if(!urgent){
+        expect(['DEMO_RULE_BASED','AI_CONSENT_REQUIRED','AI_NOT_CONFIGURED']).toContain(current.result.serviceMode);
+        continue;
+      }
+      expect(current.result.serviceMode).toBe('EMERGENCY_RULES');
+      expect(current.result.triggeredObservations).toContain(language==='te'?'శ్వాసలో ఇబ్బంది లేదా అసాధారణ శ్వాస':'Breathing difficulty or abnormal breathing');
+      await expect(page.locator('.emergency.big')).toBeVisible();
+      await expect(page.locator('a[href="tel:1962"]').first()).toBeVisible();
+      await expect(page.getByRole('button',{name:/Request urgent veterinarian contact|అత్యవసర పశువైద్య సంప్రదింపును కోరండి/})).toBeVisible();
+      const optional=page.waitForResponse(r=>r.url().includes('/emergency-explanation')&&r.request().method()==='POST');
+      await page.getByRole('button',{name:/Request AI explanation|AI వివరణ కోరండి/}).click();
+      const detail=await optional;
+      expect(detail.status()).toBe(200);
+      const info=await detail.json();
+      expect(info.riskLevel).toBe('EMERGENCY');
+      if(info.serviceMode==='GROQ_RAG')expect(info.dataSources.length).toBeGreaterThan(0);
+      else {
+        expect(['RAG_SOURCES_UNAVAILABLE','AI_NOT_CONFIGURED','AI_PROVIDER_UNAVAILABLE']).toContain(info.serviceMode);
+        expect(info.additionalExplanation).toBeUndefined();
+      }
+      console.log(language,'emergency explanation',info.serviceMode);
+    }
+  }
   const health = await page.request.get(`${base}/api/health`);
   expect(health.status()).toBe(200);
   expect(await health.json()).toMatchObject({ status: 'UP', database: 'UP' });
@@ -153,7 +117,7 @@ for (const language of ['en', 'te']) {
   test(`guest ${language} emergency assessment remains available without registration and fits mobile layouts`, async ({ page }) => {
     await page.goto(base);
     if (language === 'te') await page.locator('header select').selectOption('te');
-    await page.getByRole('link', { name: language === 'te' ? 'జంతు ఆరోగ్యాన్ని తనిఖీ చేయండి' : 'Check Animal Health' }).first().click();
+    await page.getByRole('link', { name: language === 'te' ? 'జంతు ఆరోగ్య తనిఖీ' : 'Check animal health' }).first().click();
     const next = page.getByRole('button', { name: /Continue|కొనసాగించ/ });
     await next.click();
     await page.getByLabel(/Difficulty breathing|శ్వాస తీసుకోవడంలో ఇబ్బంది/).check();
@@ -186,3 +150,52 @@ for (const language of ['en', 'te']) {
     await expect(page.getByText(/Your additional observation is noted|మీ అదనపు వివరాలను నమోదు చేశాం/)).toBeVisible();
   });
 }
+
+test('repeated guest check is gated but worsening signs bypass the gate',async({page})=>{
+ await page.goto(base);
+ await page.locator('#home-description').fill('Synthetic goat with lower appetite');
+ await page.locator('.care-home-form select').last().selectOption('Goat');
+ await page.locator('.care-home-form input[type=checkbox]').check();
+ const first=page.waitForResponse(r=>r.url().endsWith('/api/guest/health-cases')&&r.request().method()==='POST');
+ await page.locator('.care-submit').click();
+ const created=await first;
+ expect(created.status()).toBe(201);
+ const data=await created.json();
+ expect(data.emergency).toBe(false);
+ expect(data.registrationRequired).toBe(true);
+ console.log('Consented guest check',data.result.serviceMode);
+ await expect(page.locator('.guest-gate')).toBeVisible();
+ const path=page.url();
+ await page.locator('#guest-followup-input').fill('Synthetic update, still eating less');
+ await page.locator('.guest-followup button').click();
+ await expect(page.getByText(/Sign in or create an account to continue this non-emergency case/)).toBeVisible();
+ await page.goto(base);
+ await page.locator('#home-description').fill('Synthetic animal with occasional cough');
+ const gate=page.waitForResponse(r=>r.url().endsWith('/api/guest/health-cases')&&r.request().method()==='POST');
+ await page.locator('.care-submit').click();
+ expect((await gate).status()).toBe(428);
+ await expect(page.getByText('Sign in for another routine check')).toBeVisible();
+ await page.locator('#home-description').fill('Synthetic severe abdominal swelling and difficulty breathing');
+ await expect(page.getByRole('alert')).toContainText('Contact a veterinarian now');
+ await page.locator('.care-submit').click();
+ await expect(page.locator('.guest-emergency-title')).toBeVisible();
+ await page.goto(path);
+ await page.locator('#guest-followup-input').fill('The goat has collapsed');
+ await expect(page.locator('.care-inline-urgent')).toBeVisible();
+ await page.locator('.guest-followup button').click();
+ await expect(page.locator('.guest-emergency-title')).toBeVisible();
+ await expect(page.locator('.guest-messages')).toContainText('The goat has collapsed');
+});
+test('immediate bloat warning and contact link survive an interrupted network',async({page})=>{
+ await page.goto(base);
+ await page.locator('#home-description').waitFor();
+ await page.context().setOffline(true);
+ try{
+   for(const language of ['en','te']){
+     await page.locator('#home-language').selectOption(language);
+     await page.locator('#home-description').fill(language==='te'?'ఆవు పొట్ట బాగా ఉబ్బింది':'Synthetic swollen left flank');
+     await expect(page.locator('.care-inline-urgent')).toBeVisible();
+     await expect(page.locator('.care-inline-urgent a[href="tel:1962"]')).toBeVisible();
+   }
+ }finally{await page.context().setOffline(false)}
+});

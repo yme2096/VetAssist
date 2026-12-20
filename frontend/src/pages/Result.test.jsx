@@ -25,7 +25,9 @@ describe('assessment result experience',()=>{
   expect(await screen.findByRole('alert')).toBeTruthy();
   expect(screen.getByText('Breathing difficulty or abnormal breathing')).toBeTruthy();
   expect(screen.getByRole('button',{name:'Find verified veterinarians near me'})).toBeTruthy();
-  await waitFor(()=>expect(assessmentApi.emergencyExplanation).toHaveBeenCalledWith('12'));
+  expect(assessmentApi.emergencyExplanation).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Request AI explanation'}));
+  await waitFor(()=>expect(assessmentApi.emergencyExplanation).toHaveBeenCalledWith('12',true));
   expect(screen.queryByText('Possible concerns to discuss (not diagnoses)')).toBeNull();
   expect(screen.queryByText('Preventive precautions')).toBeNull();
   resolveMore({data:{serviceMode:'AI_NOT_CONFIGURED',riskLevel:'EMERGENCY',preventivePrecautions:[]}});
@@ -38,6 +40,9 @@ describe('assessment result experience',()=>{
   mount();
   expect(await screen.findByText('Synthetic reviewed precaution')).toBeTruthy();
   expect(screen.getByRole('alert')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Request AI explanation'}));
+  expect(await screen.findByText(/optional AI explanation is unavailable/)).toBeTruthy();
+  expect(screen.getByText('Synthetic reviewed precaution')).toBeTruthy();
   expect(screen.getByRole('link',{name:'Review source'}).getAttribute('href')).toBe('https://example.org/reference');
  });
 
@@ -73,5 +78,38 @@ describe('assessment result experience',()=>{
   fireEvent.click(await screen.findByRole('button',{name:'Recovering'}));
   expect(await screen.findByText('RECOVERING')).toBeTruthy();
   expect(assessmentApi.status).toHaveBeenCalledWith('42','RECOVERING');
+ });
+
+ it('refreshes local protocols on every emergency update and ignores stale explanations',async()=>{
+  let answer;
+  const emergency={id:12,emergency:true,result:{riskLevel:'EMERGENCY',summary:'Synthetic emergency',additionalGuidance:{serviceMode:'GROQ_RAG',additionalExplanation:'Stale cached explanation',dataSources:[{title:'Archived'}]}}};
+  assessmentApi.get.mockResolvedValueOnce({data:emergency});
+  assessmentApi.reviewedPrecautions.mockResolvedValueOnce({data:{precautions:['Earlier precaution'],sources:[{title:'Synthetic source',sourceUrl:'https://example.org/1'}]}})
+   .mockResolvedValueOnce({data:{precautions:['Current precaution'],sources:[{title:'Current source',sourceUrl:'https://example.org/2'}]}});
+  assessmentApi.emergencyExplanation.mockImplementationOnce(()=>new Promise(resolve=>{answer=resolve}));
+  assessmentApi.message.mockResolvedValueOnce({data:{...emergency,messages:[{sender:'FARMER',body:'Additional signs'}]}});
+  mount();
+  expect(await screen.findByText('Earlier precaution')).toBeTruthy();
+  expect(screen.queryByText(/Stale cached explanation/)).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Request AI explanation'}));
+  fireEvent.change(screen.getByLabelText('Add a new observation or change'),{target:{value:'Additional signs'}});
+  fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
+  expect(screen.queryByText('Earlier precaution')).toBeNull();
+  expect(await screen.findByText('Current precaution')).toBeTruthy();
+  answer({data:{serviceMode:'GROQ_RAG',additionalExplanation:'Outdated answer',dataSources:[{title:'Synthetic'}]}});
+  expect(await screen.findByRole('button',{name:'Request AI explanation'})).toBeTruthy();
+  expect(screen.queryByText(/Outdated answer/)).toBeNull();
+  expect(assessmentApi.reviewedPrecautions).toHaveBeenCalledTimes(2);
+ });
+ it('distinguishes an unavailable protocol check from no clinical approval in Telugu',async()=>{
+  localStorage.setItem('vetassist-language','te');
+  assessmentApi.get.mockResolvedValueOnce({data:{id:12,emergency:true,result:{summary:'అత్యవసర హెచ్చరిక',riskLevel:'EMERGENCY',caseStatus:'AWAITING_VETERINARIAN'}}});
+  assessmentApi.reviewedPrecautions.mockRejectedValueOnce(new Error('Unavailable'));
+  mount();
+  expect(await screen.findByText(/తనిఖీ చేయలేకపోయాం/)).toBeTruthy();
+  expect(screen.queryByText(/ఆమోదం పొందలేదు/)).toBeNull();
+  expect(screen.getByText('పశువైద్యుడి స్పందన కోసం వేచి ఉన్నారు')).toBeTruthy();
+  expect(screen.getByRole('link',{name:/1962/}).getAttribute('href')).toBe('tel:1962');
+  expect(assessmentApi.emergencyExplanation).not.toHaveBeenCalled();
  });
 });

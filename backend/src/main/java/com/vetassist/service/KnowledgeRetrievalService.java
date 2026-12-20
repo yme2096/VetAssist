@@ -47,21 +47,24 @@ public class KnowledgeRetrievalService {
 
     /** Extract only explicitly sectioned precautions from approved and species-matched sources. */
     public Map<String,Object> retrieveEmergencyPrecautions(AssessmentRequest request) {
-        String query = String.join(" ", Optional.ofNullable(request.symptoms()).orElse(List.of())) + " "
-                + Optional.ofNullable(request.description()).orElse("");
-        Set<String> queryTerms = terms(query);
-        // Match reviewed bloat protocols across English and Telugu reports.
-        if (new EmergencyDetector().triggeredObservations(request).stream().anyMatch(t -> t.key().equals("BLOAT"))) {
-            queryTerms.addAll(Set.of("bloat", "ruminal", "tympany", "rumen"));
+        Set<String> topics = new HashSet<>();
+        for (var trigger : new EmergencyDetector().triggeredObservations(request)) {
+            topics.add(trigger.key().toLowerCase(Locale.ROOT));
+            if (trigger.key().equals("BLOAT")) topics.addAll(Set.of("tympany","bloating"));
         }
         List<String> precautions = new ArrayList<>();
         List<Map<String,String>> sources = new ArrayList<>();
         for (VeterinaryKnowledgeSource source : approvedFor(request)) {
-            if (score(source, queryTerms) == 0) continue;
+            // A shared word in a document body is not evidence that its instructions apply to this emergency.
+            if (source.species == null || !source.species.equalsIgnoreCase(request.animalType())
+                    || source.withdrawnAt != null || source.reviewedAt == null || source.reviewedBy == null
+                    || source.reviewedBy.professionalLicense == null || source.reviewedBy.professionalLicense.isBlank()
+                    || source.sourceUrl == null || source.sourceUrl.isBlank()
+                    || Collections.disjoint(terms(Objects.toString(source.topicTags,"")),topics)) continue;
             List<String> extracted = extractPrecautions(source.content);
             if (extracted.isEmpty()) continue;
             precautions.addAll(extracted);
-            sources.add(Map.of("title", source.title, "sourceUrl", Optional.ofNullable(source.sourceUrl).orElse("")));
+            sources.add(Map.of("title", source.title + " (reviewed " + source.reviewedAt + ")", "sourceUrl", source.sourceUrl));
         }
         return Map.of("precautions", precautions.stream().distinct().limit(8).toList(), "sources", sources.stream().distinct().toList());
     }
@@ -94,7 +97,7 @@ public class KnowledgeRetrievalService {
 
     private List<VeterinaryKnowledgeSource> approvedFor(AssessmentRequest request) {
         return repo.findAllByStatusOrderBySubmittedAtDesc("APPROVED").stream()
-                .filter(s -> "APPROVED".equals(s.status))
+                .filter(s -> "APPROVED".equals(s.status) && s.withdrawnAt == null)
                 .filter(s -> s.species == null || s.species.isBlank() || s.species.equalsIgnoreCase(request.animalType()))
                 .toList();
     }

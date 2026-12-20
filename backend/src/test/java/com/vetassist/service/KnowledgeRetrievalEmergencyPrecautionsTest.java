@@ -34,9 +34,33 @@ class KnowledgeRetrievalEmergencyPrecautionsTest {
         assertEquals(1, ((List<?>)result.get("sources")).size());
     }
 
+    @Test void bloatRequiresExplicitEmergencyTopicSpeciesAndCurrentDocumentedApproval() {
+        var sources=mock(VeterinaryKnowledgeSourceRepository.class);
+        var embeddings=mock(KnowledgeEmbeddingService.class);
+        var service=new KnowledgeRetrievalService(sources,mock(VeterinaryKnowledgeChunkRepository.class),embeddings);
+        String text="Emergency precautions:\n- Synthetic fixture";
+        var valid=source("Cow reference","APPROVED","ruminal bloat",text);
+        var withdrawn=source("Cow source","APPROVED","bloat",text+" withdrawn");
+        withdrawn.withdrawnAt=java.time.Instant.now();
+        var unrelated=source("Cow general","APPROVED","feeding",text+" swelling");
+        var undocumented=source("Cow notes","APPROVED","bloat",text+" missing review");
+        undocumented.reviewedBy=null;
+        var unknownSpecies=source("Reference","APPROVED","bloat",text+" unspecified");
+        unknownSpecies.species=null;
+        when(sources.findAllByStatusOrderBySubmittedAtDesc("APPROVED"))
+                .thenReturn(List.of(valid,withdrawn,unrelated,undocumented,unknownSpecies));
+        var request=new AssessmentRequest("Cow",null,null,null,null,List.of(),"Swollen abdomen, swelling",
+                "UNKNOWN",null,null,null,null,null,null,null,"en");
+        assertEquals(List.of("Synthetic fixture"),service.retrieveEmergencyPrecautions(request).get("precautions"));
+        verifyNoInteractions(embeddings);
+    }
+
     private VeterinaryKnowledgeSource source(String title, String status, String topic, String content) {
         VeterinaryKnowledgeSource source = new VeterinaryKnowledgeSource(); source.title=title;
         source.status=status; source.species=title.startsWith("Goat")?"Goat":"Cow"; source.topicTags=topic; source.content=content;
-        source.sourceUrl="https://example.test/source"; return source;
+        source.sourceUrl="https://example.test/source";
+        source.reviewedAt=java.time.Instant.EPOCH;
+        source.reviewedBy=new com.vetassist.entity.AppUser(); source.reviewedBy.professionalLicense="TEST-ONLY";
+        return source;
     }
 }

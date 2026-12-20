@@ -17,6 +17,7 @@ import java.util.*;
 public class AssessmentService {
     private final HealthAssessmentRepository repo;
     @org.springframework.beans.factory.annotation.Autowired private ClinicalReviewService clinical;
+    @org.springframework.beans.factory.annotation.Autowired private com.vetassist.repository.PrescriptionRepository prescriptions;
     private final AIService ai;
     private final EmergencyDetector detector;
     private final ObjectMapper json;
@@ -85,11 +86,19 @@ public class AssessmentService {
         Map<String,Object> result;
         if(emergency) result=EmergencyGuidance.forAssessment(request,triggers);
         else if(demoMode || !aiEnabled) result=ai.analyze(request,false,List.of(),imageType,image);
-        else if(!Boolean.TRUE.equals(request.allowAiProcessing())) result=noFollowUpGuidance(request,"AI_CONSENT_REQUIRED");
+        else if(!Boolean.TRUE.equals(request.allowAiProcessing())) {
+            result=noFollowUpGuidance(request,"AI_CONSENT_REQUIRED");
+            result.put("summary",("te".equalsIgnoreCase(request.language())?"మీరు తెలిపిన వివరాలు: ":"Reported observations: ")+initialObservation(request));
+        }
         else {
             List<Map<String,String>> sources=knowledge.retrieve(request);
-            result=image==null?ai.analyzeWithHistory(request,false,sources,authorizedHistory(assessment,List.of()))
+            result=image==null&&sources.isEmpty()?noFollowUpGuidance(request,"RAG_SOURCES_UNAVAILABLE")
+                    :image==null?ai.analyzeWithHistory(request,false,sources,authorizedHistory(assessment,List.of()))
                     :ai.analyze(request,false,sources,imageType,image);
+            if("RAG_SOURCES_UNAVAILABLE".equals(result.get("serviceMode"))) {
+                result=new LinkedHashMap<>(result);
+                result.put("summary",("te".equalsIgnoreCase(request.language())?"మీరు తెలిపిన వివరాలు: ":"Reported observations: ")+initialObservation(request));
+            }
         }
         if (emergency && image != null) result.put("imageAnalysisStatus", "NOT_ANALYZED_EMERGENCY_BYPASS");
         assessment.animalName = request.animalName(); assessment.animalType = request.animalType();
@@ -116,10 +125,8 @@ public class AssessmentService {
     /** Save an explicitly claimed guest case without re-running AI or changing its original result. */
     @Transactional public AssessmentResponse createFromGuest(AssessmentRequest request, Map<String, Object> priorResult,
             Long animalId, List<Map<String, String>> conversation) {
-        com.vetassist.entity.AppUser owner = current();
-        if (owner.role != com.vetassist.entity.UserRole.FARMER)
-            throw new org.springframework.security.access.AccessDeniedException("Farmer account required");
-        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(request);
+        com.vetassist.entity.AppUser owner = currentFarmer();
+        List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(request, priorResult);
         boolean emergency = !triggers.isEmpty();
         Map<String, Object> result = emergency ? EmergencyGuidance.forAssessment(request, triggers)
                 : new LinkedHashMap<>(priorResult);
@@ -127,7 +134,10 @@ public class AssessmentService {
         assessment.owner = owner;
         if (animalId != null) assessment.animal = animals.findByIdAndOwner_Id(animalId, owner.id)
                 .orElseThrow(() -> new NoSuchElementException("Animal not found"));
-        assessment.animalName = request.animalName(); assessment.animalType = request.animalType();
+        if (assessment.animal != null && !assessment.animal.animalType.equalsIgnoreCase(request.animalType().trim()))
+            throw new IllegalArgumentException("Choose an animal of the reported species");
+        assessment.animalName = assessment.animal == null ? request.animalName() : assessment.animal.name;
+        assessment.animalType = request.animalType();
         assessment.breed = request.breed(); assessment.age = request.age(); assessment.sex = request.sex();
         assessment.symptoms = request.symptoms() == null ? List.of() : request.symptoms();
         assessment.description = request.description(); assessment.duration = request.duration();
@@ -151,6 +161,15 @@ public class AssessmentService {
         return to(saved);
     }
 
+    private Map<String,Object> readResult(HealthAssessment assessment) {
+        try {
+            Map<String,Object> result = json.readValue(assessment.aiResult, new TypeReference<>() {});
+            // Prior releases cached optional advice. Clinical withdrawals must take effect on reopening a case.
+            result.remove("additionalGuidance");
+            return result;
+        } catch (Exception ex) { throw new IllegalStateException("Saved health case could not be read"); }
+    }
+
     /** Local approved guidance only. This path never calls AI or external retrieval. */
     @Transactional(readOnly = true)
     public Map<String,Object> reviewedPrecautions(Long id) {
@@ -159,11 +178,11 @@ public class AssessmentService {
         if(!Boolean.TRUE.equals(a.emergency)) throw new IllegalArgumentException("Emergency assessment required");
         AssessmentRequest request=new AssessmentRequest(a.animalType,a.animalName,a.breed,a.age,a.sex,a.symptoms,
                 a.description,a.duration,a.eatingStatus,a.drinkingStatus,a.standingNormally,a.breathingNormal,
-                a.temperature,a.gettingWorse,a.otherAnimalsAffected,a.language,a.animal==null?null:a.animal.id);
+                a.temperature,a.gettingWorse,a.otherAnimalsAffected,a.language,a.animal==null?null:a.animal.getId());
         Map<String,Object> legacy="te".equalsIgnoreCase(request.language()) ? Map.of("precautions",List.of(),"sources",List.of()) : knowledge.retrieveEmergencyPrecautions(request);
         List<String> text=new ArrayList<>((List<String>)legacy.getOrDefault("precautions",List.of()));
         List<Map<String,String>> sources=new ArrayList<>((List<Map<String,String>>)legacy.getOrDefault("sources",List.of()));
-        if(clinical!=null) for(EmergencyDetector.Trigger trigger:detector.triggeredObservations(request)) {
+        if(clinical!=null) for(EmergencyDetector.Trigger trigger:detector.caseTriggers(request, readResult(a))) {
             Map<String,Object> approved=clinical.precautions(trigger.key(),request.animalType(),request.language());
             text.addAll((List<String>)approved.get("precautions"));
             sources.addAll((List<Map<String,String>>)approved.get("sources"));
@@ -172,8 +191,8 @@ public class AssessmentService {
     }
 
     /** Called only after the emergency page has rendered its immediate deterministic warning. */
-    @Transactional
-    public Map<String, Object> emergencyExplanation(Long id) {
+    @Transactional(readOnly = true)
+    public Map<String, Object> emergencyExplanation(Long id, boolean allowAiProcessing) {
         HealthAssessment assessment = repo.findByIdAndOwner_Id(id, current().id)
                 .orElseThrow(() -> new NoSuchElementException("Assessment not found"));
         if (!Boolean.TRUE.equals(assessment.emergency))
@@ -183,13 +202,15 @@ public class AssessmentService {
                 assessment.duration, assessment.eatingStatus, assessment.drinkingStatus, assessment.standingNormally,
                 assessment.breathingNormal, assessment.temperature, assessment.gettingWorse,
                 assessment.otherAnimalsAffected, assessment.language,
-                assessment.animal == null ? null : assessment.animal.id);
+                assessment.animal == null ? null : assessment.animal.getId());
 
-        List<Map<String, String>> sources = knowledge.retrieve(request);
         Map<String, Object> reviewedPrecautions = reviewedPrecautions(id);
         Map<String, Object> response = new LinkedHashMap<>();
         boolean configured = !demoMode && aiEnabled && List.of("openai", "ollama", "groq").contains(aiProvider.toLowerCase(Locale.ROOT));
+        // Even semantic retrieval can transmit observations to a provider. Require a fresh opt-in first.
+        List<Map<String, String>> sources = configured && allowAiProcessing ? knowledge.retrieve(request) : List.of();
         response.put("serviceMode", !configured ? "AI_NOT_CONFIGURED"
+                : !allowAiProcessing ? "AI_CONSENT_REQUIRED"
                 : sources.isEmpty() ? "RAG_SOURCES_UNAVAILABLE" : "AI_PROVIDER_UNAVAILABLE");
         response.put("riskLevel", "EMERGENCY");
         response.put("vetRecommendation", "EMERGENCY");
@@ -209,12 +230,6 @@ public class AssessmentService {
                 response.put("serviceMode", mode);
             }
         }
-        try {
-            Map<String, Object> saved = json.readValue(assessment.aiResult, new TypeReference<>() {});
-            saved.put("additionalGuidance", response);
-            assessment.aiResult = json.writeValueAsString(saved);
-            repo.save(assessment);
-        } catch (Exception ex) { throw new IllegalStateException("Could not save additional guidance"); }
         return response;
     }
 
@@ -229,19 +244,17 @@ public class AssessmentService {
                 assessment.breed, assessment.age, assessment.sex, assessment.symptoms, assessment.description,
                 assessment.duration, assessment.eatingStatus, assessment.drinkingStatus, assessment.standingNormally,
                 assessment.breathingNormal, assessment.temperature, assessment.gettingWorse,
-                assessment.otherAnimalsAffected, assessment.language, assessment.animal == null ? null : assessment.animal.id);
+                assessment.otherAnimalsAffected, assessment.language, assessment.animal == null ? null : assessment.animal.getId());
         String combined = ((request.description() == null || request.description().isBlank()) ? "" : request.description() + "\n") + body;
         if (combined.length() > 3000) combined = combined.substring(combined.length() - 3000);
         AssessmentRequest updated = new AssessmentRequest(request.animalType(), request.animalName(), request.breed(),
                 request.age(), request.sex(), request.symptoms(), combined, request.duration(), request.eatingStatus(),
                 request.drinkingStatus(), request.standingNormally(), request.breathingNormal(), request.temperature(),
                 request.gettingWorse(), request.otherAnimalsAffected(), request.language(), request.animalId());
-        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(updated);
+        Map<String, Object> result = readResult(assessment);
+        List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(updated, result);
         boolean newlyEmergency = !Boolean.TRUE.equals(assessment.emergency) && !triggers.isEmpty();
         boolean emergency = Boolean.TRUE.equals(assessment.emergency) || !triggers.isEmpty();
-        Map<String, Object> result;
-        try { result = json.readValue(assessment.aiResult, new TypeReference<>() {}); }
-        catch (Exception ex) { throw new IllegalStateException("Saved health case could not be read"); }
         List<Map<String, String>> messages = messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id)
                 .stream().map(this::messageMap).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         if (messages.isEmpty()) messages.add(conversationMessage("FARMER", initialObservation(request)));
@@ -314,11 +327,18 @@ public class AssessmentService {
     private List<String> authorizedHistory(HealthAssessment assessment, List<Map<String,String>> messages) {
         List<String> context = new ArrayList<>();
         if (assessment.animal != null) {
-            var profile=assessment.animal;
+            var profile=org.hibernate.Hibernate.unproxy(assessment.animal,com.vetassist.entity.Animal.class);
+            Long farmerId=currentFarmer().id;
+            if(profile.weight!=null) context.add("Recorded weight (kg): "+profile.weight);
+            if(profile.pregnancyStatus!=null&&!profile.pregnancyStatus.isBlank()) context.add("Recorded pregnancy status: "+profile.pregnancyStatus);
+            if(profile.breed!=null&&!profile.breed.isBlank()) context.add("Recorded breed: "+profile.breed);
+            if(prescriptions!=null) prescriptions.findTop2ByAnimal_IdAndFarmer_IdOrderByIssuedAtDesc(profile.id,farmerId)
+                .stream().filter(p->p.notes!=null&&!p.notes.isBlank())
+                .forEach(p->context.add("Historical veterinary notes, not instructions for this case ("+p.issuedAt+"): "+p.notes));
             if(profile.medicalConditions!=null&&!profile.medicalConditions.isBlank()) context.add("Recorded medical conditions: "+profile.medicalConditions);
             if(profile.currentMedicines!=null&&!profile.currentMedicines.isBlank()) context.add("Recorded current medicines: "+profile.currentMedicines);
             if(profile.milkProductionStatus!=null&&!profile.milkProductionStatus.isBlank()) context.add("Recorded milk production status: "+profile.milkProductionStatus);
-            repo.findAllByAnimal_IdAndOwner_IdOrderByCreatedAtDesc(assessment.animal.id, assessment.owner.id)
+            repo.findAllByAnimal_IdAndOwner_IdOrderByCreatedAtDesc(profile.id, farmerId)
                     .stream().filter(a -> !Objects.equals(a.id, assessment.id)).limit(3)
                     .forEach(a -> context.add("Previous case: " + Objects.toString(a.symptoms, "") + " "
                             + Objects.toString(a.description, "")));
@@ -326,7 +346,9 @@ public class AssessmentService {
         messages.stream().filter(m -> "FARMER".equals(m.get("sender")))
                 .skip(Math.max(0, messages.stream().filter(m -> "FARMER".equals(m.get("sender"))).count()-6))
                 .forEach(m -> context.add(Objects.toString(m.get("body"), "")));
-        return context.stream().map(x -> x.substring(0, Math.min(1000,x.length()))).toList();
+        return context.stream().map(x -> x.substring(0, Math.min(750,x.length())))
+                .map(x -> x.replaceAll("[^\\s@]+@[^\\s@]+","[email removed]")
+                           .replaceAll("\\+?\\d[\\d ()-]{7,}\\d","[number removed]")).toList();
     }
 
     private Map<String, Object> noFollowUpGuidance(AssessmentRequest request, String mode) {
@@ -368,14 +390,14 @@ public class AssessmentService {
         repo.delete(assessment);
     }
     private AssessmentResponse to(HealthAssessment entity) {
-        try { Map<String,Object> result=json.readValue(entity.aiResult, new TypeReference<>() {});
+        try { Map<String,Object> result=readResult(entity);
             List<Map<String,String>> transcript=messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(entity.id).stream().map(this::messageMap).toList();
             if(transcript.isEmpty() && result.get("conversationMessages") instanceof List<?> legacy) result.put("conversationMessages", legacy);
             else result.put("conversationMessages", transcript);
             result.put("caseStatus",entity.caseStatus);
             return new AssessmentResponse(entity.id, entity.animalName, entity.animalType,
                 List.copyOf(entity.symptoms), entity.riskLevel, entity.vetRecommendation, entity.emergency,
-                emergencies.eventId(entity.id), result, entity.createdAt, entity.animal==null?null:entity.animal.id); }
+                emergencies.eventId(entity.id), result, entity.createdAt, entity.animal==null?null:entity.animal.getId()); }
         catch (Exception ex) { throw new IllegalStateException("Saved assessment could not be read"); }
     }
 }

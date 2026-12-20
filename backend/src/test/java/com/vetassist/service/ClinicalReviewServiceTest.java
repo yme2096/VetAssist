@@ -54,6 +54,22 @@ class ClinicalReviewServiceTest {
         assertEquals("WITHDRAWN",result.get("status"));assertEquals("SUPERSEDED",r.status);
         assertEquals("TEST-LICENSE",r.reviewerLicense);assertEquals(vet,r.withdrawnBy);
     }
+    @Test void onlyDocumentedCurrentVersionsArePublishedInTheRequestedLanguage() throws Exception {
+        var r=new ClinicalReviewRecord();r.species="Cow";r.status="APPROVED";r.title="Synthetic record";r.version=4;
+        r.submittedBy=new AppUser();r.submittedBy.id=2L;r.reviewedBy=new AppUser();r.reviewedBy.id=3L;
+        r.reviewerLicense="TEST-ONLY";r.reviewedAt=java.time.Instant.EPOCH;
+        r.contentJson=new ObjectMapper().writeValueAsString(Map.of("instructionsEn","Test A","instructionsTe","పరీక్ష ఒకటి",
+            "contraindicationsEn","Test B","contraindicationsTe","పరీక్ష రెండు","sources",List.of("https://example.test/source")));
+        when(records.findAllByRecordTypeAndStatusAndTopic("PROTOCOL","APPROVED","BLOAT")).thenReturn(List.of(r));
+        assertEquals(List.of("Test A","Test B"),service.precautions("BLOAT","Cow","en").get("precautions"));
+        var te=service.precautions("BLOAT","Cow","te");
+        assertEquals(List.of("పరీక్ష ఒకటి","పరీక్ష రెండు"),te.get("precautions"));
+        assertTrue(te.get("sources").toString().contains("v4"));
+        r.withdrawnAt=java.time.Instant.now();
+        assertEquals(List.of(),service.precautions("BLOAT","Cow","en").get("precautions"));
+        r.withdrawnAt=null;r.reviewerLicense="";
+        assertEquals(List.of(),service.precautions("BLOAT","Cow","te").get("precautions"));
+    }
     @Test void submitterCannotApproveOwnVersion() {
         AppUser vet=actor(UserRole.VETERINARIAN,"VERIFIED");
         ClinicalReviewRecord r=new ClinicalReviewRecord();r.status="PENDING";r.submittedBy=vet;

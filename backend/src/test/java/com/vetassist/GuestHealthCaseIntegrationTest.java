@@ -32,6 +32,24 @@ class GuestHealthCaseIntegrationTest {
         assertFalse(((List<?>) ((Map) followup.getBody().get("result")).get("triggeredObservations")).isEmpty());
     }
 
+    @Test void newEmergencyOverridesOrdinaryGateAndExtendsCaseExpiry() {
+        Map created = http.postForObject("/api/guest/health-cases",
+                Map.of("assessment",assessment("Cow",List.of(),"ఆకలి తగ్గింది","te")),Map.class);
+        String path = "/api/guest/health-cases/" + created.get("id");
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Guest-Session",created.get("sessionToken").toString());
+        var update=http.exchange(path + "/messages",HttpMethod.POST,
+                new HttpEntity<>(Map.of("message","ఇప్పుడు కడుపు బాగా ఉబ్బింది"),headers), Map.class);
+        assertEquals(HttpStatus.OK,update.getStatusCode());
+        assertEquals(true,update.getBody().get("emergency"));
+        assertEquals(false,update.getBody().get("registrationRequired"));
+        assertTrue(java.time.Instant.parse(update.getBody().get("expiresAt").toString())
+                .isAfter(java.time.Instant.now().plus(6,java.time.temporal.ChronoUnit.DAYS)));
+        assertTrue(((Map)update.getBody().get("result")).get("summary").toString().contains("పొట్ట"));
+        assertEquals(HttpStatus.OK,http.exchange(path + "/reviewed-precautions",HttpMethod.GET,
+                new HttpEntity<>(headers), Map.class).getStatusCode());
+    }
+
     @Test void ordinaryGuestCaseGatesFollowupsThenFarmerCanExplicitlySaveIt() {
         ResponseEntity<Map> created = http.postForEntity("/api/guest/health-cases",
                 Map.of("assessment", assessment("Cow", List.of("Cough"), "A mild cough began yesterday", "en"), "allowAiProcessing", false), Map.class);
@@ -49,6 +67,17 @@ class GuestHealthCaseIntegrationTest {
         Map animal = http.exchange("/api/animals", HttpMethod.POST,
                 new HttpEntity<>(Map.of("name", "Guest Cow", "animalType", "Cow"), farmerHeaders), Map.class).getBody();
         Long animalId = ((Number)animal.get("id")).longValue();
+        Map wrongSpecies=http.exchange("/api/animals", HttpMethod.POST,
+                new HttpEntity<>(Map.of("name","Guest Goat","animalType","Goat"),farmerHeaders),Map.class).getBody();
+        String claimPath="/api/guest/health-cases/" + id + "/claim?animalId=";
+        assertEquals(HttpStatus.BAD_REQUEST,http.exchange(claimPath + wrongSpecies.get("id"),
+                HttpMethod.POST,new HttpEntity<>(null,farmerHeaders),Map.class).getStatusCode());
+        Map otherFarmer=http.postForObject("/api/auth/register/farmer",
+                Map.of("fullName","Another Farmer","email","second-"+UUID.randomUUID()+"@example.test","password",password),Map.class);
+        HttpHeaders otherHeaders=new HttpHeaders(); otherHeaders.setBearerAuth((String)otherFarmer.get("accessToken"));
+        otherHeaders.set("X-Guest-Session",token);
+        assertEquals(HttpStatus.NOT_FOUND,http.exchange(claimPath+animalId,
+                HttpMethod.POST,new HttpEntity<>(null,otherHeaders),Map.class).getStatusCode());
         ResponseEntity<Map> claimed = http.exchange("/api/guest/health-cases/" + id + "/claim?animalId=" + animalId,
                 HttpMethod.POST, new HttpEntity<>(null, farmerHeaders), Map.class);
         assertEquals(HttpStatus.OK, claimed.getStatusCode());

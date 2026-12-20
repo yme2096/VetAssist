@@ -79,10 +79,10 @@ public class GuestHealthCaseService {
     public Map<String, Object> message(UUID id, String token, String text) {
         String body = text == null ? "" : text.trim();
         if (body.isEmpty() || body.length() > 1000) throw new IllegalArgumentException("Message must be 1–1000 characters");
-        GuestHealthCase guest = requireCase(id, token);
+        GuestHealthCase guest = requireCase(id, token, true);
         AssessmentRequest prior = read(guest.assessmentJson, AssessmentRequest.class);
         AssessmentRequest updated = withAdditionalObservation(prior, body);
-        List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(updated);
+        List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(updated, readMap(guest.resultJson));
         boolean emergencyNow = !triggers.isEmpty();
         // Screen the new message before enforcing the non-emergency registration gate.
         if (!guest.emergency && !emergencyNow) {
@@ -98,6 +98,7 @@ public class GuestHealthCaseService {
                 : "Your additional observation is noted. Contact a veterinarian now; do not wait on this chat.";
         conversation.add(message("ASSISTANT", acknowledgement, now));
         guest.assessmentJson = write(updated); guest.resultJson = write(result); guest.messagesJson = write(conversation);
+        if (!guest.emergency) guest.expiresAt = now.plus(7, ChronoUnit.DAYS);
         guest.emergency = true; guest.updatedAt = now;
         cases.save(guest);
         return view(guest);
@@ -111,7 +112,7 @@ public class GuestHealthCaseService {
         Map<String,Object> result = "te".equalsIgnoreCase(request.language()) ? Map.of("precautions",List.of(),"sources",List.of()) : knowledge.retrieveEmergencyPrecautions(request);
         List<String> precautions = new ArrayList<>((List<String>)result.getOrDefault("precautions",List.of()));
         List<Map<String,String>> sources = new ArrayList<>((List<Map<String,String>>)result.getOrDefault("sources",List.of()));
-        for (EmergencyDetector.Trigger trigger : clinical == null ? List.<EmergencyDetector.Trigger>of() : detector.triggeredObservations(request)) {
+        for (EmergencyDetector.Trigger trigger : clinical == null ? List.<EmergencyDetector.Trigger>of() : detector.caseTriggers(request, readMap(guest.resultJson))) {
             Map<String,Object> approved = clinical.precautions(trigger.key(),request.animalType(),request.language());
             precautions.addAll((List<String>)approved.get("precautions"));
             sources.addAll((List<Map<String,String>>)approved.get("sources"));
@@ -121,12 +122,8 @@ public class GuestHealthCaseService {
 
     @Transactional
     public Map<String, Object> claim(UUID id, String token, Long animalId) {
-        GuestHealthCase guest = requireCase(id, token);
-        if (guest.linkedAssessment != null) {
-            Map<String, Object> existing = new LinkedHashMap<>();
-            existing.put("assessmentId", guest.linkedAssessment.id); existing.put("alreadyClaimed", true);
-            return existing;
-        }
+        // Serialize claim with other claims and updates so the guest token is consumed only once.
+        GuestHealthCase guest = requireCase(id, token, true);
         AssessmentRequest request = read(guest.assessmentJson, AssessmentRequest.class);
         Map<String, Object> result = readMap(guest.resultJson);
         AssessmentResponse assessment = assessments.createFromGuest(request, result, animalId, readList(guest.messagesJson));
@@ -174,6 +171,8 @@ public class GuestHealthCaseService {
 
     private AssessmentRequest withAdditionalObservation(AssessmentRequest r, String text) {
         String description = (r.description() == null || r.description().isBlank()) ? text : r.description() + "\n" + text;
+        // Keep the full transcript separately. The claimed assessment column holds the last 3,000 characters.
+        if (description.length() > 3000) description = description.substring(description.length() - 3000);
         return new AssessmentRequest(r.animalType(), r.animalName(), r.breed(), r.age(), r.sex(), r.symptoms(), description,
                 r.duration(), r.eatingStatus(), r.drinkingStatus(), r.standingNormally(), r.breathingNormal(), r.temperature(),
                 r.gettingWorse(), r.otherAnimalsAffected(), r.language(), null);
@@ -202,8 +201,12 @@ public class GuestHealthCaseService {
         if (r.symptoms() != null && r.symptoms().size() > 30) throw new IllegalArgumentException("Too many symptoms were selected");
     }
     private GuestHealthCase requireCase(UUID id, String token) {
+        return requireCase(id, token, false);
+    }
+    private GuestHealthCase requireCase(UUID id, String token, boolean lock) {
         if (token == null || token.length() < 32) throw new org.springframework.security.access.AccessDeniedException("Guest session required");
-        GuestHealthCase c = cases.findByIdAndSessionHashAndExpiresAtAfter(id, hash(token), Instant.now())
+        GuestHealthCase c = (lock ? cases.findLockedByIdAndSessionHashAndExpiresAtAfter(id, hash(token), Instant.now())
+                : cases.findByIdAndSessionHashAndExpiresAtAfter(id, hash(token), Instant.now()))
                 .orElseThrow(() -> new NoSuchElementException("Guest case is unavailable or expired"));
         if (c.linkedAssessment != null) throw new org.springframework.security.access.AccessDeniedException("Guest case has been saved to the farmer account");
         return c;

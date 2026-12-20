@@ -76,6 +76,9 @@ public final class EmergencyGuidance {
             AssessmentRequest request, List<EmergencyDetector.Trigger> triggers, boolean telugu) {
         List<String> questions = new ArrayList<>();
         List<String> keys = triggers.stream().map(EmergencyDetector.Trigger::key).toList();
+        if (keys.contains("BLOAT")) questions.add(telugu
+                ? "వాపు ఎక్కడ కనిపిస్తోంది? ఎప్పుడు మొదలైంది? వేగంగా పెరుగుతోందా? శ్వాసలో మార్పు ఉందా?"
+                : "Where is the swelling, when did it start, and is it increasing quickly? Has breathing changed?");
         if (keys.contains("BREATHING")) questions.add(telugu
                 ? "శ్వాసలో ఇబ్బంది ఎప్పుడు మొదలైంది? ఇది వేగంగా తీవ్రమవుతోందా?"
                 : "When did the breathing difficulty begin, and is it worsening quickly?");

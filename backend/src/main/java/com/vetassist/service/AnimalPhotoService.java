@@ -22,11 +22,17 @@ import java.util.*;
  public AnimalPhotoService(AnimalRepository animals,AnimalPhotoRepository photos,AppUserRepository users,CredentialFileScanner scanner){
   this.animals=animals;this.photos=photos;this.users=users;this.scanner=scanner;
  }
- private Animal owned(Long id){
+ private AppUser farmer(){
   String email=SecurityContextHolder.getContext().getAuthentication().getName();
   AppUser u=users.findByEmail(email).orElseThrow();
   if(u.role!=UserRole.FARMER)throw new org.springframework.security.access.AccessDeniedException("Farmer required");
-  return animals.findByIdAndOwner_Id(id,u.id).orElseThrow(()->new NoSuchElementException("Animal not found"));
+  return u;
+ }
+ @Transactional(readOnly=true) public Map<String,Object> availability(){
+  return Map.of("uploadEnabled",scanner.configuredForUploads(),"animalIds",photos.idsForOwner(farmer().id));
+ }
+ private Animal owned(Long id){
+  return animals.findByIdAndOwner_Id(id,farmer().id).orElseThrow(()->new NoSuchElementException("Animal not found"));
  }
  // Decode and re-encode raster images to remove metadata and reject oversized images.
  static byte[] sanitize(byte[] input){
@@ -52,10 +58,13 @@ import java.util.*;
    }finally{reader.dispose();}
   }catch(IOException|RuntimeException e){throw new IllegalArgumentException("Photo could not be processed",e);}
  }
+ public static final class ScanningUnavailable extends RuntimeException {}
  @Transactional public void save(Long id,byte[] input){
-  Animal animal=owned(id);byte[] clean=sanitize(input);scanner.scan(input);
+  Animal animal=owned(id);
+  try{scanner.scan(input);}catch(IllegalStateException unavailable){throw new ScanningUnavailable();}
+  byte[] clean=sanitize(input);
   AnimalPhoto photo=photos.findById(id).orElseGet(AnimalPhoto::new);
-  photo.animal=animal;photo.id=id;photo.imageData=clean;photo.updatedAt=Instant.now();photos.save(photo);
+  photo.animal=animal;photo.imageData=clean;photo.updatedAt=Instant.now();photos.save(photo);
  }
  @Transactional(readOnly=true) public byte[] get(Long id){owned(id);return photos.findById(id).orElseThrow(()->new NoSuchElementException("Photo not found")).imageData;}
  @Transactional public void delete(Long id){owned(id);photos.deleteById(id);}

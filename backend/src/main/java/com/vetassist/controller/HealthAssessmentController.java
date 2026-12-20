@@ -37,7 +37,10 @@ public class HealthAssessmentController {
     @GetMapping("/{id}/reviewed-precautions")
     public Map<String,Object> reviewedPrecautions(@PathVariable Long id) { return service.reviewedPrecautions(id); }
     @PostMapping("/{id}/emergency-explanation")
-    public Map<String,Object> emergencyExplanation(@PathVariable Long id) { return service.emergencyExplanation(id); }
+    public Map<String,Object> emergencyExplanation(@PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean allowAiProcessing) {
+        return service.emergencyExplanation(id, allowAiProcessing);
+    }
     @PostMapping("/{id}/messages")
     public Map<String,Object> message(@PathVariable Long id, @Valid @RequestBody com.vetassist.dto.HealthCaseMessageRequest request) {
         return service.addMessage(id, request.message(), request.allowAiProcessing());

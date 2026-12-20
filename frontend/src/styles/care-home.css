@@ -36,3 +36,33 @@
 .care-home-links .care-emergency-shortcut{color:#873e22}
 @media(max-width:760px){.care-home{display:flex;flex-direction:column}.care-home-grid{display:contents}.care-home-intro{order:0}.care-emergency-bar{order:1;margin:0 0 1rem}.care-home-form{order:2}}
 .animal-photo-preview img{display:block;max-width:min(100%,420px);max-height:320px;object-fit:contain;border-radius:12px}
+
+.care-home[lang=te] h1{letter-spacing:normal;line-height:1.28}
+.care-home-form textarea::placeholder{color:#64746c}
+.care-inline-urgent a{display:inline-flex;align-items:center;min-height:44px}
+.care-home-form .checkbox{display:flex;align-items:flex-start;gap:.65rem}
+.care-home-form .checkbox input{width:20px;height:20px;flex:none;margin:.05rem 0}
+@media(min-width:1101px){
+  .care-home-links .care-auth{display:none}
+  .care-home-intro h1{font-size:clamp(2rem,3.4vw,3rem);max-width:19ch}
+  .care-home-language{margin-bottom:.9rem}
+  .care-home{padding-top:.6rem}
+}
+@media(max-width:760px){
+  .care-home-intro .eyebrow,.care-home-lead,.care-home-art,.care-home-links a:not(.care-auth),.care-emergency-bar>div:nth-child(2) p,.care-urgent-icon,.care-form-title{display:none}
+  .care-home{padding-top:0}
+  .care-home-intro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:0}
+  .care-home-intro h1{order:2;flex-basis:100%;font-size:1.55rem;margin:.7rem 0 1rem}
+  .care-home-language{margin:0}
+  .care-home-language label{position:absolute;clip-path:inset(100%)}
+  .care-home-links{gap:.6rem}
+  .care-home-links .care-auth{font-size:.87rem;min-height:44px;margin:0}
+  .care-emergency-bar{padding:.7rem .85rem;gap:.4rem;scroll-margin-top:5rem}
+  .care-emergency-bar h2{font-size:1.06rem}
+  .care-urgent-actions{gap:.55rem}
+  .care-urgent-actions .button{padding:.4rem .6rem}
+  .care-home-form{gap:.75rem;padding:1rem}
+  .care-home-form textarea{min-height:102px}
+  .care-home-form>label:not(.checkbox){gap:.3rem}
+  .care-home-form textarea,.care-home-form select{font-size:1rem}
+}

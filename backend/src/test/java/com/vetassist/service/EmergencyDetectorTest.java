@@ -39,6 +39,20 @@ class EmergencyDetectorTest {
         assertFalse(detector.isEmergency(request("en", List.of("Cough"), "", true, true)));
     }
 
+    @Test void bilingualBloatAndDistressSurviveLongCaseUpdates() {
+        for (String language : List.of("en", "te")) {
+            boolean te = "te".equals(language);
+            var first = request(language,List.of(),te?"ఆవు కడుపు బాగా ఉబ్బింది":"Her left flank is swollen",null,null);
+            var triggers = detector.triggeredObservations(first);
+            assertEquals(List.of("BLOAT"),triggers.stream().map(EmergencyDetector.Trigger::key).toList());
+            var prior = EmergencyGuidance.forAssessment(first, triggers);
+            assertTrue(prior.get("followUpQuestions").toString().contains(te?"వాపు":"swelling"));
+            var followup = request(language,List.of(),te?"శ్వాస తీసుకోవడంలో ఇబ్బంది":"She’s struggling to breathe",null,null);
+            assertEquals(List.of("BREATHING","BLOAT"),detector.caseTriggers(followup,prior).stream()
+                    .map(EmergencyDetector.Trigger::key).toList());
+        }
+    }
+
     @Test void relevantEmergencyFollowUpDoesNotReplaceImmediateContact() {
         var request = request("en", List.of("Possible poison exposure"), "", true, true);
         var guidance = EmergencyGuidance.forAssessment(request, detector.triggeredObservations(request));

@@ -23,9 +23,18 @@ public class EmergencyDetector {
     private static final List<TriggerRule> RULES = List.of(
             rule("BREATHING", "Breathing difficulty or abnormal breathing", "శ్వాసలో ఇబ్బంది లేదా అసాధారణ శ్వాస",
                     "difficulty breathing", "breathing difficulty", "shortness of breath", "respiratory distress",
-                    "శ్వాస ఇబ్బంది", "శ్వాస తీసుకోవడం కష్టం", "ఊపిరి ఆడకపోవడం"),
+                    "శ్వాస ఇబ్బంది", "శ్వాస తీసుకోవడం కష్టం", "ఊపిరి ఆడకపోవడం",
+                    "breathing trouble", "trouble breathing", "struggling to breathe",
+                    "struggles to breathe", "cannot breathe", "can't breathe",
+                    "unable to breathe", "gasping", "labored breathing",
+                    "laboured breathing", "mouth breathing", "శ్వాసలో ఇబ్బంది",
+                    "శ్వాస తీసుకోవడంలో ఇబ్బంది", "శ్వాస తీసుకోలేక", "ఊపిరి తీసుకోలేక",
+                    "ఊపిరి ఆడటం లేదు", "ఊపిరి ఆడడం లేదు", "ఊపిరి తీసుకోవడం కష్ట",
+                    "శ్వాస తీసుకోవడం కష్ట"),
             rule("STANDING", "Unable to stand normally", "సాధారణంగా నిలబడలేకపోవడం",
-                    "inability to stand", "unable to stand", "cannot stand", "నిలబడలేక", "నిలబడలేకపో"),
+                    "inability to stand", "unable to stand", "cannot stand", "నిలబడలేక", "నిలబడలేకపో",
+                    "can't stand", "cannot get up", "can't get up",
+                    "లేవలేక", "నిలబడటం లేదు"),
             rule("COLLAPSE", "Collapse or loss of consciousness", "కుప్పకూలడం లేదా స్పృహ కోల్పోవడం",
                     "collapse", "collapsed", "unconscious", "unresponsive", "కుప్పకూల", "స్పృహ కోల్పో"),
             rule("BLEEDING", "Severe or uncontrolled bleeding", "తీవ్రమైన లేదా ఆగని రక్తస్రావం",
@@ -35,7 +44,15 @@ public class EmergencyDetector {
             rule("POISONING", "Possible poisoning or toxin exposure", "విషం లేదా హానికర పదార్థం తిన్న అనుమానం",
                     "poison", "toxin", "chemical ingestion", "విషం", "విష పదార్థ", "రసాయనం తాగ"),
             rule("BLOAT", "Severe abdominal swelling or bloat", "తీవ్రమైన పొట్ట ఉబ్బరం",
-                    "severe abdominal swelling", "bloat", "distended abdomen", "తీవ్రమైన పొట్ట ఉబ్బర", "పొట్ట ఉబ్బర"),
+                    "severe abdominal swelling", "bloat", "distended abdomen", "తీవ్రమైన పొట్ట ఉబ్బర", "పొట్ట ఉబ్బర",
+                    "abdominal swelling", "swollen abdomen", "swollen belly",
+                    "swollen stomach", "distended belly", "distended stomach",
+                    "abdomen is swollen", "stomach is swollen", "belly is swollen",
+                    "left flank is swollen", "swollen left flank", "swelling of the left flank",
+                    "left side is swollen", "left side is bulging", "ruminal tympany",
+                    "పొట్ట ఉబ్బ", "కడుపు ఉబ్బ", "కడుపు బాగా ఉబ్బ",
+                    "పొట్ట బాగా ఉబ్బ", "పొట్ట బాగా వాచ", "కడుపు వాచ",
+                    "పొట్ట వాచ", "ఎడమ వైపు ఉబ్బ", "ఎడమవైపు ఉబ్బ"),
             rule("INJURY", "Severe injury or trauma", "తీవ్రమైన గాయం",
                     "severe injury", "major trauma", "serious injury", "తీవ్రమైన గాయం", "పెద్ద గాయం"),
             rule("WEAKNESS", "Extreme weakness", "తీవ్రమైన నీరసం",
@@ -52,7 +69,7 @@ public class EmergencyDetector {
     public List<Trigger> triggeredObservations(AssessmentRequest request) {
         String observed = (String.join(" ", Optional.ofNullable(request.symptoms()).orElse(List.of()))
                 + " " + Optional.ofNullable(request.description()).orElse(""))
-                .toLowerCase(Locale.ROOT);
+                .toLowerCase(Locale.ROOT).replace("’", "'").replaceAll("\\s+", " ");
         List<Trigger> matches = new ArrayList<>();
         if (Boolean.FALSE.equals(request.breathingNormal()) || RULES.get(0).matches(observed)) {
             matches.add(RULES.get(0).trigger());
@@ -64,6 +81,19 @@ public class EmergencyDetector {
             if (RULES.get(i).matches(observed)) matches.add(RULES.get(i).trigger());
         }
         return List.copyOf(matches);
+    }
+
+
+    // Keep earlier warning signs when a long conversation exceeds the bounded assessment description.
+    public List<Trigger> caseTriggers(AssessmentRequest request, java.util.Map<String,Object> prior) {
+        List<Trigger> found = new ArrayList<>(triggeredObservations(request));
+        if ("EMERGENCY_RULES".equals(prior.get("serviceMode")) && prior.get("triggeredObservations") instanceof List<?> labels) {
+            for (TriggerRule rule : RULES) {
+                Trigger t = rule.trigger();
+                if (!found.contains(t) && (labels.contains(t.english()) || labels.contains(t.telugu()))) found.add(t);
+            }
+        }
+        return List.copyOf(found);
     }
 
     public boolean isEmergency(AssessmentRequest request) {

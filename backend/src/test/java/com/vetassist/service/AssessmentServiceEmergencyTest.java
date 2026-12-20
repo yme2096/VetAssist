@@ -94,13 +94,39 @@ class AssessmentServiceEmergencyTest {
 
         AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals,messages);
         service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("groq");
-        Map<String,Object> response=service.emergencyExplanation(9L);
+        Map<String,Object> response=service.emergencyExplanation(9L, true);
 
         assertEquals("GROQ_RAG",response.get("serviceMode"));
         assertEquals("EMERGENCY",response.get("riskLevel"));
         assertEquals("EMERGENCY",response.get("vetRecommendation"));
-        verify(assessments).save(entity);
-        assertTrue(entity.aiResult.contains("additionalGuidance"));
+        verify(assessments,never()).save(any());
+        assertTrue(!entity.aiResult.contains("additionalGuidance"));
+    }
+
+    @Test
+    void lackOfConsentSkipsRemoteRetrievalAndSuppressesLegacyCachedPrecautions() {
+        var assessments=mock(HealthAssessmentRepository.class);
+        var ai=mock(AIService.class);
+        var users=mock(AppUserRepository.class);
+        var knowledge=mock(KnowledgeRetrievalService.class);
+        AppUser farmer=new AppUser(); farmer.id=7L; farmer.email="owner@example.test"; farmer.role=UserRole.FARMER;
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(farmer.email,"test"));
+        when(users.findByEmail(farmer.email)).thenReturn(Optional.of(farmer));
+        HealthAssessment entity=new HealthAssessment(); entity.id=9L; entity.owner=farmer; entity.emergency=true;
+        entity.animalType="Cow"; entity.language="en"; entity.description="Swollen abdomen";
+        entity.aiResult="{\"serviceMode\":\"EMERGENCY_RULES\",\"additionalGuidance\":{\"preventivePrecautions\":[\"obsolete\"]}}";
+        when(assessments.findByIdAndOwner_Id(9L,farmer.id)).thenReturn(Optional.of(entity));
+        when(knowledge.retrieveEmergencyPrecautions(any())).thenReturn(Map.of("precautions",List.of("current"),"sources",List.of()));
+        var service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,
+                mock(EmergencyEscalationService.class),mock(AnimalRepository.class),
+                mock(com.vetassist.repository.HealthAssessmentMessageRepository.class));
+        service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("groq");
+        var result=service.emergencyExplanation(9L, false);
+        assertEquals("AI_CONSENT_REQUIRED",result.get("serviceMode"));
+        assertEquals(List.of("current"),result.get("preventivePrecautions"));
+        assertTrue(!service.one(9L).result().containsKey("additionalGuidance"));
+        verify(knowledge,never()).retrieve(any());
+        verifyNoInteractions(ai);
     }
 
     @Test
@@ -124,7 +150,7 @@ class AssessmentServiceEmergencyTest {
         when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
 
         AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals,messages);
-        Map<String,Object> response=service.emergencyExplanation(9L);
+        Map<String,Object> response=service.emergencyExplanation(9L, true);
         assertEquals("AI_NOT_CONFIGURED",response.get("serviceMode"));
         assertEquals("EMERGENCY",response.get("riskLevel"));
         verify(ai,never()).analyze(any(),anyBoolean(),any(),any(),any());
