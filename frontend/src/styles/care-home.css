@@ -66,3 +66,8 @@
   .care-home-form>label:not(.checkbox){gap:.3rem}
   .care-home-form textarea,.care-home-form select{font-size:1rem}
 }
+
+.care-disclosure { margin: .45rem 0; }
+.care-disclosure > summary { cursor: pointer; color: var(--forest, #245c45); font-weight: 600; padding: .45rem 0; }
+.care-disclosure[open] > summary { margin-bottom: .35rem; }
+.care-disclosure > .checkbox { margin-top: .35rem; }

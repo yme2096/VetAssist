@@ -23,9 +23,9 @@ export default function VoiceControls({language,onText,text=''}){
     speechSynthesis.speak(utterance);
   }
   return <div className="voice-controls">
-    {Speech&&onText?<><label className="checkbox"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>
+    {Speech&&onText?<details className="care-disclosure"><summary>{te?'వాయిస్ ద్వారా నమోదు':'Use voice input'}</summary><label className="checkbox"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>
       {te?'వాయిస్ సేవకు ఆడియో పంపబడవచ్చు. నేను అంగీకరిస్తున్నాను.':'I agree that my browser’s speech service may process audio.'}</label>
-      <button type="button" className="button secondary" disabled={!consent} onClick={listen}>{active?(te?'ఆపండి':'Stop listening'):(te?'మాట్లాడండి':'Speak')}</button></>
+      <button type="button" className="button secondary" disabled={!consent} onClick={listen}>{active?(te?'ఆపండి':'Stop listening'):(te?'మాట్లాడండి':'Speak')}</button></details>
       :onText&&<small>{te?'వాయిస్ అందుబాటులో లేదు. టైప్ చేయండి.':'Voice input is unavailable. Type your observations instead.'}</small>}
     {canRead&&text&&<><small>{te?'చదివి వినిపించడానికి బ్రౌజర్ ఈ పాఠ్యాన్ని ప్రాసెస్ చేయవచ్చు.':'Your browser may process this text to read it aloud.'}</small><button type="button" className="button secondary" onClick={read}>{te?'చదివి వినిపించండి':'Read aloud'}</button>
       <button type="button" className="link-button" onClick={()=>speechSynthesis.cancel()}>{te?'ఆపు':'Stop reading'}</button></>}

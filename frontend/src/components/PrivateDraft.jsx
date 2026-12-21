@@ -20,12 +20,12 @@ export default function PrivateDraft({scope,owner='guest',value,onRestore,langua
   },[key,enabled,JSON.stringify(value)]);
   function restore(){const draft=read(key);if(draft){onRestore(draft.value);setEnabled(true)}setAvailable(false)}
   function discard(){try{sessionStorage.removeItem(key)}catch{}setEnabled(false);setAvailable(false)}
-  return <div className="private-draft">
+  return <details className="care-disclosure private-draft" open={available||undefined}><summary>{te?'ముసాయిదా సేవ్ చేయండి':'Save a temporary draft'}</summary>
     {available&&<div className="notice"><p>{te?'ఈ ట్యాబ్‌లో సేవ్ చేసిన ముసాయిదా ఉంది.':'A draft was saved in this tab.'}</p>
       <button type="button" className="button secondary" onClick={restore}>{te?'తిరిగి పొందండి':'Restore draft'}</button> {' '}
       <button type="button" className="link-button" onClick={discard}>{te?'తొలగించండి':'Discard'}</button></div>}
     <label className="checkbox"><input type="checkbox" disabled={available} checked={enabled} onChange={e=>{if(e.target.checked){setAvailable(false);setEnabled(true)}else discard()}}/>
       {te?'నెట్‌వర్క్ సమస్యల కోసం ఈ ట్యాబ్‌లో 30 నిమిషాలు ముసాయిదాను ఉంచండి.':'Keep this draft in this tab for up to 30 minutes if the connection fails.'}</label>
     {enabled&&<button type="button" className="link-button" onClick={discard}>{te?'ముసాయిదా తొలగించండి':'Remove saved draft'}</button>}
-  </div>;
+  </details>;
 }
