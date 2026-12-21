@@ -36,6 +36,11 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(404).body(Map.of("message", "The requested resource was not found"));
     }
 
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    ResponseEntity<Map<String,String>> conflict(org.springframework.dao.DataIntegrityViolationException exception) {
+        return ResponseEntity.status(409).body(Map.of("message","This request conflicts with a saved record. Retry the unchanged submission."));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<Map<String, String>> invalidArgument(IllegalArgumentException exception) {
         return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));

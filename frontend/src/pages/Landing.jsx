@@ -1,3 +1,7 @@
+import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
+import VoiceControls from '../components/VoiceControls';
+import {submissionKey,finishSubmission} from '../services/submissionKeys';
+import OfflinePrecautions from '../components/OfflinePrecautions';
 import GuestGate,{takePending,StartupNotice} from '../components/GuestGate';
 import {useAssessmentStartup} from '../services/assessmentStartup';
 import {careLabel} from '../i18n/careLabels';
@@ -25,8 +29,10 @@ export default function Landing(){
     const assessment={animalType:animal?.animalType||animalType,animalName:animal?.name||'',breed:animal?.breed||'',age:animal?.age??null,sex:animal?.sex||'UNKNOWN',symptoms:[],description:description.trim(),duration:'UNKNOWN',eatingStatus:'UNKNOWN',drinkingStatus:'UNKNOWN',standingNormally:null,breathingNormal:null,temperature:null,gettingWorse:null,otherAnimalsAffected:null,language,allowAiProcessing:consent,animalId:animal?.id||null};
     try{
       if(!urgent.length&&!await startup.prepare())return;
-      if(user?.role!=='FARMER'){const {data}=await guestApi.create({assessment,allowAiProcessing:consent});sessionStorage.setItem('vetassist.guest.'+data.id,data.sessionToken);nav('/guest-cases/'+data.id)}
-      else {const {data}=await assessmentApi.create(assessment);nav('/results/'+data.id)}
+      const scope=user?.role==='FARMER'?'farmer.'+user.id:'guest';
+      const guest=scope==='guest', key=await submissionKey(scope,assessment,guest);
+      if(guest){const {data}=await guestApi.create({assessment,allowAiProcessing:consent},key);finishSubmission(scope);clearDraft('home',scope);sessionStorage.setItem('vetassist.guest.'+data.id,data.sessionToken);nav('/guest-cases/'+data.id)}
+      else {const {data}=await assessmentApi.create(assessment,key);finishSubmission(scope);clearDraft('home',scope);nav('/results/'+data.id)}
     }catch(e){if(e.response?.status===428){setGated(true);return}setError(te?'వివరాలను పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి. అత్యవసరమైతే వెంటనే పశువైద్యుడిని సంప్రదించండి.':'We could not send your observations. Try again. If this is urgent, contact a veterinarian now.')}
     finally{setBusy(false)}
   };
@@ -45,8 +51,10 @@ export default function Landing(){
         {user?.role==='FARMER'&&animals.length>0&&<label>{te?'జంతు రికార్డు (ఐచ్ఛికం)':'Animal record (optional)'}<select disabled={busy} value={animalId} onChange={e=>{setAnimalId(e.target.value);const a=animals.find(x=>String(x.id)===e.target.value);if(a)setAnimalType(a.animalType)}}><option value="">{te?'రికార్డు ఎంచుకోలేదు':'No record selected'}</option>{animals.map(a=><option key={a.id} value={a.id}>{a.name} · {careLabel(a.animalType,language)}</option>)}</select></label>}
         <label>{te?'జంతువు రకం':'Animal species'}<select value={animalType} disabled={!!animalId||busy} onChange={e=>setAnimalType(e.target.value)}>{species.map(([key,label])=><option key={key} value={key}>{te?label:key}</option>)}</select></label>
         <label htmlFor="home-description">{te?'మీరు గమనించిన లక్షణాలు':'Describe the symptoms'}<textarea id="home-description" value={description} onChange={e=>{startup.cancel();setDescription(e.target.value);setError('')}} maxLength={2000} placeholder={te?'ఏ మార్పులు గమనించారు? ఎప్పుడు మొదలయ్యాయి?':'What changed, and when did you first notice it?'}/></label>
+        <VoiceControls language={language} onText={text=>setDescription(old=>(old+' '+text).trim().slice(0,2000))} text={urgent.length?(te?'వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Contact a veterinarian now.'):''}/>
+        <PrivateDraft scope="home" owner={user?.role==='FARMER'?'farmer.'+user.id:'guest'} language={language} value={{description,animalType}} onRestore={v=>{setDescription(v.description||'');setAnimalType(v.animalType||'Cow')}}/>
         {!urgent.length&&<label className="checkbox"><input type="checkbox" disabled={busy} checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>{te?'సమీక్షించిన మూలాలు ఉంటే, ఈ వివరాలు, జంతు చరిత్రను Groqకు పంపేందుకు నా అనుమతి ఉంది.':'Allow Groq to use these details and linked animal history if reviewed sources match.'}</span></label>}
-        {urgent.length>0&&<div className="care-inline-urgent" role="alert"><strong>{te?'అత్యవసర హెచ్చరిక':'Emergency warning'}</strong><p>{te?'వెంటనే పశువైద్యుడిని సంప్రదించండి. ఆన్‌లైన్ సమాధానం కోసం వేచి ఉండవద్దు.':'Contact a veterinarian now. Do not wait for an online response.'}</p><ul>{urgent.map(x=><li key={x.key}>{x.label}</li>)}</ul><a href="tel:1962">{te?'1962కు కాల్ చేయండి':'Call 1962'}</a> · <Link to="/vets">{te?'పశువైద్యులను కనుగొనండి':'Find veterinary contacts'}</Link></div>}
+        {urgent.length>0&&<div className="care-inline-urgent" role="alert"><strong>{te?'అత్యవసర హెచ్చరిక':'Emergency warning'}</strong><p>{te?'వెంటనే పశువైద్యుడిని సంప్రదించండి. ఆన్‌లైన్ సమాధానం కోసం వేచి ఉండవద్దు.':'Contact a veterinarian now. Do not wait for an online response.'}</p><ul>{urgent.map(x=><li key={x.key}>{x.label}</li>)}</ul><OfflinePrecautions observations={urgent} species={animalType} language={language}/><a href="tel:1962">{te?'1962కు కాల్ చేయండి':'Call 1962'}</a> · <Link to="/vets">{te?'పశువైద్యులను కనుగొనండి':'Find veterinary contacts'}</Link></div>}
         {gated&&!urgent.length&&<GuestGate te={te} path="/" draft={{animalType,description}}/>}
         {startup.waiting&&<StartupNotice te={te} cancel={startup.cancel}/>}
         {error&&<p className="error" role="alert">{error}</p>}

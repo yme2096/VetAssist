@@ -1,6 +1,7 @@
 package com.vetassist.entity;
 import jakarta.persistence.*;import java.time.Instant;import java.util.*;
 @Entity public class HealthAssessment {
+ @Column(name="submission_key",length=36) public String submissionKey;
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(nullable=false) public AppUser owner;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="animal_id") public Animal animal;

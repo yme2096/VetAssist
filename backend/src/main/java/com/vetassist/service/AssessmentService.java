@@ -68,9 +68,19 @@ public class AssessmentService {
 
     @Transactional public AssessmentResponse create(AssessmentRequest request) { return create(request, null, null); }
 
-    @Transactional public AssessmentResponse create(AssessmentRequest request, byte[] image, String imageType) {
+    @Transactional public AssessmentResponse create(AssessmentRequest request, byte[] image, String imageType) { return createInternal(request,image,imageType,null); }
+    @Transactional public synchronized AssessmentResponse createOnce(AssessmentRequest request, byte[] image, String imageType, String key) {
+        if(key==null || key.isBlank()) return createInternal(request,image,imageType,null);
+        try { if(!UUID.fromString(key).toString().equals(key)) throw new IllegalArgumentException(); }
+        catch(IllegalArgumentException e){ throw new IllegalArgumentException("Invalid submission key"); }
+        var existing=repo.findByOwner_IdAndSubmissionKey(currentFarmer().id,key);
+        return existing.isPresent()?to(existing.get()):createInternal(request,image,imageType,key);
+    }
+
+    private AssessmentResponse createInternal(AssessmentRequest request, byte[] image, String imageType, String key) {
         HealthAssessment assessment = new HealthAssessment();
         assessment.owner = currentFarmer();
+        assessment.submissionKey = key;
         if (request.animalId() != null) assessment.animal = animals
                 .findByIdAndOwner_Id(request.animalId(), assessment.owner.id)
                 .orElseThrow(() -> new NoSuchElementException("Animal not found"));
@@ -235,9 +245,22 @@ public class AssessmentService {
 
     @Transactional
     public Map<String, Object> addMessage(Long id, String text, boolean allowAiProcessing) {
+        return addMessage(id,text,allowAiProcessing,null);
+    }
+    @Transactional
+    public Map<String, Object> addMessage(Long id, String text, boolean allowAiProcessing, String key) {
         com.vetassist.entity.AppUser owner = currentFarmer();
         HealthAssessment assessment = repo.findByIdAndOwner_IdForUpdate(id, owner.id)
                 .orElseThrow(() -> new NoSuchElementException("Health case not found"));
+        if(key!=null) {
+            SubmissionKeys.validate(key);
+            if(messagesRepo.findByAssessment_IdAndSubmissionKey(id,key).isPresent()) {
+                Map<String,Object> response=new LinkedHashMap<>();
+                response.put("id",id);response.put("emergency",assessment.emergency);response.put("result",readResult(assessment));
+                response.put("messages",messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id).stream().map(this::messageMap).toList());
+                response.put("emergencyEventId",emergencies.eventId(id));return response;
+            }
+        }
         String body = text == null ? "" : text.trim();
         if (body.isEmpty() || body.length() > 1000) throw new IllegalArgumentException("Message must be 1–1000 characters");
         AssessmentRequest request = new AssessmentRequest(assessment.animalType, assessment.animalName,
@@ -258,7 +281,7 @@ public class AssessmentService {
         List<Map<String, String>> messages = messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id)
                 .stream().map(this::messageMap).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         if (messages.isEmpty()) messages.add(conversationMessage("FARMER", initialObservation(request)));
-        saveMessage(assessment, "FARMER", body);
+        saveMessage(assessment, "FARMER", body).submissionKey=key;
         messages.add(messageMap(messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id).getLast()));
         Map<String, Object> latest;
         String assistantText;
@@ -365,10 +388,10 @@ public class AssessmentService {
     private Map<String, String> conversationMessage(String sender, String body) {
         return Map.of("sender", sender, "body", body, "createdAt", java.time.Instant.now().toString());
     }
-    private void saveMessage(HealthAssessment assessment, String sender, String body) {
+    private com.vetassist.entity.HealthAssessmentMessage saveMessage(HealthAssessment assessment, String sender, String body) {
         com.vetassist.entity.HealthAssessmentMessage row = new com.vetassist.entity.HealthAssessmentMessage();
         row.assessment = assessment; row.sender = sender; row.body = body == null ? "" : body;
-        messagesRepo.save(row);
+        return messagesRepo.save(row);
     }
     private Map<String, String> messageMap(com.vetassist.entity.HealthAssessmentMessage row) {
         return Map.of("sender", row.sender, "body", row.body, "createdAt", row.createdAt.toString());

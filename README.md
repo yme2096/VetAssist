@@ -2,7 +2,7 @@
 
 VetAssist is an early safety-focused livestock health support application. It includes farmer and veterinarian authentication, owner-scoped records, manual veterinarian credential review, consultations, and an optional provider-backed assessment path. It is still an **incomplete, non-production platform**. Do not use it for real clinical decisions or sensitive production records.
 
-**Public restricted demonstration:** <https://vetassist-rc-web.onrender.com>. Use synthetic details only. AI is disabled; assessment guidance is explicitly demonstration-only. Email and credential scanning are not configured, so dependent workflows are unavailable or fail closed. This site is not clinical advice, emergency service, or production approval.
+**Public restricted demonstration:** <https://vetassist-rc-web.onrender.com>. Use synthetic details only. Assessment guidance remains restricted and depends on configured providers and approved sources. Email and credential scanning are not configured, so dependent workflows are unavailable or fail closed. This site is not clinical advice, emergency service, or production approval.
 
 ## Implemented today
 
@@ -12,7 +12,7 @@ VetAssist is an early safety-focused livestock health support application. It in
 - Veterinarian credential upload with file signature checks, admin review, and verified status enforced for consultation access.
 - Consultation request, verified-veterinarian acceptance, completion, and participant-restricted persistent chat (periodic polling, not WebSockets).
 - Guided symptom intake and deterministic emergency screening.
-- Emergency results use immediate bilingual rule-based precautions and skip AI/knowledge calls so a slow provider cannot delay escalation.
+- Emergency results show immediate bilingual warnings independently of AI. Approved precautions are shown only when available.
 - Configurable OpenAI-compatible Chat Completions adapter for OpenAI or Groq with strict response validation, veterinarian-reviewed source retrieval, English/Telugu output, optional persisted JPEG/PNG input, and browser voice transcription where supported. Image bytes are not sent unless `AI_VISION_ENABLED=true`; emergency rules never send images to AI. Requires provider credentials and veterinarian-approved knowledge content to return grounded AI output.
 - Optional server-side Ollama OpenAI-compatible adapter with connection/read timeouts and the same reviewed-source gate/output validator; it never exposes the Ollama port to the browser or Compose network.
 - Public veterinarian discovery is limited to active verified clinicians who opt in to share a clinic phone/address; farmers may use browser location or enter coordinates manually.
@@ -173,3 +173,7 @@ The platform remains incomplete and must not be exposed as a production clinical
 # Production completion branch additions
 
 This branch adds migration V13–V15 account verification/recovery, encrypted email outbox with SMTP retries and admin delivery status, PDF/TXT/text knowledge ingestion with veterinarian review and optional OpenAI embeddings, and admin-visible hashed security events. Configure SMTP through `MAIL_*`; production Compose requires it and enables email verification. Configure `OPENAI_API_KEY` and `EMBEDDING_MODEL` to enable semantic retrieval; without a key the app falls back to lexical retrieval. Actual SMTP or OpenAI embedding delivery has not been exercised here. See `docs/PRODUCTION_READINESS_REPORT.md` for the current test evidence and remaining blockers.
+
+## Maintenance and clinical review
+
+See [MAINTENANCE.md](MAINTENANCE.md), [CLINICAL_REVIEW_GUIDE.md](CLINICAL_REVIEW_GUIDE.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md). Restricted demonstration safeguards remain enabled. AI availability depends on server configuration, consent and approved sources.

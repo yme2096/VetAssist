@@ -113,3 +113,7 @@ npx playwright test e2e/real-ollama.pw.js --project=chromium
 ```
 
 This test creates synthetic farmer/veterinarian accounts and a test source that a synthetic vet account approves; that approval is workflow evidence, not clinical validation. When the provider is available it asserts `OLLAMA_RAG`, source attribution and persistence, then confirms the emergency rules return without waiting for the model. In the latest run it failed at the inference assertion because Ollama timed out during cold model startup; emergency assertions later in the same test therefore did not execute in that run. Run against a new test database only. Never include production animal data in provider test prompts.
+
+## Offline and recovery regression
+
+Run mvn test in backend and npm test -- --run followed by npm run build in frontend. Offline protocol unit tests use synthetic records only. Test a real approved protocol only after documented veterinary review. The isolated PostgreSQL restore exercise is described in MAINTENANCE.md and FINAL_RELEASE_REPORT.md.

@@ -1,7 +1,7 @@
 services:
   backend:
     environment:
-      DEMO_MODE: "false"
+      DEMO_MODE: "true"
       FRONTEND_URL: https://${DOMAIN:?Set DOMAIN to your public hostname}
       FILE_SCAN_REQUIRED: "true"
       REQUIRE_EMAIL_VERIFICATION: "true"

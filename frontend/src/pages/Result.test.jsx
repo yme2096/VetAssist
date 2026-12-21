@@ -68,7 +68,7 @@ describe('assessment result experience',()=>{
   fireEvent.change(screen.getByLabelText('Add a new observation or change'),{target:{value:'Cough continues today'}});
   fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
   expect((await screen.findAllByText('Your update is recorded.')).length).toBeGreaterThan(0);
-  expect(assessmentApi.message).toHaveBeenCalledWith('42','Cough continues today',false);
+  expect(assessmentApi.message).toHaveBeenCalledWith('42','Cough continues today',false,expect.stringMatching(/^[0-9a-f-]{36}$/));
  });
 
  it('lets the farmer set case recovery status without an AI inference',async()=>{

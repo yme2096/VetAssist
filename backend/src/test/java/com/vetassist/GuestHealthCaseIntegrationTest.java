@@ -107,6 +107,22 @@ class GuestHealthCaseIntegrationTest {
                 new HttpEntity<>(guest), Map.class).getStatusCode());
     }
 
+    @Test void repeatedGuestSubmissionAndFollowupAreReplayedWithoutDuplicates() {
+        byte[] bytes=new byte[32];new java.security.SecureRandom().nextBytes(bytes);
+        String key=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        HttpHeaders headers=new HttpHeaders();headers.setContentType(MediaType.APPLICATION_JSON);headers.set("X-Guest-Request-Token",key);
+        var payload=Map.of("assessment",assessment("Cow",List.of(),"Synthetic severe abdominal swelling","en"));
+        var first=http.exchange("/api/guest/health-cases",HttpMethod.POST,new HttpEntity<>(payload,headers),Map.class);
+        var replay=http.exchange("/api/guest/health-cases",HttpMethod.POST,new HttpEntity<>(payload,headers),Map.class);
+        assertEquals(first.getBody().get("id"),replay.getBody().get("id"));
+        String path="/api/guest/health-cases/"+first.getBody().get("id")+"/messages";
+        HttpHeaders follow=new HttpHeaders();follow.set("X-Guest-Session",key);follow.set("X-Submission-Key",UUID.randomUUID().toString());
+        var body=new HttpEntity<>(Map.of("message","Synthetic new observation"),follow);
+        var a=http.exchange(path,HttpMethod.POST,body,Map.class);
+        var b=http.exchange(path,HttpMethod.POST,body,Map.class);
+        assertEquals(((List<?>)a.getBody().get("messages")).size(),((List<?>)b.getBody().get("messages")).size());
+    }
+
     private Map<String,Object> assessment(String type, List<String> symptoms, String description, String language) {
         return Map.of("animalType", type, "symptoms", symptoms, "description", description,
                 "duration", "LESS_THAN_6_HOURS", "language", language);

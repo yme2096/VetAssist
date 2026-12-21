@@ -21,7 +21,7 @@ describe('guest health case',()=>{
   fireEvent.change(screen.getByLabelText('Add a new observation'),{target:{value:'Still bloated'}});
   fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
   expect((await screen.findAllByText('The emergency warning remains active.')).length).toBeGreaterThan(0);
-  expect(guestApi.message).toHaveBeenCalledWith('case-1','Still bloated');
+  expect(guestApi.message).toHaveBeenCalledWith('case-1','Still bloated',expect.stringMatching(/^[0-9a-f-]{36}$/));
  });
 
  it('offers the guest result in Telugu and preserves a path back through account access',async()=>{

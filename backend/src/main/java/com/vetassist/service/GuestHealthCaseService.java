@@ -52,8 +52,11 @@ public class GuestHealthCaseService {
 
     @Transactional
     public Map<String, Object> create(AssessmentRequest request, boolean allowAiProcessing, String clientAddress) {
+        return create(request,allowAiProcessing,clientAddress,null);
+    }
+    @Transactional public Map<String,Object> create(AssessmentRequest request, boolean allowAiProcessing, String clientAddress, String suppliedToken) {
         validate(request);
-        String token = newToken();
+        String token = suppliedToken==null?newToken():checkedToken(suppliedToken);
         Instant now = Instant.now();
         List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(request);
         boolean emergency = !triggers.isEmpty();
@@ -72,14 +75,34 @@ public class GuestHealthCaseService {
         return response;
     }
 
+    private String checkedToken(String token) {
+        if(token==null || !token.matches("[A-Za-z0-9_-]{43}")) throw new IllegalArgumentException("Invalid request token");
+        return token;
+    }
+    @Transactional(readOnly=true)
+    public Optional<Map<String,Object>> existingSubmission(String token) {
+        if(token==null) return Optional.empty();
+        return cases.findBySessionHashAndExpiresAtAfter(hash(checkedToken(token)),Instant.now())
+                .filter(c->c.linkedAssessment==null)
+                .map(c->{Map<String,Object> response=view(c);response.put("sessionToken",token);return response;});
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> get(UUID id, String token) { return view(requireCase(id, token)); }
 
     @Transactional
     public Map<String, Object> message(UUID id, String token, String text) {
+        return message(id,token,text,null);
+    }
+    @Transactional
+    public Map<String, Object> message(UUID id, String token, String text, String key) {
         String body = text == null ? "" : text.trim();
         if (body.isEmpty() || body.length() > 1000) throw new IllegalArgumentException("Message must be 1–1000 characters");
         GuestHealthCase guest = requireCase(id, token, true);
+        if(key!=null) {
+            SubmissionKeys.validate(key);
+            if(readList(guest.messagesJson).stream().anyMatch(m->key.equals(m.get("requestKey")))) return view(guest);
+        }
         AssessmentRequest prior = read(guest.assessmentJson, AssessmentRequest.class);
         AssessmentRequest updated = withAdditionalObservation(prior, body);
         List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(updated, readMap(guest.resultJson));
@@ -91,7 +114,9 @@ public class GuestHealthCaseService {
         }
         Instant now = Instant.now();
         List<Map<String, String>> conversation = readList(guest.messagesJson);
-        conversation.add(message("FARMER", body, now));
+        Map<String,String> entry=new LinkedHashMap<>(message("FARMER",body,now));
+        if(key!=null) entry.put("requestKey",key);
+        conversation.add(entry);
         Map<String, Object> result = EmergencyGuidance.forAssessment(updated, triggers);
         String acknowledgement = "te".equalsIgnoreCase(updated.language())
                 ? "మీ అదనపు వివరాలను నమోదు చేశాం. వెంటనే పశువైద్యుడిని సంప్రదించండి; ఈ చాట్ కోసం వేచి ఉండకండి."

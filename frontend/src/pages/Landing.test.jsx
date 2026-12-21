@@ -19,7 +19,7 @@ it('submits a guest case without inventing observations',async()=>{
  mount();fireEvent.change(screen.getByLabelText('Describe the symptoms'),{target:{value:'Synthetic occasional cough'}});
  fireEvent.click(screen.getByRole('button',{name:'Get Health Assistance'}));
  await screen.findByText('Guest case');
- expect(guestApi.create).toHaveBeenCalledWith(expect.objectContaining({allowAiProcessing:false,assessment:expect.objectContaining({animalType:'Cow',description:'Synthetic occasional cough',breathingNormal:null,standingNormally:null})}));
+ expect(guestApi.create).toHaveBeenCalledWith(expect.objectContaining({allowAiProcessing:false,assessment:expect.objectContaining({animalType:'Cow',description:'Synthetic occasional cough',breathingNormal:null,standingNormally:null})}),expect.stringMatching(/^[A-Za-z0-9_-]{43}$/));
  expect(sessionStorage.getItem('vetassist.guest.synthetic-case')).toBe('synthetic-token');
 });
 it('requires a description and supports Telugu selection',async()=>{

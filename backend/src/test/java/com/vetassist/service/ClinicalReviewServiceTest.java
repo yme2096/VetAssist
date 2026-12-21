@@ -70,6 +70,28 @@ class ClinicalReviewServiceTest {
         r.withdrawnAt=null;r.reviewerLicense="";
         assertEquals(List.of(),service.precautions("BLOAT","Cow","te").get("precautions"));
     }
+    @Test void publicCatalogContainsOnlyCurrentDocumentedProtocols() {
+        ClinicalReviewRecord good=new ClinicalReviewRecord();good.id=10L;good.version=3;good.topic="BLOAT";good.species="Cow";
+        good.title="Synthetic";good.status="APPROVED";good.reviewedAt=java.time.Instant.now();good.reviewerLicense="TEST";
+        good.submittedBy=new AppUser();good.submittedBy.id=2L;good.reviewedBy=new AppUser();good.reviewedBy.id=3L;
+        good.contentJson="{\"instructionsEn\":\"Synthetic instruction\",\"contraindicationsEn\":\"Synthetic restriction\",\"sources\":[\"https://example.test/source\"]}";
+        ClinicalReviewRecord withdrawn=new ClinicalReviewRecord();withdrawn.status="APPROVED";withdrawn.topic="BLOAT";withdrawn.withdrawnAt=java.time.Instant.now();
+        when(records.findAllByRecordTypeAndStatus("PROTOCOL","APPROVED")).thenReturn(List.of(good,withdrawn));
+        var catalog=service.publicCatalog(java.time.Duration.ofHours(6));
+        var entries=(List<?>)catalog.get("entries");
+        assertEquals(1,entries.size());assertEquals("en",((Map<?,?>)entries.getFirst()).get("language"));
+        assertFalse(((Map<?,?>)entries.getFirst()).containsKey("reviewerLicense"));
+    }
+    @Test void protocolRequiresBothLanguageReviewsBeforePublication() {
+        AppUser vet=actor(UserRole.VETERINARIAN,"VERIFIED");
+        ClinicalReviewRecord r=new ClinicalReviewRecord();r.id=1L;r.status="PENDING";r.recordType="PROTOCOL";
+        r.seriesId=UUID.randomUUID();r.contentJson="{}";r.submittedBy=new AppUser();r.submittedBy.id=2L;
+        when(records.lock(1L)).thenReturn(Optional.of(r));when(records.save(r)).thenReturn(r);
+        service.decide(1L,true,"English checked","en");
+        assertEquals("PENDING",r.status);assertEquals(vet,r.reviewEnBy);assertNull(r.reviewTeAt);
+        service.decide(1L,true,"Telugu checked","te");
+        assertEquals("APPROVED",r.status);assertEquals(vet,r.reviewTeBy);
+    }
     @Test void submitterCannotApproveOwnVersion() {
         AppUser vet=actor(UserRole.VETERINARIAN,"VERIFIED");
         ClinicalReviewRecord r=new ClinicalReviewRecord();r.status="PENDING";r.submittedBy=vet;

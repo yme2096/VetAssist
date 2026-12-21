@@ -21,7 +21,14 @@ export default function ClinicalReview({reviewer=false}){
  }catch(e){setError(e.response?.data?.message||'Could not save the draft.')}finally{setBusy(false)}};
  const correct=r=>{setRevision(r.id);setDraft({recordType:r.recordType,topic:r.topic,species:r.species,title:r.title,content:r.content});setSource((r.content.sources||[]).join('\n'));window.scrollTo(0,0)};
  const withdraw=async id=>{setBusy(true);setError('');try{await clinicalApi.withdraw(id,notes[id]||'');await load()}catch(e){setError(e.response?.data?.message||'Withdrawal could not be saved.')}finally{setBusy(false)}};
- const decide=async(id,approve)=>{setBusy(true);setError('');try{await clinicalApi.review(id,approve,notes[id]||'');await load()}catch(e){setError(e.response?.data?.message||'Review could not be saved.')}finally{setBusy(false)}};
+ const decide=async(id,approve,language)=>{setBusy(true);setError('');try{await clinicalApi.review(id,approve,notes[id+'.'+(language||'medicine')]||'',language);await load()}catch(e){setError(e.response?.data?.message||'Review could not be saved.')}finally{setBusy(false)}};
+ const exportDraft=()=>{
+   const body=['VETASSIST — UNAPPROVED PROFESSIONAL REVIEW DRAFT',draft.title,'Topic: '+draft.topic,'Species: '+draft.species,
+     ...Object.entries(draft.content).filter(([k])=>k!=='sources').map(([k,v])=>k+'\\n'+v),'Sources:',source,
+     'For qualified veterinary review only. No clinical approval has been recorded.'].join('\\n\\n').replaceAll('\\n','\n');
+   const url=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
+   const a=document.createElement('a');a.href=url;a.download='vetassist-protocol-review-draft.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  return <section className="card clinical-review"><h2>Clinical review</h2><p>Only approved protocols can appear in emergency guidance. Medicine records remain in this professional workspace.</p>
  {error&&<p role="alert" className="error">{error}</p>}
  <button type="button" className="button" onClick={useBloatDraft}>Load bloat review draft</button>
@@ -32,8 +39,10 @@ export default function ClinicalReview({reviewer=false}){
  <label>Title<input required value={draft.title} onChange={e=>update('title',e.target.value)}/></label>
  {fields[draft.recordType].map(k=><label key={k}>{labels[k]||k}<textarea required maxLength={4000} value={draft.content[k]||''} onChange={e=>content(k,e.target.value)}/></label>)}
  <label>Source URLs, one HTTPS URL per line<textarea required value={source} onChange={e=>setSource(e.target.value)}/></label>
+ <button type="button" className="button" onClick={exportDraft}>Export draft for veterinary review</button>
  <button className="button primary" disabled={busy}>Submit for independent review</button>
  {revision&&<button type="button" className="button" onClick={()=>{setRevision(null);setDraft(blank());setSource('')}}>Cancel correction</button>}</form>
+ <h3>Awaiting review</h3><p>{rows.filter(r=>r.status==='PENDING').length} pending versions</p>
  <h3>Versions</h3>{rows.map(r=><article className="card" key={r.id}><h4>{r.title} · v{r.version}</h4><p>{r.recordType} · {r.species} · {r.status}</p>
  {Object.entries(r.content).filter(([k])=>k!=='sources').map(([k,v])=><p key={k}><strong>{labels[k]||k}</strong> {String(v)}</p>)}
  {(r.content.sources||[]).map(url=><p key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></p>)}
@@ -41,5 +50,13 @@ export default function ClinicalReview({reviewer=false}){
  <button className="button" onClick={()=>correct(r)}>Prepare correction</button>
  {reviewer&&r.status==='APPROVED'&&<><label>Reason for withdrawal<textarea value={notes[r.id]||''} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></label><button className="button" disabled={busy||!notes[r.id]?.trim()} onClick={()=>withdraw(r.id)}>Withdraw published version</button></>}
  {r.withdrawalNote&&<p>Withdrawal reason {r.withdrawalNote}</p>}
- {reviewer&&r.status==='PENDING'&&<><label>Review note<textarea value={notes[r.id]||''} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></label><div className="actions"><button className="button primary" disabled={busy||!notes[r.id]?.trim()} onClick={()=>decide(r.id,true)}>Approve</button><button className="button" disabled={busy||!notes[r.id]?.trim()} onClick={()=>decide(r.id,false)}>Reject</button></div></>}</article>)}</section>;
+ {reviewer&&r.status==='PENDING'&&(r.recordType==='PROTOCOL'?['en','te']:['medicine']).map(lang=>{
+   const key=r.id+'.'+lang, reviewed=r.languageReviews?.[lang];
+   return <fieldset key={lang}><legend>{lang==='en'?'English review':lang==='te'?'Telugu review':'Medicine review'}</legend>
+     {reviewed?<p>Reviewed by {reviewed.license} · {new Date(reviewed.reviewedAt).toLocaleDateString()}</p>:<>
+       <label>Review note<textarea maxLength={900} value={notes[key]||''} onChange={e=>setNotes({...notes,[key]:e.target.value})}/></label>
+       <div className="actions"><button className="button primary" disabled={busy||!notes[key]?.trim()} onClick={()=>decide(r.id,true,lang==='medicine'?undefined:lang)}>Approve</button>
+       <button className="button" disabled={busy||!notes[key]?.trim()} onClick={()=>decide(r.id,false,lang==='medicine'?undefined:lang)}>Reject version</button></div></>}
+   </fieldset>
+ })}</article>)}</section>;
 }

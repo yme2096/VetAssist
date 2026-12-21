@@ -1,3 +1,7 @@
+import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
+import VoiceControls from '../components/VoiceControls';
+import {submissionKey,finishSubmission} from '../services/submissionKeys';
+import OfflinePrecautions from '../components/OfflinePrecautions';
 import GuestGate,{takePending,StartupNotice} from '../components/GuestGate';
 import {useAssessmentStartup} from '../services/assessmentStartup';
 import {careLabel} from '../i18n/careLabels';
@@ -42,24 +46,26 @@ export default function Assessment(){
     try{
       const payload={...form,language,allowAiProcessing,animalId:form.animalId?Number(form.animalId):null,age:form.age?Number(form.age):null,temperature:temperatureC===null?null:Number(temperatureC.toFixed(2))};
       if(!urgent.length&&!await startup.prepare())return;
+      const scope=user?.role==='FARMER'?'farmer.'+user.id:'guest';
+      const key=await submissionKey(scope,{...payload,file:image?{name:image.name,size:image.size,lastModified:image.lastModified}:null},!user);
       let data;
-      if(!user){({data}=await guestApi.create({assessment:payload,allowAiProcessing}));sessionStorage.setItem(`vetassist.guest.${data.id}`,data.sessionToken);nav(`/guest-cases/${data.id}`);return}
-      if(image){const multipart=new FormData();multipart.append('assessment',new Blob([JSON.stringify(payload)],{type:'application/json'}));multipart.append('image',image);({data}=await assessmentApi.createWithImage(multipart))}
-      else ({data}=await assessmentApi.create(payload));
-      nav(`/results/${data.id}`);
+      if(!user){({data}=await guestApi.create({assessment:payload,allowAiProcessing},key));finishSubmission(scope);clearDraft('assessment',scope);sessionStorage.setItem(`vetassist.guest.${data.id}`,data.sessionToken);nav(`/guest-cases/${data.id}`);return}
+      if(image){const multipart=new FormData();multipart.append('assessment',new Blob([JSON.stringify(payload)],{type:'application/json'}));multipart.append('image',image);({data}=await assessmentApi.createWithImage(multipart,key))}
+      else ({data}=await assessmentApi.create(payload,key));
+      finishSubmission(scope);clearDraft('assessment',scope);nav(`/results/${data.id}`);
     }catch(e){if(e.response?.status===428){setGated(true);return}setError(t.errorTryAgain)}finally{setSending(false)}
   };
-  const recognition=()=>{const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){setError(language==='te'?'ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు.':'Voice input is not supported by this browser.');return}const instance=new Speech();instance.lang=language==='te'?'te-IN':'en-IN';instance.onresult=e=>set('description',`${form.description} ${e.results[0][0].transcript}`.trim());instance.onerror=()=>setError(language==='te'?'వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. మీరు టైప్ చేయవచ్చు.':'Voice input was unavailable. You can type your observations.');instance.start()};
   const animalOptionChange=id=>{const selected=animals.find(a=>String(a.id)===id);setForm(current=>({...current,animalId:id,animalType:selected?.animalType||current.animalType,animalName:selected?.name||'',breed:selected?.breed||'',age:selected?.age??'',sex:selected?.sex||'UNKNOWN'}))};
   const urgent=emergencyObservations(form,language);
   if(authLoading)return <section className="result-skeleton" aria-label="Loading account state"><i/><i/><div/></section>;
   return <section className="assessment-page">
     <div className="assessment-heading"><div><p className="eyebrow"><span className="eyebrow-dot"/>{t.healthCheck}</p><h1>{language==='te'?'జంతువు గురించి చెప్పండి':'Tell us what you observe'}</h1><p>{language==='te'?'ఇది ఐదు చిన్న దశలు. తెలిసిన వివరాలనే నమోదు చేయండి.':'A guided five-step check. Share only what you know; estimates are okay to leave blank.'}</p></div><span className="assessment-heading-icon"><Icon name="heartPulse" size={27}/></span></div>
-    {urgent.length>0&&<div className="emergency big" role="alert"><strong>{language==='te'?'అత్యవసర సూచన':'Emergency warning'}</strong><p>{language==='te'?'వెంటనే స్థానిక పశువైద్యుడిని సంప్రదించండి. ఆన్‌లైన్ సమాధానం కోసం వేచి ఉండకండి.':'Contact a local veterinarian now. Do not wait for an online response.'}</p><ul>{urgent.map(x=><li key={x.key}>{x.label}</li>)}</ul><a href="tel:1962">{locale?'1962కు కాల్ చేయండి':'Call 1962 in AP'}</a> · <Link to="/vets">{language==='te'?'పశువైద్యులను కనుగొనండి':'Find veterinarians'}</Link></div>}
+    {urgent.length>0&&<div className="emergency big" role="alert"><strong>{language==='te'?'అత్యవసర సూచన':'Emergency warning'}</strong><p>{language==='te'?'వెంటనే స్థానిక పశువైద్యుడిని సంప్రదించండి. ఆన్‌లైన్ సమాధానం కోసం వేచి ఉండకండి.':'Contact a local veterinarian now. Do not wait for an online response.'}</p><ul>{urgent.map(x=><li key={x.key}>{x.label}</li>)}</ul><OfflinePrecautions observations={urgent} species={form.animalType} language={language}/><a href="tel:1962">{locale?'1962కు కాల్ చేయండి':'Call 1962 in AP'}</a> · <Link to="/vets">{language==='te'?'పశువైద్యులను కనుగొనండి':'Find veterinarians'}</Link></div>}
     <section className="assessment-card">
       <div className="assessment-topline"><span>{t.step} {step} {t.of} 5</span><span>{t[stepNames[step-1]]}</span></div>
       <div className="progress assessment-progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow={step} aria-label={`${t.step} ${step} ${t.of} 5`}><i style={{width:`${step*20}%`}}/></div>
       <div className="step-indicators" aria-hidden="true">{stepNames.map((name,index)=><span key={name} className={index+1<step?'complete':index+1===step?'current':''}><i>{index+1<step?<Icon name="check" size={13}/>:index+1}</i></span>)}</div>
+      <PrivateDraft scope="assessment" owner={user?.role==='FARMER'?'farmer.'+user.id:'guest'} language={language} value={{form,unit}} onRestore={v=>{if(v.form)setForm({...initial,...v.form});if(v.unit)setUnit(v.unit);setStep(1)}}/>
       {startup.waiting&&<StartupNotice te={!!locale} cancel={startup.cancel}/>}
       {gated&&!urgent.length&&<GuestGate te={!!locale} path="/assessment" draft={{form,unit}}/>}
       {error&&<div className="error field-error" role="alert"><Icon name="warning" size={19}/>{error}</div>}
@@ -80,7 +86,8 @@ export default function Assessment(){
 
       {step===3&&<fieldset className="assessment-fields"><legend>{t.observationsTitle}</legend><p className="field-intro">{language==='te'?'లక్షణాలు ఎప్పుడు మొదలయ్యాయి, ఎలా కనిపిస్తున్నాయి అని వివరించండి.':'Describe when the signs started or what they look like.'}</p>
         <label className="field-wide">{t.describeSymptoms} <span className="optional-tag">{t.optional}</span><textarea value={form.description} onChange={e=>set('description',e.target.value)} maxLength="2000" placeholder={language==='te'?'ఉదా: ఎప్పుడు మొదలైంది, నడకలో లేదా ప్రవర్తనలో ఏ మార్పు ఉంది…':'For example: when it started or a change in movement or behavior…'}/><small>{form.description.length}/2000</small></label>
-        <div className="assessment-input-actions field-wide"><label className="upload-control"><Icon name="records" size={19}/><span>{t.addPhoto}<small>{!user?(language==='te'?'ఫోటో జోడించడానికి రైతు ఖాతాలో ప్రవేశించండి': 'Sign in to attach a photo'):t.photoLimit}</small></span><input type="file" accept="image/jpeg,image/png" capture="environment" disabled={!user} onChange={e=>{const file=e.target.files?.[0];if(file&&file.size>3*1024*1024){setError(language==='te'?'చిత్రం 3 MB కంటే చిన్నదిగా ఉండాలి.':'Photo must be 3 MB or smaller.');setImage(null)}else{setError('');setImage(file||null)}}}/></label><button type="button" className="button secondary" onClick={recognition}><Icon name="chat" size={18}/>{t.addVoice}</button></div>
+        <div className="assessment-input-actions field-wide"><label className="upload-control"><Icon name="records" size={19}/><span>{t.addPhoto}<small>{!user?(language==='te'?'ఫోటో జోడించడానికి రైతు ఖాతాలో ప్రవేశించండి': 'Sign in to attach a photo'):t.photoLimit}</small></span><input type="file" accept="image/jpeg,image/png" capture="environment" disabled={!user} onChange={e=>{const file=e.target.files?.[0];if(file&&file.size>3*1024*1024){setError(language==='te'?'చిత్రం 3 MB కంటే చిన్నదిగా ఉండాలి.':'Photo must be 3 MB or smaller.');setImage(null)}else{setError('');setImage(file||null)}}}/></label></div>
+        <VoiceControls language={language} onText={text=>set('description',(form.description+' '+text).trim().slice(0,2000))}/>
         {image&&<p className="selected-file field-wide"><Icon name="check" size={17}/>{image.name}<button type="button" className="link-button" onClick={()=>setImage(null)}>{language==='te'?'తొలగించు':'Remove'}</button></p>}
         <p className="field-hint field-wide"><Icon name="shield" size={18}/>{t.sendPrivacy}</p>
       </fieldset>}

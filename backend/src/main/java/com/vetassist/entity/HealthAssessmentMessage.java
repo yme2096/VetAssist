@@ -19,6 +19,8 @@ public class HealthAssessmentMessage {
     @Column(nullable = false, length = 3000)
     public String body;
 
+    @Column(name="submission_key",length=36) public String submissionKey;
+
     @Column(name = "created_at", nullable = false)
     public Instant createdAt = Instant.now();
 }

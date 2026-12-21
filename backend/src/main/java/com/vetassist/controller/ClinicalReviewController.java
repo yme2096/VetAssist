@@ -10,7 +10,7 @@ public class ClinicalReviewController {
     @GetMapping public List<Map<String,Object>> list() { return service.list(); }
     @PostMapping public Map<String,Object> submit(@RequestBody ClinicalReviewService.Draft draft) { return service.submit(draft); }
     @PostMapping("/{id}/corrections") public Map<String,Object> correct(@PathVariable Long id,@RequestBody ClinicalReviewService.Draft draft) { return service.correct(id,draft); }
-    public record Decision(boolean approve,String note) {}
+    public record Decision(boolean approve,String note,String language) {}
     @PostMapping("/{id}/withdraw") public Map<String,Object> withdraw(@PathVariable Long id,@RequestBody Decision d) { return service.withdraw(id,d.note()); }
-    @PostMapping("/{id}/review") public Map<String,Object> review(@PathVariable Long id,@RequestBody Decision d) { return service.review(id,d.approve(),d.note()); }
+    @PostMapping("/{id}/review") public Map<String,Object> review(@PathVariable Long id,@RequestBody Decision d) { return service.decide(id,d.approve(),d.note(),d.language()); }
 }

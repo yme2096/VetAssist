@@ -17,13 +17,13 @@ public class HealthAssessmentController {
     private final AssessmentService service;
     public HealthAssessmentController(AssessmentService service) { this.service = service; }
 
-    @PostMapping public ResponseEntity<AssessmentResponse> create(@Valid @RequestBody AssessmentRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    @PostMapping public ResponseEntity<AssessmentResponse> create(@Valid @RequestBody AssessmentRequest request, @RequestHeader(name="X-Submission-Key",required=false) String key) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createOnce(request,null,null,key));
     }
     @PostMapping(value="/with-image", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AssessmentResponse> createWithImage(
             @RequestPart("assessment") @Valid AssessmentRequest request,
-            @RequestPart(value="image", required=false) org.springframework.web.multipart.MultipartFile image) throws java.io.IOException {
+            @RequestPart(value="image", required=false) org.springframework.web.multipart.MultipartFile image, @RequestHeader(name="X-Submission-Key",required=false) String key) throws java.io.IOException {
         byte[] data = null; String type = null;
         if (image != null && !image.isEmpty()) {
             if (image.getSize() > 3 * 1024 * 1024) throw new IllegalArgumentException("Image must be 3 MB or smaller");
@@ -32,7 +32,7 @@ public class HealthAssessmentController {
             else if (data.length >= 3 && (data[0]&255)==255 && (data[1]&255)==216 && (data[2]&255)==255) type = "image/jpeg";
             else throw new IllegalArgumentException("Only valid JPEG or PNG images are accepted");
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, data, type));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createOnce(request, data, type,key));
     }
     @GetMapping("/{id}/reviewed-precautions")
     public Map<String,Object> reviewedPrecautions(@PathVariable Long id) { return service.reviewedPrecautions(id); }
@@ -42,8 +42,8 @@ public class HealthAssessmentController {
         return service.emergencyExplanation(id, allowAiProcessing);
     }
     @PostMapping("/{id}/messages")
-    public Map<String,Object> message(@PathVariable Long id, @Valid @RequestBody com.vetassist.dto.HealthCaseMessageRequest request) {
-        return service.addMessage(id, request.message(), request.allowAiProcessing());
+    public Map<String,Object> message(@PathVariable Long id, @Valid @RequestBody com.vetassist.dto.HealthCaseMessageRequest request, @RequestHeader(name="X-Submission-Key",required=false) String key) {
+        return service.addMessage(id, request.message(), request.allowAiProcessing(),key);
     }
     @PatchMapping("/{id}/status")
     public Map<String,Object> status(@PathVariable Long id, @Valid @RequestBody com.vetassist.dto.HealthCaseStatusRequest request) {

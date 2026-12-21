@@ -39,9 +39,9 @@ Authentication uses BCrypt, short-lived access tokens, rotated/revocable refresh
 
 See [AI_SAFETY.md](AI_SAFETY.md), [SECURITY.md](SECURITY.md), and [TESTING.md](TESTING.md). Never commit `.env` or put production keys in container images.
 
-## Local PostgreSQL backup and restore
+## Backup and recovery
 
-The Compose database stores data in the `vetassist-data` volume. For a logical backup, run `docker compose exec -T db pg_dump -U vetassist -d vetassist -Fc > vetassist-backup.dump` from PowerShell after configuring `DATABASE_USERNAME=vetassist`; if you use another username, substitute it. Keep the dump encrypted and outside the source archive. Restore only into a stopped or intentionally disposable target: `docker compose exec -T db pg_restore -U vetassist -d vetassist --clean --if-exists < vetassist-backup.dump`. Validate restoration by checking Flyway migration history and a representative account/animal record. These commands are operator guidance; a scheduled and monitored backup/restore process has not been deployed or tested.
+Use the isolated restore procedure in [MAINTENANCE.md](MAINTENANCE.md). Never restore into the live database.
 
 ## Local stack readiness
 
@@ -50,7 +50,7 @@ For a local-only run, copy `.env.example` to `.env`, set a database password and
 
 ## Release-candidate production edge configuration
 
-A starter production override is provided in `docker-compose.prod.yml` with `Caddyfile`. Configure DNS A/AAAA records for `DOMAIN` to the host, open inbound TCP 80/443 and UDP 443, and set `DOMAIN` and `ACME_EMAIL`. The override removes direct frontend port publishing, sets production frontend origin, disables demo guidance, and requires ClamAV for credential uploads. Caddy obtains/renews certificates and keeps state in named volumes. Validate with:
+A starter production override is provided in `docker-compose.prod.yml` with `Caddyfile`. Configure DNS A/AAAA records for `DOMAIN` to the host, open inbound TCP 80/443 and UDP 443, and set `DOMAIN` and `ACME_EMAIL`. The override removes direct frontend port publishing, sets production frontend origin, keeps restricted demonstration safeguards enabled, and requires ClamAV for credential uploads. Caddy obtains/renews certificates and keeps state in named volumes. Validate with:
 
 ```powershell
 $env:DOMAIN='vetassist.example.org'
@@ -84,3 +84,8 @@ The backend image now runs with numeric UID/GID 10001. The frontend nginx contai
 Production Compose requires `MAIL_HOST`, `MAIL_USERNAME`, and `MAIL_PASSWORD` and forces `REQUIRE_EMAIL_VERIFICATION=true`. Configure SMTP TLS settings using `MAIL_PORT`, `MAIL_SMTP_AUTH`, and `MAIL_STARTTLS`. Password reset and verification messages are queued in PostgreSQL, encrypted with AES-GCM using a key derived from `JWT_SECRET`, retried with bounded exponential backoff, then moved to `DEAD` after eight failures. Admins can inspect status and retry dead letters without seeing message bodies. Rotate JWT secret only with a coordinated plan: queued messages encrypted under the old value cannot be decrypted after rotation. There is no bounce webhook or provider delivery receipt.
 
 SMTP sending was not verified without provider credentials. `SENT` means the SMTP client accepted the send request; it does not prove inbox delivery.
+
+
+## Existing Render deployment
+
+Push verified changes to feature/production-completion. Confirm vetassist-rc-api and vetassist-rc-web deploy the intended commit in Render. Check https://vetassist-rc-web.onrender.com/api/health and test the public emergency screen in English and Telugu with synthetic observations. Keep DEMO_MODE enabled. Do not provision paid resources. Migrations run at API startup; verify Flyway history and retain a tested backup before deployment. See MAINTENANCE.md for recovery and secret rotation.

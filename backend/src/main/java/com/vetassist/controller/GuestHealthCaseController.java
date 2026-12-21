@@ -29,13 +29,14 @@ public class GuestHealthCaseController {
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@Valid @RequestBody GuestAssessmentRequest request,
             jakarta.servlet.http.HttpServletRequest servletRequest, HttpServletResponse response,
-            @CookieValue(name="va_guest_seen", required=false) String seen) {
+            @CookieValue(name="va_guest_seen", required=false) String seen, @RequestHeader(name="X-Guest-Request-Token",required=false) String key) {
         // A first-response marker for this browser only. It never authorizes access to a case.
         // Screen before enforcing the gate, even when a previous guest case expired or was claimed.
-        if ("1".equals(seen) && detector.triggeredObservations(request.assessment()).isEmpty()) {
+        var existing=service.existingSubmission(key);
+        if (existing.isEmpty() && "1".equals(seen) && detector.triggeredObservations(request.assessment()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED).body(Map.of("registrationRequired", true));
         }
-        var result = service.create(request.assessment(), request.allowAiProcessing(), servletRequest.getRemoteAddr());
+        var result = existing.orElseGet(()->service.create(request.assessment(), request.allowAiProcessing(), servletRequest.getRemoteAddr(),key));
         if (!Boolean.TRUE.equals(result.get("emergency"))) {
             var marker = ResponseCookie.from("va_guest_seen", "1")
                     .path("/api/guest/health-cases").maxAge(java.time.Duration.ofHours(24))
@@ -54,8 +55,8 @@ public class GuestHealthCaseController {
     @PostMapping("/{id}/messages")
     public Map<String, Object> message(@PathVariable UUID id,
             @RequestHeader(name = "X-Guest-Session", required = false) String token,
-            @Valid @RequestBody GuestMessageRequest request) {
-        return service.message(id, token, request.message());
+            @Valid @RequestBody GuestMessageRequest request, @RequestHeader(name="X-Submission-Key",required=false) String key) {
+        return service.message(id, token, request.message(),key);
     }
     @GetMapping("/{id}/reviewed-precautions")
     public Map<String, Object> reviewedPrecautions(@PathVariable UUID id,
