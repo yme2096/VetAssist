@@ -16,6 +16,7 @@ public class ClinicalReviewService {
     private final ClinicalReviewRepository records;
     private final AppUserRepository users;
     private final ObjectMapper json;
+    @org.springframework.beans.factory.annotation.Autowired private RecommendationReviewService recommendations;
     public ClinicalReviewService(ClinicalReviewRepository records, AppUserRepository users, ObjectMapper json) {
         this.records=records; this.users=users; this.json=json;
     }
@@ -44,6 +45,14 @@ public class ClinicalReviewService {
         required(d.topic(),80); required(d.species(),80); required(d.title(),200);
         if(d.content()==null) throw new IllegalArgumentException("Content required");
         Map<String,Object> c=d.content();
+        if("PROTOCOL".equals(d.recordType())) {
+            if(!Set.of("BREATHING","STANDING","COLLAPSE","BLEEDING","SEIZURE","POISONING","BLOAT","INJURY","WEAKNESS","ABNORMAL_BEHAVIOR","OUTBREAK","SUDDEN_DEATH").contains(d.topic().trim().toUpperCase(Locale.ROOT)))
+                throw new IllegalArgumentException("Choose a supported emergency topic");
+            RecommendationReviewService.validateProtocol(c);
+            try { if(json.writeValueAsString(c).length()>80000) throw new IllegalArgumentException("Content too long"); }
+            catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalArgumentException("Invalid content");}
+            return;
+        }
         Object sources=c.get("sources");
         if(!(sources instanceof List<?> list) || list.isEmpty() || list.size()>10) throw new IllegalArgumentException("Source URLs required");
         for(Object source:list) {
@@ -82,11 +91,14 @@ public class ClinicalReviewService {
         if(!r.recordType.equals(d.recordType()) || !r.topic.equalsIgnoreCase(d.topic()) || !r.species.equalsIgnoreCase(d.species()))
             throw new IllegalArgumentException("A correction must retain type, topic and species");
         int version=records.findAllBySeriesIdOrderByVersionDesc(r.seriesId).getFirst().version+1;
-        return view(make(d,r.seriesId,version,actor()));
+        ClinicalReviewRecord corrected=make(d,r.seriesId,version,actor());
+        corrected.correctedFrom=r;
+        return view(records.save(corrected));
     }
     @Transactional public Map<String,Object> review(Long id,boolean approve,String note) {
         AppUser reviewer=vet();
         ClinicalReviewRecord r=records.lock(id).orElseThrow();
+        if("PROTOCOL".equals(r.recordType)) throw new IllegalArgumentException("Use individual recommendation review and publication");
         if(!"PENDING".equals(r.status)) throw new IllegalArgumentException("Only pending versions can be reviewed");
         if(r.submittedBy.id.equals(reviewer.id)) throw new AccessDeniedException("A different veterinarian must review this version");
         required(note,1000);
@@ -101,26 +113,9 @@ public class ClinicalReviewService {
         r.reviewerLicense=reviewer.professionalLicense;r.reviewNote=note.trim();
         return view(records.save(r));
     }
-    /** A protocol needs independent review of both language versions before publication. */
+    /** Legacy endpoint is reserved for medicine records. */
     @Transactional public Map<String,Object> decide(Long id,boolean approve,String note,String language) {
-        AppUser reviewer=vet();
-        ClinicalReviewRecord r=records.lock(id).orElseThrow();
-        if(!"PENDING".equals(r.status)) throw new IllegalArgumentException("Only pending versions can be reviewed");
-        if(r.submittedBy.id.equals(reviewer.id)) throw new AccessDeniedException("A different veterinarian must review this version");
-        required(note,1000);
-        if(!"PROTOCOL".equals(r.recordType)) return review(id,approve,note);
-        if(!List.of("en","te").contains(Objects.toString(language,"")))
-            throw new IllegalArgumentException("Select the language being reviewed");
-        if(("en".equals(language)&&r.reviewEnAt!=null)||("te".equals(language)&&r.reviewTeAt!=null))
-            throw new IllegalArgumentException("This language has already been reviewed");
-        if(!approve) return review(id,false,language.toUpperCase(Locale.ROOT)+": "+note);
-        if("en".equals(language)) {
-            r.reviewEnBy=reviewer;r.reviewEnAt=Instant.now();r.reviewEnLicense=reviewer.professionalLicense;r.reviewEnNote=note.trim();
-        } else {
-            r.reviewTeBy=reviewer;r.reviewTeAt=Instant.now();r.reviewTeLicense=reviewer.professionalLicense;r.reviewTeNote=note.trim();
-        }
-        if(r.reviewEnAt!=null && r.reviewTeAt!=null) return review(id,true,"English and Telugu independently reviewed.");
-        return view(records.save(r));
+        return review(id,approve,note);
     }
 
     @Transactional public Map<String,Object> withdraw(Long id,String note) {
@@ -139,6 +134,7 @@ public class ClinicalReviewService {
     private Map<String,Object> view(ClinicalReviewRecord r) {
         Map<String,Object> m=new LinkedHashMap<>();
         m.put("id",r.id);m.put("seriesId",r.seriesId);m.put("version",r.version);m.put("recordType",r.recordType);
+        m.put("correctedFrom",r.correctedFrom==null?null:r.correctedFrom.id);
         m.put("topic",r.topic);m.put("species",r.species);m.put("title",r.title);m.put("status",r.status);
         if(r.withdrawnAt!=null) { m.put("status","WITHDRAWN");m.put("withdrawnAt",r.withdrawnAt);m.put("withdrawnBy",r.withdrawnBy.id);m.put("withdrawalNote",r.withdrawalNote); }
         m.put("content",content(r));m.put("reviewNote",r.reviewNote);m.put("reviewedAt",r.reviewedAt);
@@ -147,55 +143,14 @@ public class ClinicalReviewService {
         if(r.reviewEnAt!=null) languageReviews.put("en",Map.of("reviewedAt",r.reviewEnAt,"reviewerId",r.reviewEnBy.id,"license",r.reviewEnLicense,"note",r.reviewEnNote));
         if(r.reviewTeAt!=null) languageReviews.put("te",Map.of("reviewedAt",r.reviewTeAt,"reviewerId",r.reviewTeBy.id,"license",r.reviewTeLicense,"note",r.reviewTeNote));
         m.put("languageReviews",languageReviews);
+        m.put("recommendationReviews",recommendations==null?List.of():recommendations.decisions(r.id));
         return m;
     }
-    /** Public, reviewed protocol snapshots. No patient data or reviewer personal details are exposed. */
-    @Transactional(readOnly=true)
-    public Map<String,Object> publicCatalog(java.time.Duration lease) {
-        Instant issued=Instant.now();
-        List<Map<String,Object>> entries=new ArrayList<>();
-        Set<String> topics=Set.of("BREATHING","STANDING","COLLAPSE","BLEEDING","SEIZURE","POISONING","BLOAT","INJURY","WEAKNESS","ABNORMAL_BEHAVIOR","OUTBREAK","SUDDEN_DEATH");
-        for(ClinicalReviewRecord r:records.findAllByRecordTypeAndStatus("PROTOCOL","APPROVED")) {
-                if(!topics.contains(r.topic)) continue;
-                if(!"APPROVED".equals(r.status) || r.withdrawnAt!=null || r.reviewedBy==null || r.reviewedAt==null
-                        || r.reviewerLicense==null || r.reviewerLicense.isBlank() || r.submittedBy==null
-                        || Objects.equals(r.submittedBy.id,r.reviewedBy.id)) continue;
-                Map<String,Object> c=content(r);
-                if(!(c.get("sources") instanceof List<?> urls) || urls.isEmpty()
-                        || urls.stream().anyMatch(u->{try { return !"https".equalsIgnoreCase(URI.create(Objects.toString(u,"")).getScheme()) || URI.create(u.toString()).getHost()==null; } catch(Exception e){return true;}})) continue;
-                for(String lang:List.of("en","te")) {
-                    String suffix=lang.equals("te")?"Te":"En";
-                    String instructions=Objects.toString(c.get("instructions"+suffix),"");
-                    String contraindications=Objects.toString(c.get("contraindications"+suffix),"");
-                    if(instructions.isBlank() || contraindications.isBlank()) continue;
-                    Map<String,Object> item=new LinkedHashMap<>();
-                    item.put("id",r.id);item.put("version",r.version);item.put("topic",r.topic);
-                    item.put("species",r.species);item.put("language",lang);item.put("title",r.title);
-                    item.put("reviewedAt",r.reviewedAt);item.put("instructions",instructions);
-                    item.put("contraindications",contraindications);item.put("sources",urls);
-                    entries.add(item);
-                }
-        }
-        return Map.of("issuedAt",issued,"expiresAt",issued.plus(lease),"entries",entries);
+    /** Only individually approved, published recommendations are available to the public. */
+    @Transactional(readOnly=true) public Map<String,Object> publicCatalog(java.time.Duration lease) {
+        return recommendations.catalog(lease);
     }
-
-    /** Only approved protocol text is released. Medicine records never enter this path. */
     @Transactional(readOnly=true) public Map<String,Object> precautions(String topic,String species,String language) {
-        List<String> text=new ArrayList<>();List<Map<String,String>> sources=new ArrayList<>();
-        for(ClinicalReviewRecord r:records.findAllByRecordTypeAndStatusAndTopic("PROTOCOL","APPROVED",topic)) {
-            if(!r.species.equalsIgnoreCase(species) || !"APPROVED".equals(r.status) || r.withdrawnAt!=null
-                    || r.reviewedBy==null || r.reviewedAt==null || r.reviewerLicense==null || r.reviewerLicense.isBlank()
-                    || r.submittedBy==null || Objects.equals(r.submittedBy.id,r.reviewedBy.id)) continue;
-            Map<String,Object> c=content(r);
-            String lang="te".equalsIgnoreCase(language)?"Te":"En";
-            if(!(c.get("sources") instanceof List<?> urls) || urls.isEmpty()
-                    || Objects.toString(c.get("instructions"+lang),"").isBlank()
-                    || Objects.toString(c.get("contraindications"+lang),"").isBlank()) continue;
-            text.add(Objects.toString(c.get("instructions"+lang),""));
-            text.add(Objects.toString(c.get("contraindications"+lang),""));
-            if(c.get("sources") instanceof List<?> list) for(Object url:list)
-                sources.add(Map.of("title",r.title+" (v"+r.version+", reviewed "+r.reviewedAt+")","sourceUrl",url.toString()));
-        }
-        return Map.of("precautions",text.stream().filter(s->!s.isBlank()).toList(),"sources",sources);
+        return recommendations.precautions(topic,species,language);
     }
 }

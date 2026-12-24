@@ -1,3 +1,4 @@
+import ReviewedPrecautions from '../components/ReviewedPrecautions';
 import OfflinePrecautions from '../components/OfflinePrecautions';
 import VoiceControls from '../components/VoiceControls';
 import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
@@ -70,7 +71,7 @@ function AssessmentResult({id}){
  const r=data.result||{},emergency=Boolean(data.emergency),extra=additional||{};
  const warning=emergencyObservations({description:followup},language);
  const mode=extra.serviceMode;
- const sectionsToShow=sections.filter(([key])=>!(emergency&&key==='preventivePrecautions')&&Array.isArray(r[key])&&r[key].some(x=>String(x).trim()));
+ const sectionsToShow=sections.filter(([key])=>!(emergency&&['preventivePrecautions','immediateActions','thingsToAvoid','untilVetArrives','warningSigns'].includes(key))&&Array.isArray(r[key])&&r[key].some(x=>String(x).trim()));
  return <section className="result result-page">
   {emergency&&<div className="emergency big" role="alert">
    <strong><Icon name="warning" size={22}/>{t.emergencyDetected}</strong>
@@ -86,8 +87,8 @@ function AssessmentResult({id}){
   </div>}
   {emergency&&reviewed?.unavailable&&<OfflinePrecautions observations={emergencyObservations({symptoms:data.symptoms,description:r.summary},language)} species={data.animalType} language={language}/>}
   {emergency&&reviewed?.unavailable&&<p className="notice" role="status">{te?'ఆమోదించిన సూచనలు ఉన్నాయో లేదో తనిఖీ చేయలేకపోయాం. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Unable to check approved instructions. Contact a veterinarian immediately.'}</p>}
-  {emergency&&reviewed&&!reviewed.unavailable&&(!reviewed.precautions?.length||!reviewed.sources?.length)&&<p className="notice">{language==='te'?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
-  {emergency&&reviewed?.precautions?.length>0&&reviewed?.sources?.length>0&&<article><h2>{language==='te'?'పశువైద్యులు సమీక్షించిన జాగ్రత్తలు':'Veterinarian-reviewed precautions'}</h2><ul>{reviewed.precautions.map((x,i)=><li key={i}>{x}</li>)}</ul><p>{reviewed.sources.map((s,i)=><span key={i}>{i>0?', ':''}<a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.title}</a></span>)}</p></article>}
+  {emergency&&reviewed&&!reviewed.unavailable&&!reviewed.recommendations?.length&&<p className="notice">{language==='te'?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
+  {emergency&&<ReviewedPrecautions items={reviewed?.recommendations} language={language}/>}
   {r.serviceMode==='DEMO_RULE_BASED'&&<div className="notice"><strong>{te?'పరిమిత ప్రదర్శన కోసం మాత్రమే.':'Restricted demonstration guidance.'}</strong> {te?'మీరు ఇచ్చిన వివరాలనే తిరిగి చూపిస్తున్నాం. ఇది AI సమాధానం లేదా పశువైద్య సలహా కాదు.':'This restates reported observations. It is not live AI, a veterinary diagnosis or treatment advice.'}</div>}
   {r.serviceMode==='AI_CONSENT_REQUIRED'&&<div className="notice">{te?'AI సహాయం కోసం మీ అనుమతి అవసరం. అత్యవసర లక్షణాలకు వెంటనే పశువైద్యుడిని సంప్రదించండి.':'AI assistance requires your consent. You can add an observation with consent below.'}</div>}
   {r.serviceMode==='AI_NOT_CONFIGURED'&&<div className="notice">{te?'AI సేవ అందుబాటులో లేదు. అత్యవసర లక్షణాలను స్వతంత్రంగా తనిఖీ చేశాం.':'AI is unavailable. Emergency screening ran independently.'}</div>}

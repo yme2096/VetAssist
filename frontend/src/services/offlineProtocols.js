@@ -1,4 +1,4 @@
-const KEY='vetassist.public-protocols.v1';
+const KEY='vetassist.public-protocols.v2';
 const MAX_AGE=6*60*60*1000;
 let pending, lastAttempt=0, unavailable=false;
 const listeners=new Set();
@@ -20,7 +20,7 @@ export function readProtocols(now=Date.now()){
 }
 export function matchingProtocols(entries,keys,species,language){
   return entries.filter(p=>keys.includes(p.topic)&&p.species?.toLowerCase()===species?.toLowerCase()
-    &&p.language===language&&p.id&&p.version&&p.reviewedAt&&p.instructions&&p.contraindications
+    &&p.language===language&&p.id&&p.version&&p.reviewedAt&&p.instructions&&p.contraindications&&p.restrictions
     &&Array.isArray(p.sources)&&p.sources.length&&p.sources.every(s=>{try{return new URL(s).protocol==='https:'}catch{return false}}));
 }
 export function refreshProtocols(force=false){

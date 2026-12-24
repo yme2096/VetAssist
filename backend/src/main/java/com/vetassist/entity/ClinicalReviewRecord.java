@@ -7,6 +7,7 @@ import java.util.UUID;
 @Entity @Table(name="clinical_review_records")
 public class ClinicalReviewRecord {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;
+    @ManyToOne(fetch=FetchType.EAGER) @JoinColumn(name="corrected_from_id") public ClinicalReviewRecord correctedFrom;
     @Column(name="series_id",nullable=false) public UUID seriesId;
     @Column(nullable=false) public int version;
     @Column(name="record_type",nullable=false,length=20) public String recordType;
@@ -15,9 +16,9 @@ public class ClinicalReviewRecord {
     @Column(nullable=false,length=200) public String title;
     @Column(name="content_json",nullable=false,columnDefinition="text") public String contentJson;
     @Column(nullable=false,length=20) public String status;
-    @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="submitted_by") public AppUser submittedBy;
+    @ManyToOne(fetch=FetchType.EAGER,optional=false) @JoinColumn(name="submitted_by") public AppUser submittedBy;
     @Column(name="submitted_at",nullable=false) public Instant submittedAt;
-    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="reviewed_by") public AppUser reviewedBy;
+    @ManyToOne(fetch=FetchType.EAGER) @JoinColumn(name="reviewed_by") public AppUser reviewedBy;
     @Column(name="reviewed_at") public Instant reviewedAt;
     @Column(name="reviewer_license",length=120) public String reviewerLicense;
     @Column(name="review_note",length=1000) public String reviewNote;

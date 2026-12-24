@@ -189,15 +189,16 @@ public class AssessmentService {
         AssessmentRequest request=new AssessmentRequest(a.animalType,a.animalName,a.breed,a.age,a.sex,a.symptoms,
                 a.description,a.duration,a.eatingStatus,a.drinkingStatus,a.standingNormally,a.breathingNormal,
                 a.temperature,a.gettingWorse,a.otherAnimalsAffected,a.language,a.animal==null?null:a.animal.getId());
-        Map<String,Object> legacy="te".equalsIgnoreCase(request.language()) ? Map.of("precautions",List.of(),"sources",List.of()) : knowledge.retrieveEmergencyPrecautions(request);
-        List<String> text=new ArrayList<>((List<String>)legacy.getOrDefault("precautions",List.of()));
-        List<Map<String,String>> sources=new ArrayList<>((List<Map<String,String>>)legacy.getOrDefault("sources",List.of()));
+        List<Map<String,Object>> recommendations=new ArrayList<>();
+        List<String> text=new ArrayList<>();
+        List<Map<String,String>> sources=new ArrayList<>();
         if(clinical!=null) for(EmergencyDetector.Trigger trigger:detector.caseTriggers(request, readResult(a))) {
             Map<String,Object> approved=clinical.precautions(trigger.key(),request.animalType(),request.language());
+            recommendations.addAll((List<Map<String,Object>>)approved.get("recommendations"));
             text.addAll((List<String>)approved.get("precautions"));
             sources.addAll((List<Map<String,String>>)approved.get("sources"));
         }
-        return Map.of("precautions",text.stream().distinct().toList(),"sources",sources.stream().distinct().toList());
+        return Map.of("recommendations",recommendations.stream().distinct().toList(),"precautions",text.stream().distinct().toList(),"sources",sources.stream().distinct().toList());
     }
 
     /** Called only after the emergency page has rendered its immediate deterministic warning. */
@@ -217,8 +218,15 @@ public class AssessmentService {
         Map<String, Object> reviewedPrecautions = reviewedPrecautions(id);
         Map<String, Object> response = new LinkedHashMap<>();
         boolean configured = !demoMode && aiEnabled && List.of("openai", "ollama", "groq").contains(aiProvider.toLowerCase(Locale.ROOT));
-        // Even semantic retrieval can transmit observations to a provider. Require a fresh opt-in first.
-        List<Map<String, String>> sources = configured && allowAiProcessing ? knowledge.retrieve(request) : List.of();
+        // Only published, verbatim recommendations may ground an emergency explanation.
+        @SuppressWarnings("unchecked")
+        List<Map<String,Object>> approved=(List<Map<String,Object>>)reviewedPrecautions.get("recommendations");
+        List<Map<String,String>> sources=new ArrayList<>();
+        if(configured && allowAiProcessing) for(var item:approved) {
+            @SuppressWarnings("unchecked") List<String> urls=(List<String>)item.get("sources");
+            for(String url:urls) sources.add(Map.of("title",Objects.toString(item.get("title")),"sourceUrl",url,
+                "excerpt",item.get("instructions")+"\n"+item.get("contraindications")+"\n"+item.get("restrictions")));
+        }
         response.put("serviceMode", !configured ? "AI_NOT_CONFIGURED"
                 : !allowAiProcessing ? "AI_CONSENT_REQUIRED"
                 : sources.isEmpty() ? "RAG_SOURCES_UNAVAILABLE" : "AI_PROVIDER_UNAVAILABLE");
@@ -228,7 +236,8 @@ public class AssessmentService {
                 "sourceUrl", Objects.toString(s.get("sourceUrl"), ""))).toList());
         response.put("preventivePrecautions", reviewedPrecautions.get("precautions"));
         response.put("precautionSources", reviewedPrecautions.get("sources"));
-        if (configured && !sources.isEmpty()) {
+        response.put("recommendations", approved);
+        if (configured && allowAiProcessing && !sources.isEmpty()) {
             Map<String, Object> generated = ai.analyze(request, true, sources, null, null);
             String mode = Objects.toString(generated.get("serviceMode"), "");
             // Demo and unavailable adapter outputs are status only; never present them as live AI.

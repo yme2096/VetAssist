@@ -86,13 +86,18 @@ class AssessmentServiceEmergencyTest {
         entity.animalType="Cow"; entity.language="en"; entity.symptoms=List.of("Difficulty breathing");
         entity.duration="LESS_THAN_6_HOURS"; entity.aiResult="{\"serviceMode\":\"EMERGENCY_RULES\",\"riskLevel\":\"EMERGENCY\"}";
         when(assessments.findByIdAndOwner_Id(9L,farmer.id)).thenReturn(Optional.of(entity));
-        when(knowledge.retrieve(any(AssessmentRequest.class))).thenReturn(List.of(Map.of("title","Reviewed breathing guidance","sourceUrl","https://example.test/guidance","excerpt","Reviewed excerpt")));
+
         when(knowledge.retrieveEmergencyPrecautions(any(AssessmentRequest.class))).thenReturn(Map.of("precautions",List.of(),"sources",List.of()));
         when(ai.analyze(any(AssessmentRequest.class),org.mockito.ArgumentMatchers.eq(true),any(),any(),any()))
                 .thenReturn(Map.of("serviceMode","GROQ_RAG","summary","Additional reviewed explanation","followUpQuestions",List.of(),"riskLevel","LOW","vetRecommendation","NONE"));
         when(assessments.save(any(HealthAssessment.class))).thenAnswer(call -> call.getArgument(0));
 
         AssessmentService service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,emergencies,animals,messages);
+        var clinical=mock(ClinicalReviewService.class);
+        when(clinical.precautions(any(),any(),any())).thenReturn(Map.of("recommendations",List.of(Map.of(
+            "title","Synthetic","instructions","Test","contraindications","Test limit","restrictions","Test restriction",
+            "sources",List.of("https://example.test/guidance"))),"precautions",List.of("Test"),"sources",List.of()));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"clinical",clinical);
         service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("groq");
         Map<String,Object> response=service.emergencyExplanation(9L, true);
 
@@ -116,14 +121,17 @@ class AssessmentServiceEmergencyTest {
         entity.animalType="Cow"; entity.language="en"; entity.description="Swollen abdomen";
         entity.aiResult="{\"serviceMode\":\"EMERGENCY_RULES\",\"additionalGuidance\":{\"preventivePrecautions\":[\"obsolete\"]}}";
         when(assessments.findByIdAndOwner_Id(9L,farmer.id)).thenReturn(Optional.of(entity));
-        when(knowledge.retrieveEmergencyPrecautions(any())).thenReturn(Map.of("precautions",List.of("current"),"sources",List.of()));
+
         var service=new AssessmentService(assessments,ai,new EmergencyDetector(),new ObjectMapper(),users,knowledge,
                 mock(EmergencyEscalationService.class),mock(AnimalRepository.class),
                 mock(com.vetassist.repository.HealthAssessmentMessageRepository.class));
         service.setDemoMode(false); service.setAiEnabled(true); service.setAiProvider("groq");
+        var clinical=mock(ClinicalReviewService.class);
+        when(clinical.precautions(any(),any(),any())).thenReturn(Map.of("recommendations",List.of(),"precautions",List.of(),"sources",List.of()));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"clinical",clinical);
         var result=service.emergencyExplanation(9L, false);
         assertEquals("AI_CONSENT_REQUIRED",result.get("serviceMode"));
-        assertEquals(List.of("current"),result.get("preventivePrecautions"));
+        assertEquals(List.of(),result.get("preventivePrecautions"));
         assertTrue(!service.one(9L).result().containsKey("additionalGuidance"));
         verify(knowledge,never()).retrieve(any());
         verifyNoInteractions(ai);

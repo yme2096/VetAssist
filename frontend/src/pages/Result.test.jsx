@@ -35,7 +35,7 @@ describe('assessment result experience',()=>{
 
  it('shows approved precautions independently of an unavailable AI explanation',async()=>{
   assessmentApi.get.mockResolvedValue({data:{id:12,emergency:true,result:{serviceMode:'EMERGENCY_RULES',summary:'Emergency screening'}}});
-  assessmentApi.reviewedPrecautions.mockResolvedValueOnce({data:{precautions:['Synthetic reviewed precaution'],sources:[{title:'Review source',sourceUrl:'https://example.org/reference'}]}});
+  assessmentApi.reviewedPrecautions.mockResolvedValueOnce({data:{recommendations:[{id:'synthetic',title:'Precaution',instructions:'Synthetic reviewed precaution',contraindications:'Synthetic contraindication',restrictions:'Synthetic restriction',version:1,reviewedAt:'2026-01-01T00:00:00Z',sources:['https://example.org/reference']}]}});
   assessmentApi.emergencyExplanation.mockRejectedValueOnce(new Error('Provider unavailable'));
   mount();
   expect(await screen.findByText('Synthetic reviewed precaution')).toBeTruthy();
@@ -43,7 +43,7 @@ describe('assessment result experience',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Request AI explanation'}));
   expect(await screen.findByText(/optional AI explanation is unavailable/)).toBeTruthy();
   expect(screen.getByText('Synthetic reviewed precaution')).toBeTruthy();
-  expect(screen.getByRole('link',{name:'Review source'}).getAttribute('href')).toBe('https://example.org/reference');
+  expect(screen.getByRole('link',{name:'https://example.org/reference'}).getAttribute('href')).toBe('https://example.org/reference');
  });
 
  it('shows only actual consented nearby verified-vet API results and phone links',async()=>{
@@ -84,8 +84,8 @@ describe('assessment result experience',()=>{
   let answer;
   const emergency={id:12,emergency:true,result:{riskLevel:'EMERGENCY',summary:'Synthetic emergency',additionalGuidance:{serviceMode:'GROQ_RAG',additionalExplanation:'Stale cached explanation',dataSources:[{title:'Archived'}]}}};
   assessmentApi.get.mockResolvedValueOnce({data:emergency});
-  assessmentApi.reviewedPrecautions.mockResolvedValueOnce({data:{precautions:['Earlier precaution'],sources:[{title:'Synthetic source',sourceUrl:'https://example.org/1'}]}})
-   .mockResolvedValueOnce({data:{precautions:['Current precaution'],sources:[{title:'Current source',sourceUrl:'https://example.org/2'}]}});
+  assessmentApi.reviewedPrecautions.mockResolvedValueOnce({data:{recommendations:[{id:'earlier',title:'Precaution',instructions:'Earlier precaution',contraindications:'Test',restrictions:'Test',version:1,reviewedAt:'2026-01-01T00:00:00Z',sources:['https://example.org/1']}]}})
+   .mockResolvedValueOnce({data:{recommendations:[{id:'current',title:'Precaution',instructions:'Current precaution',contraindications:'Test',restrictions:'Test',version:2,reviewedAt:'2026-01-01T00:00:00Z',sources:['https://example.org/2']}]}});
   assessmentApi.emergencyExplanation.mockImplementationOnce(()=>new Promise(resolve=>{answer=resolve}));
   assessmentApi.message.mockResolvedValueOnce({data:{...emergency,messages:[{sender:'FARMER',body:'Additional signs'}]}});
   mount();

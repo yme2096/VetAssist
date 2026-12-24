@@ -20,7 +20,7 @@ export default function OfflinePrecautions({observations,species,language}){
     <p>{te?'ఇవి ఆఫ్‌లైన్ ప్రతులు. ఉపసంహరణలను ప్రస్తుతం తనిఖీ చేయలేము. వెంటనే పశువైద్యుడిని సంప్రదించండి.'
       :'These are offline copies. Withdrawals cannot be checked while offline. Contact a veterinarian now.'}</p>
     {matches.map(p=><article key={p.id}><h3>{p.title}</h3>
-      <p>{p.instructions}</p><p>{p.contraindications}</p>
+      <p>{p.instructions}</p><p>{p.contraindications}</p><p>{p.restrictions}</p>
       <small>{te?'వెర్షన్':'Version'} {p.version} · {te?'సమీక్ష తేదీ':'Reviewed'} {new Date(p.reviewedAt).toLocaleDateString(language==='te'?'te-IN':'en-IN')}</small>
       <ul>{p.sources.map(s=><li key={s}><a href={s} rel="noreferrer" target="_blank">{s}</a></li>)}</ul>
     </article>)}

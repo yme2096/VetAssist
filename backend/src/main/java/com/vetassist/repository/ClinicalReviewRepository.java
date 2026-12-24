@@ -10,7 +10,10 @@ public interface ClinicalReviewRepository extends JpaRepository<ClinicalReviewRe
     List<ClinicalReviewRecord> findAllBySeriesIdOrderByVersionDesc(UUID seriesId);
     List<ClinicalReviewRecord> findAllByRecordTypeAndStatus(String type,String status);
     List<ClinicalReviewRecord> findAllByRecordTypeAndStatusAndTopic(String type,String status,String topic);
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select r from ClinicalReviewRecord r where r.id=:id")
-    Optional<ClinicalReviewRecord> lock(@Param("id") Long id);
+    // Lock the base row without locking nullable reviewer/correction joins on PostgreSQL.
+    @Query(value="select id from clinical_review_records where id=:id for update",nativeQuery=true)
+    Optional<Long> lockId(@Param("id") Long id);
+    default Optional<ClinicalReviewRecord> lock(Long id) {
+        return lockId(id).flatMap(this::findById);
+    }
 }

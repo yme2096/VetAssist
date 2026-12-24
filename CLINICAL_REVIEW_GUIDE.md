@@ -1,14 +1,17 @@
-# Clinical review guide
+# Emergency clinical review
 
-Restricted demonstration safeguards remain enabled. Software tests cannot establish clinical safety.
+Clinical publication requires a verified veterinarian account with a recorded professional license. Account verification is not itself approval of any clinical wording. No recommendations are seeded as approved.
 
-## Onboard a reviewer
+## Review and publish
 
-1. Ask the veterinarian to register using the veterinarian registration page and submit their real credentials through the protected workflow.
-2. An authorized administrator checks the credentials independently and records the verification decision. Never share credentials in chat or public files.
-3. The verified veterinarian signs in and opens Clinical review from their professional workspace. Access requires an active verified veterinarian with a recorded license.
-4. Load the bloat review draft or prepare a correction. Inspect the linked sources and both language versions. Export the draft as a text file for offline discussion. Exported drafts are unapproved.
-5. A different verified veterinarian reviews the submitted version. Record a note and approve each language independently. Reject the version if either language is unsafe. Corrections create a new version for review.
-6. Published versions retain reviewer identities, license snapshots, dates and notes. Withdraw a published version if it becomes unsafe. Online retrieval stops serving withdrawn versions. Offline copies can remain available for up to six hours after their last successful download and clearly warn that withdrawals cannot be checked offline.
+1. An administrator or verified veterinarian prepares a protocol in the clinical review workspace. Select the detector topic and exact species. Add each recommendation separately, with English and Telugu instructions, contraindications, restrictions and source URLs. The bloat template contains a reference link only.
+2. A verified veterinarian reviews the original draft and its sources. The original author cannot approve their own draft. The reviewer can prepare a corrected version of another author's draft; the correction is linked to its source version and requires fresh decisions.
+3. For each recommendation, record an explicit English decision and a separate Telugu decision with review notes. Check the exact wording, species, contraindications, restrictions, and references. Decisions record the signed-in reviewer's license and timestamp. Decisions cannot be overwritten; corrections create a new version.
+4. Publish explicitly after all language decisions are recorded. Only recommendations approved in both languages are published. Rejected recommendations remain private. A published correction supersedes the prior version in the same series.
+5. A verified veterinarian can withdraw a published version with a reason. Withdrawal removes it from online results and the next successful offline catalog refresh.
 
-Existing approved versions retain their original review records. The new language review fields are populated only for newly reviewed versions. Review clinical meaning, source applicability, contraindications, species and Telugu terminology with qualified professionals. No draft or medicine record is automatically approved. No reviewer should approve their own submission.
+## Safety and availability
+
+Emergency warnings and contact actions are deterministic and do not require login or AI. Approved recommendations are displayed verbatim for the matching topic and species. They are first-aid precautions, not a diagnosis or treatment. The optional AI explanation does not replace the approved text. Unapproved drafts and medicine records remain in the professional workspace. Emergency instructions are screened for common medicine, dose and invasive-procedure terms; this is not a substitute for professional review.
+
+The browser may retain previously published instructions for up to six hours after catalog issuance for offline use. Offline clients cannot check withdrawals until reconnected. Offline access requires a previously loaded application and a valid cached catalog. Never use unreviewed content as farmer-facing guidance.
