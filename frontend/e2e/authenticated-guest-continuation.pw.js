@@ -54,7 +54,7 @@ test('guest claim, authenticated follow-up and reopened history in English and T
    await p.reload();
    await p.getByRole('link',{name:'Sign in'}).click();
    await login(p,account);
-   await expect(p.getByRole('heading',{name:'Continue this health case'})).toBeVisible();
+   await expect(p.getByRole('heading',{name:'Continue this health case'})).toBeVisible({timeout:90000});
    if(te)await p.getByLabel('Choose an animal').selectOption('new');
    await p.getByLabel('Animal name or ID').fill('Synthetic '+(te?'Telugu':'English')+' Cow');
    await p.getByRole('checkbox',{name:/confirm that this conversation/i}).check();

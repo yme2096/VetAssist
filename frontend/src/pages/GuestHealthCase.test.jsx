@@ -56,3 +56,11 @@ it('allows the reported emergency typo through without a login gate',async()=>{
   expect(await screen.findByText('Contact a veterinarian now')).toBeTruthy();
   expect(guestApi.message).toHaveBeenCalledTimes(1);
 });
+
+it('offers a retry after a conversation connection failure',async()=>{
+  guestApi.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({data:{id:'case-1',emergency:false,assessment:{animalType:'Cow'},messages:[],result:{summary:'Recovered conversation'}}});
+  mount();
+  expect(await screen.findByText(/Could not connect to your conversation/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Retry loading'}));
+  expect(await screen.findByText('Recovered conversation')).toBeTruthy();
+});
