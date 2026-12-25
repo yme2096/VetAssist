@@ -98,6 +98,13 @@ class GuestHealthCaseIntegrationTest {
                 HttpMethod.POST, new HttpEntity<>(null, farmerHeaders), Map.class);
         assertEquals(HttpStatus.OK, claimed.getStatusCode());
         Long assessmentId = ((Number)claimed.getBody().get("assessmentId")).longValue();
+        ResponseEntity<Map> retry = http.exchange(claimPath + animalId, HttpMethod.POST,
+                new HttpEntity<>(null, farmerHeaders), Map.class);
+        assertEquals(HttpStatus.OK, retry.getStatusCode());
+        assertEquals(assessmentId, ((Number)retry.getBody().get("assessmentId")).longValue());
+        assertEquals(true, retry.getBody().get("alreadyClaimed"));
+        assertEquals(HttpStatus.FORBIDDEN, http.exchange(claimPath + animalId, HttpMethod.POST,
+                new HttpEntity<>(null, otherHeaders), Map.class).getStatusCode());
         ResponseEntity<Map> saved = http.exchange("/api/health-assessments/" + assessmentId, HttpMethod.GET,
                 new HttpEntity<>(farmerHeaders), Map.class);
         assertEquals(HttpStatus.OK, saved.getStatusCode());

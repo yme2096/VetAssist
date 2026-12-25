@@ -102,7 +102,7 @@ public class AssessmentService {
         }
         else {
             List<Map<String,String>> sources=knowledge.retrieve(request);
-            result=image==null&&sources.isEmpty()?noFollowUpGuidance(request,"RAG_SOURCES_UNAVAILABLE")
+            result=image==null&&sources.isEmpty()?ObservationSupport.select(ai,request,authorizedHistory(assessment,List.of()))
                     :image==null?ai.analyzeWithHistory(request,false,sources,authorizedHistory(assessment,List.of()))
                     :ai.analyze(request,false,sources,imageType,image);
             if("RAG_SOURCES_UNAVAILABLE".equals(result.get("serviceMode"))) {
@@ -313,15 +313,11 @@ public class AssessmentService {
                 latest = noFollowUpGuidance(updated, "AI_CONSENT_REQUIRED");
             } else {
                 sources = knowledge.retrieve(updated);
-                latest = sources.isEmpty() ? noFollowUpGuidance(updated, "RAG_SOURCES_UNAVAILABLE")
+                latest = sources.isEmpty() ? ObservationSupport.select(ai, updated, authorizedHistory(assessment, messages))
                         : ai.analyzeWithHistory(updated, false, sources, authorizedHistory(assessment, messages));
             }
             String serviceMode = Objects.toString(latest.get("serviceMode"), "AI_PROVIDER_UNAVAILABLE");
-            assistantText = List.of("OPENAI_RAG", "GROQ_RAG", "OLLAMA_RAG", "DEMO_RULE_BASED").contains(serviceMode)
-                    ? Objects.toString(latest.get("summary"), "")
-                    : "te".equalsIgnoreCase(updated.language())
-                        ? "ఈ వివరాలకు సమీక్షించిన మార్గదర్శకం అందుబాటులో లేదు. పశువైద్యుడిని సంప్రదించండి."
-                        : "No reviewed guidance is available for this update. Contact a veterinarian.";
+            assistantText = Objects.toString(latest.get("summary"), "");
             result.put("latestFollowUp", latest);
         }
         saveMessage(assessment, "ASSISTANT", assistantText);
@@ -382,15 +378,7 @@ public class AssessmentService {
     }
 
     private Map<String, Object> noFollowUpGuidance(AssessmentRequest request, String mode) {
-        boolean telugu = "te".equalsIgnoreCase(request.language());
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("serviceMode", mode); response.put("language", telugu ? "te" : "en");
-        response.put("riskLevel", Boolean.TRUE.equals(request.gettingWorse()) ? "HIGH" : "MODERATE");
-        response.put("vetRecommendation", Boolean.TRUE.equals(request.gettingWorse()) ? "URGENT" : "RECOMMENDED");
-        response.put("summary", telugu ? "మీ అదనపు వివరాలను నమోదు చేశాం. ఇది కారణాన్ని నిర్ధారించదు; లక్షణాలు కొనసాగితే పశువైద్యుడిని సంప్రదించండి."
-                : "Your additional observation is recorded. This does not identify a cause; contact a veterinarian if signs persist.");
-        response.put("dataSources", List.of());
-        return response;
+        return ObservationSupport.build(request, mode, null);
     }
     private Map<String, String> conversationMessage(String sender, String body) {
         return Map.of("sender", sender, "body", body, "createdAt", java.time.Instant.now().toString());

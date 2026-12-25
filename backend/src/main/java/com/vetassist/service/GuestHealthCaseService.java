@@ -147,7 +147,15 @@ public class GuestHealthCaseService {
     @Transactional
     public Map<String, Object> claim(UUID id, String token, Long animalId) {
         // Serialize claim with other claims and updates so the guest token is consumed only once.
-        GuestHealthCase guest = requireCase(id, token, true);
+        var farmer = assessments.currentFarmer();
+        if (animalId == null) throw new IllegalArgumentException("Select an animal before saving");
+        GuestHealthCase guest = requireCase(id, token, true, true);
+        if (guest.linkedAssessment != null) {
+            if (guest.claimedOwner != null && Objects.equals(guest.claimedOwner.getId(), farmer.id)
+                    && guest.linkedAnimal != null && Objects.equals(guest.linkedAnimal.getId(), animalId))
+                return Map.of("assessmentId", guest.linkedAssessment.getId(), "alreadyClaimed", true);
+            throw new org.springframework.security.access.AccessDeniedException("Guest case already claimed");
+        }
         AssessmentRequest request = read(guest.assessmentJson, AssessmentRequest.class);
         Map<String, Object> result = readMap(guest.resultJson);
         AssessmentResponse assessment = assessments.createFromGuest(request, result, animalId, readList(guest.messagesJson));
@@ -170,7 +178,7 @@ public class GuestHealthCaseService {
         if (!configured) return safeAcknowledgement(request, "AI_NOT_CONFIGURED");
         if (!consent) return safeAcknowledgement(request, "AI_CONSENT_REQUIRED");
         List<Map<String, String>> sources = knowledge.retrieve(request);
-        if (sources.isEmpty()) return safeAcknowledgement(request, "RAG_SOURCES_UNAVAILABLE");
+        if (sources.isEmpty()) return ObservationSupport.select(ai, request, List.of());
         Map<String, Object> generated = ai.analyze(request, false, sources, null, null);
         return new LinkedHashMap<>(generated);
     }
@@ -228,11 +236,14 @@ public class GuestHealthCaseService {
         return requireCase(id, token, false);
     }
     private GuestHealthCase requireCase(UUID id, String token, boolean lock) {
+        return requireCase(id, token, lock, false);
+    }
+    private GuestHealthCase requireCase(UUID id, String token, boolean lock, boolean allowClaimed) {
         if (token == null || token.length() < 32) throw new org.springframework.security.access.AccessDeniedException("Guest session required");
         GuestHealthCase c = (lock ? cases.findLockedByIdAndSessionHashAndExpiresAtAfter(id, hash(token), Instant.now())
                 : cases.findByIdAndSessionHashAndExpiresAtAfter(id, hash(token), Instant.now()))
                 .orElseThrow(() -> new NoSuchElementException("Guest case is unavailable or expired"));
-        if (c.linkedAssessment != null) throw new org.springframework.security.access.AccessDeniedException("Guest case has been saved to the farmer account");
+        if (!allowClaimed && c.linkedAssessment != null) throw new org.springframework.security.access.AccessDeniedException("Guest case has been saved to the farmer account");
         return c;
     }
     private Map<String, Object> view(GuestHealthCase c) {

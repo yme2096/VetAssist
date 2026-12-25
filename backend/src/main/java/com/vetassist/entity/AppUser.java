@@ -3,6 +3,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 @Entity @Table(name="app_users", uniqueConstraints=@UniqueConstraint(columnNames="email"))
 public class AppUser {
+ public Long getId(){return id;}
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;
  @Column(nullable=false,length=254) public String email;
  @Column(nullable=false) public String passwordHash;

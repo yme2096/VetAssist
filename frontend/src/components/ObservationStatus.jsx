@@ -1,0 +1,16 @@
+import React from 'react';
+
+export default function ObservationStatus({result, language}) {
+  const te=language==='te', mode=result?.serviceMode;
+  const messages={
+    GROQ_OBSERVATIONS:te?'Groq గమనించిన వివరాలకు సంబంధించిన ప్రశ్నలను ఎంచుకుంది. ఇది నిర్ధారణ లేదా చికిత్స కాదు.':'Groq selected clarification questions from a fixed list. This is not a diagnosis or treatment.',
+    OPENAI_OBSERVATIONS:te?'AI స్థిరమైన జాబితా నుంచి ప్రశ్నలను ఎంచుకుంది.':'AI selected clarification questions from a fixed list.',
+    OLLAMA_OBSERVATIONS:te?'AI స్థిరమైన జాబితా నుంచి ప్రశ్నలను ఎంచుకుంది.':'AI selected clarification questions from a fixed list.',
+    AI_CONSENT_REQUIRED:te?'AI ప్రశ్నల కోసం దిగువన అనుమతి ఇవ్వండి.':'To request AI-selected questions, give consent with your next observation.',
+    AI_NOT_CONFIGURED:te?'AI సేవ కాన్ఫిగర్ కాలేదు. మీ వివరాలు, సాధారణ ప్రశ్నలు అందుబాటులో ఉన్నాయి.':'AI is not configured. Your observations and standard questions are still available.',
+    AI_PROVIDER_UNAVAILABLE:te?'AI సేవ ప్రస్తుతం అందుబాటులో లేదు. సాధారణ ప్రశ్నలు చూపుతున్నాం.':'The AI provider is unavailable. Standard questions are shown instead.',
+    RAG_SOURCES_UNAVAILABLE:te?'ఈ లక్షణాలకు సమీక్షించిన వనరులు లేవు.':'No reviewed clinical sources matched these observations.'
+  };
+  if(!messages[mode])return null;
+  return <p className="notice" role="status">{messages[mode]}{result?.reviewedSourcesAvailable===false&&['GROQ_OBSERVATIONS','OPENAI_OBSERVATIONS','OLLAMA_OBSERVATIONS'].includes(mode)&&(te?' సమీక్షించిన వైద్య వనరులు లేవు.':' No reviewed clinical sources matched.')}</p>;
+}
