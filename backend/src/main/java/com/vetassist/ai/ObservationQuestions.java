@@ -15,18 +15,26 @@ public final class ObservationQuestions {
         "others", List.of("Are any other animals showing similar signs?", "ఇతర జంతువుల్లో కూడా ఇలాంటి లక్షణాలు ఉన్నాయా?"),
         "breathing", List.of("Has the animal's breathing changed?", "జంతువు శ్వాసలో ఏమైనా మార్పు ఉందా?")
     );
+    private static final Map<String,List<String>> EXTRA=Map.of(
+        "intakeChange",List.of("How much is the animal eating compared with usual?","మామూలుతో పోలిస్తే జంతువు ఎంత మేత తీసుకుంటోంది?"),
+        "swellingChange",List.of("Where is the swelling, and has its size changed?","వాపు ఎక్కడ ఉంది? దాని పరిమాణం మారిందా?"),
+        "stoolChange",List.of("When did the stool change, and how often has it happened?","మలంలో మార్పు ఎప్పుడు మొదలైంది? ఎన్నిసార్లు జరిగింది?"),
+        "movementChange",List.of("Which movement or leg looks different?","ఏ కదలిక లేదా కాలు భిన్నంగా కనిపిస్తోంది?"),
+        "skinChange",List.of("Where on the skin did you notice the change?","చర్మంపై మార్పు ఎక్కడ గమనించారు?"),
+        "milkChange",List.of("When did the milk amount change compared with usual?","మామూలుతో పోలిస్తే పాల పరిమాణం ఎప్పుడు మారింది?")
+    );
     public static Set<String> available(AssessmentRequest r) {
-        Set<String> ids = new TreeSet<>();
+        Set<String> ids = new LinkedHashSet<>(ObservationTopics.questions(r));
         ids.add("change");
         if (r.duration() == null || r.duration().isBlank() || r.duration().equalsIgnoreCase("unknown")) ids.add("onset");
-        if (r.eatingStatus() == null || r.eatingStatus().isBlank()) ids.add("eating");
-        if (r.drinkingStatus() == null || r.drinkingStatus().isBlank()) ids.add("drinking");
+        if (r.eatingStatus() == null || r.eatingStatus().isBlank() || r.eatingStatus().equalsIgnoreCase("unknown")) ids.add("eating");
+        if (r.drinkingStatus() == null || r.drinkingStatus().isBlank() || r.drinkingStatus().equalsIgnoreCase("unknown")) ids.add("drinking");
         if (r.temperature() == null) ids.add("temperature");
         if (r.otherAnimalsAffected() == null) ids.add("others");
         if (r.breathingNormal() == null) ids.add("breathing");
         return ids;
     }
     public static String text(String id, boolean telugu) {
-        return TEXT.get(id).get(telugu ? 1 : 0);
+        return TEXT.getOrDefault(id,EXTRA.get(id)).get(telugu ? 1 : 0);
     }
 }

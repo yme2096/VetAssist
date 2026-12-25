@@ -1,0 +1,47 @@
+.health-chat-shell{max-width:920px;margin:0 auto;padding:clamp(.4rem,2vw,1.5rem) 0 2rem;color:#193b2d}
+.health-chat-header,.chat-heading,.chat-contact,.chat-safety-note,.composer-send,.request-progress{display:flex;align-items:center;gap:.7rem}
+.health-chat-header{justify-content:space-between;flex-wrap:wrap;margin-bottom:1.1rem}
+.chat-heading-icon,.chat-avatar{display:grid;place-items:center;flex:none;background:#dceade;color:#225b3e}
+.chat-heading-icon{height:48px;width:48px;border-radius:15px}
+.chat-heading .eyebrow{margin:0 0 .2rem;font-size:.7rem;letter-spacing:.09em}
+.chat-heading h1{font-size:clamp(1.65rem,3vw,2.35rem);line-height:1.15;margin:0;letter-spacing:-.035em}
+.chat-contact{min-height:44px;color:#235a3d;font-weight:650;text-decoration:none}
+.chat-workspace{background:#fffefa;border:1px solid #cbd9cd;border-radius:22px;box-shadow:0 8px 28px #1e422312;overflow:hidden}
+.chat-context{display:flex;flex-wrap:wrap;gap:1rem;padding:1rem 1.35rem;border-bottom:1px solid #e0e8df;background:#f5f8f2}
+.chat-context label{display:grid;gap:.3rem;font-size:.83rem;font-weight:650;color:#405b49;min-width:140px;flex:1}
+.chat-context select,.chat-composer textarea{background:white;color:#203a2b;border:1px solid #bdcebf;border-radius:10px;padding:.7rem;font:inherit}
+.chat-context select{min-height:44px;width:100%}
+.chat-welcome{padding:clamp(1rem,3vw,2rem) clamp(1rem,3vw,2rem) .5rem;min-height:155px}
+.health-chat-thread{display:grid;gap:.9rem;min-width:0}
+.health-chat-message{display:flex;align-items:flex-start;gap:.7rem;min-width:0}
+.chat-avatar{width:34px;height:34px;border-radius:11px}
+.health-chat-message>div{background:#eef4eb;border:1px solid #dce8d9;border-radius:5px 16px 16px 16px;padding:.75rem 1rem;max-width:75%;min-width:0}
+.health-chat-message.farmer>div{background:#e4eee6;border-color:#cdddcf}
+.health-chat-message strong{font-size:.78rem;color:#41624e}
+.health-chat-message p{margin:.25rem 0 0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-safety-note,.chat-footnote,.composer-send small{color:#506457;font-size:.85rem}
+.chat-safety-note{margin:.9rem 0 0;align-items:flex-start}
+.chat-composer{display:grid;gap:.75rem;padding:clamp(1rem,3vw,1.8rem);border-top:1px solid #e0e8df;background:#fffefa}
+.chat-composer>label:not(.checkbox){font-size:.9rem;font-weight:650}
+.chat-composer textarea{width:100%;min-height:100px;resize:vertical;line-height:1.5}
+.composer-options{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}
+.composer-options .voice-controls,.composer-options .private-draft{margin:0}
+.chat-composer .checkbox{font-size:.86rem;align-items:flex-start;color:#465849}
+.chat-composer .checkbox input{flex:none;width:19px;height:19px}
+.composer-send{justify-content:space-between;flex-wrap:wrap}
+.composer-send .button{min-height:46px}
+.request-progress{padding:.75rem 1rem;border:1px solid #cdded0;border-radius:12px;background:#eef5ed;color:#28543b;font-size:.92rem}
+.progress-spinner{width:18px;height:18px;flex:none;border:2px solid #b7ccba;border-top-color:#285b3d;border-radius:50%;animation:chat-spin 1s linear infinite}
+@keyframes chat-spin{to{transform:rotate(360deg)}}
+.chat-footnote{margin:.8rem .2rem}
+.chat-composer .care-inline-urgent{font-size:.95rem}
+.guest-conversation .health-chat-thread,.case-conversation .health-chat-thread{margin:1rem 0}
+.guest-conversation .guest-followup,.case-conversation form{border-top:1px solid #dce6dc;padding-top:1rem}
+@media(max-width:600px){.health-chat-shell{padding-top:0}.health-chat-header{gap:.3rem;margin-bottom:.7rem}.chat-heading-icon{width:39px;height:39px;border-radius:12px}.chat-contact{min-height:36px;font-size:.9rem}.chat-workspace{border-radius:15px}.chat-context{padding:.75rem;gap:.6rem}.chat-context label{min-width:120px}.chat-welcome{min-height:0;padding:1rem}.chat-composer{padding:.85rem;gap:.65rem}.chat-composer textarea{min-height:88px}.composer-send .button{width:100%;justify-content:center}.health-chat-message>div{max-width:calc(100% - 42px)}.chat-heading .eyebrow{font-size:.62rem}.composer-options{gap:.5rem}}
+@media(prefers-reduced-motion:reduce){.progress-spinner{animation:none;border-top-color:#285b3d}}
+.routine-chat .guest-conversation,.routine-chat .case-conversation{order:-3;margin-top:0}
+.routine-chat .guest-save,.routine-chat .guest-gate{order:-2}
+.routine-chat .guest-conversation,.routine-chat .case-conversation{background:#fffefa;border:1px solid #cbd9cd;border-radius:20px;padding:clamp(1rem,2.5vw,1.8rem);box-shadow:0 5px 20px #1e42230c}
+.guest-conversation .health-chat-thread,.case-conversation .health-chat-thread{max-height:min(52vh,540px);overflow:auto;padding:.2rem .3rem .6rem;overscroll-behavior:contain}
+.routine-chat .guest-conversation h2,.routine-chat .case-conversation h2{font-size:clamp(1.3rem,2vw,1.7rem);margin:0}
+.guest-followup textarea,.case-conversation textarea{border:1px solid #bdcebf;border-radius:12px;background:white;padding:.75rem;line-height:1.5}

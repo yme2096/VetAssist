@@ -448,5 +448,45 @@
     "keys": [
       "SEIZURE"
     ]
+  },
+  {
+    "text": "my cow is not takign breathing",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "MY COW IS NOT TAKING BREATH",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "cow not breathign",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "my cow stomach is swollen",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "my cow is eating less but breathing normally",
+    "keys": []
+  },
+  {
+    "text": "ఆవు ఊపిరి తీసుకోవడం లేదు",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "cow not takign breathing కానీ నడుస్తోంది",
+    "keys": [
+      "BREATHING"
+    ]
   }
 ]

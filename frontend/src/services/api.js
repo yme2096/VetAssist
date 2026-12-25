@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {markProtocolUnavailable} from './offlineProtocols';
-const api=axios.create({baseURL:import.meta.env.VITE_API_URL||'http://localhost:8080/api'});
+const api=axios.create({baseURL:import.meta.env.VITE_API_URL||'http://localhost:8080/api',timeout:60000});
 const saveSession=d=>{sessionStorage.setItem('vetassist.access',d.accessToken);sessionStorage.setItem('vetassist.refresh',d.refreshToken)};
 const rotatedSessions=new Map(),refreshRequests=new Map(),rotationHandoffMs=30000;
 const rotationKey=async token=>`vetassist.refresh.rotation.${[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))].map(b=>b.toString(16).padStart(2,'0')).join('')}`;

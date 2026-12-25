@@ -12,7 +12,7 @@ function mount(){return render(<LanguageProvider><MemoryRouter><Routes><Route pa
 it('shows an immediate warning before any network request',()=>{
  mount();fireEvent.change(screen.getByLabelText('Describe the symptoms'),{target:{value:'Synthetic cow has severe abdominal swelling'}});
  expect(screen.getByRole('alert').textContent).toContain('Emergency warning');expect(guestApi.create).not.toHaveBeenCalled();
- expect(screen.getByRole('link',{name:'Call 1962 · AP'}).getAttribute('href')).toBe('tel:1962');
+ expect(screen.getByRole('link',{name:'Call 1962 in Andhra Pradesh'}).getAttribute('href')).toBe('tel:1962');
 });
 it('submits a guest case without inventing observations',async()=>{
  guestApi.create.mockResolvedValue({data:{id:'synthetic-case',sessionToken:'synthetic-token'}});
@@ -25,6 +25,6 @@ it('submits a guest case without inventing observations',async()=>{
 it('requires a description and supports Telugu selection',async()=>{
  mount();fireEvent.click(screen.getByRole('button',{name:'Get Health Assistance'}));
  expect(await screen.findByRole('alert')).toBeTruthy();expect(guestApi.create).not.toHaveBeenCalled();
- fireEvent.change(screen.getByLabelText('Language'),{target:{value:'te'}});
+ cleanup();localStorage.setItem('vetassist-language','te');mount();
  expect(screen.getByLabelText('మీరు గమనించిన లక్షణాలు')).toBeTruthy();
 });

@@ -43,7 +43,9 @@ public class EmergencyDetector {
     }
     private static boolean asciiWord(char c){return c>='a'&&c<='z'||c>='0'&&c<='9';}
     private static String normalize(String s){
-        return Objects.toString(s,"").toLowerCase(Locale.ROOT).replace('’','\'')
+        return Objects.toString(s,"").toLowerCase(Locale.ROOT)
+                .replaceAll("\\b(?:takign|takng|taikng)\\b","taking")
+                .replaceAll("\\b(?:breathign|breathng|breating|brething|breathin)\\b","breathing").replace('’','\'')
                 .replace('\n',';').replace('\r',';').replaceAll("\\s+"," ");
     }
     private static boolean matches(Rule rule,String text) {

@@ -2,6 +2,7 @@ package com.vetassist.service;
 
 import com.vetassist.ai.AIService;
 import com.vetassist.ai.ObservationQuestions;
+import com.vetassist.ai.ObservationTopics;
 import com.vetassist.dto.AssessmentRequest;
 import java.util.*;
 
@@ -19,7 +20,7 @@ final class ObservationSupport {
         result.put("serviceMode", mode); result.put("language", te ? "te" : "en");
         result.put("riskLevel", Boolean.TRUE.equals(r.gettingWorse()) ? "HIGH" : "MODERATE");
         result.put("vetRecommendation", Boolean.TRUE.equals(r.gettingWorse()) ? "URGENT" : "RECOMMENDED");
-        result.put("summary", (te ? "మీరు తెలిపిన వివరాలు: " : "Reported observations: ") + AssessmentObservationFormatter.format(r));
+        result.put("summary", ObservationTopics.summary(r,te));
         result.put("followUpQuestions", questions);
         result.put("dataSources", List.of());
         result.put("reviewedSourcesAvailable", false);

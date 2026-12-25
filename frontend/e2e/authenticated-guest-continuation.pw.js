@@ -1,3 +1,4 @@
+import {selectPageLanguage} from './language-helper';
 import {test,expect} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
 
@@ -37,7 +38,7 @@ test('guest claim, authenticated follow-up and reopened history in English and T
    const context=await browser.newContext({baseURL:process.env.PLAYWRIGHT_BASE_URL||'http://localhost'});
    const p=await context.newPage();
    await p.goto('/');
-   await p.locator('#home-language').selectOption(te?'te':'en');
+   await selectPageLanguage(p,te?'te':'en');
    const initial=te?'ఆవు కొద్దిగా మేత తగ్గించింది. నిన్న గమనించాం.':'Synthetic cow has a mild occasional cough since yesterday.';
    const update=te?'ఈ రోజు కూడా మేత కొంచెం తగ్గింది.':'Synthetic update: the cough is still occasional today.';
    await p.locator('#home-description').fill(initial);
@@ -104,7 +105,7 @@ test('guest follow-up can escalate an emergency without signing in',async({page:
  await p.getByRole('button',{name:'Get Health Assistance'}).click();
  expect((await created).status()).toBe(201);
  await expect(p).toHaveURL(/\/guest-cases\//);
- await p.getByLabel('New emergency signs').fill('Synthetic cow is struggling to breathe.');
+ await p.getByLabel('Add an observation').fill('Synthetic cow is struggling to breathe.');
  const updated=p.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/messages')&&r.request().method()==='POST');
  await p.getByRole('button',{name:'Add observation'}).click();
  const r=await updated;expect(r.ok()).toBeTruthy();

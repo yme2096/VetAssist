@@ -12,7 +12,7 @@ const rules=spec.rules.map(r=>({...r,compiled:[
 ]}));
 const before=new RegExp(spec.negationBefore,'u'),after=new RegExp(spec.negationAfter,'u');
 const historic=new RegExp(spec.historicBefore,'u'),resolved=new RegExp(spec.resolvedAfter,'u'),past=new RegExp(spec.pastTime,'u');
-const normalize=s=>String(s||'').toLowerCase().replace(/’/g,"'").replace(/[\r\n]/g,';').replace(/\s+/g,' ');
+const normalize=s=>String(s||'').toLowerCase().replace(/\b(?:takign|takng|taikng)\b/g,'taking').replace(/\b(?:breathign|breathng|breating|brething|breathin|breathign)\b/g,'breathing').replace(/’/g,"'").replace(/[\r\n]/g,';').replace(/\s+/g,' ');
 function matches(rule,text){
   for(const clause of text.split(/(?<=[.!?;,])|\b(?:but|however)\b/u)){
     for(const pattern of rule.compiled){

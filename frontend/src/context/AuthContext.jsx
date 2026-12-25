@@ -35,7 +35,7 @@ export function AuthProvider({children}){
     try{if(refresh)await authApi.logout(refresh)}
     finally{
       clearPrivateDrafts();
-      for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k?.startsWith('vetassist.submission.farmer.')||k?.startsWith('vetassist.submission.case-message.'))sessionStorage.removeItem(k)}
+      for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k?.startsWith('vetassist.submission.farmer.')||k?.startsWith('vetassist.submission.case-message.')||k?.startsWith('vetassist.case-pending.'))sessionStorage.removeItem(k)}
       sessionStorage.removeItem('vetassist.access');sessionStorage.removeItem('vetassist.refresh');setUser(null);
     }
   };

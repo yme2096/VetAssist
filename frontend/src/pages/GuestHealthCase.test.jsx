@@ -33,3 +33,26 @@ describe('guest health case',()=>{
   expect(screen.getByText(/24 గంటల తర్వాత/)).toBeTruthy();
  });
 });
+
+it('keeps a routine draft when a guest signs in, while checking for emergencies first',async()=>{
+  guestApi.get.mockResolvedValue({data:{id:'case-1',emergency:false,assessment:{animalType:'Cow'},messages:[],result:{summary:'Saved'}}});
+  guestApi.message.mockResolvedValue({data:{registrationRequired:true}});
+  mount();
+  const input=await screen.findByLabelText('Add an observation');
+  fireEvent.change(input,{target:{value:'Still eating less'}});
+  fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
+  expect(await screen.findByText(/Sign in below to continue routine assistance/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('link',{name:'Sign in'}));
+  expect(JSON.parse(sessionStorage.getItem('vetassist.case-pending.case-1')).message).toBe('Still eating less');
+});
+it('allows the reported emergency typo through without a login gate',async()=>{
+  guestApi.get.mockResolvedValue({data:{id:'case-1',emergency:false,assessment:{animalType:'Cow'},messages:[],result:{summary:'Saved'}}});
+  guestApi.message.mockResolvedValue({data:{id:'case-1',emergency:true,assessment:{animalType:'Cow'},messages:[],result:{summary:'Contact a veterinarian now'}}});
+  mount();
+  const input=await screen.findByLabelText('Add an observation');
+  fireEvent.change(input,{target:{value:'my cow is not takign breathing'}});
+  expect(screen.getByRole('alert').textContent).toContain('Contact a veterinarian now');
+  fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
+  expect(await screen.findByText('Contact a veterinarian now')).toBeTruthy();
+  expect(guestApi.message).toHaveBeenCalledTimes(1);
+});

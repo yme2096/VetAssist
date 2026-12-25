@@ -1,3 +1,4 @@
+import {selectPageLanguage} from './language-helper';
 import { test, expect } from '@playwright/test';
 
 const base = process.env.PUBLIC_DEMO_URL || 'https://vetassist-rc-web.onrender.com';
@@ -72,7 +73,7 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
   for(const language of ['te','en']){
     for(const urgent of [false,true]){
       await page.goto(base);
-      await page.locator('#home-language').selectOption(language);
+      await selectPageLanguage(page,language);
       await expect(page.locator('.care-home-form select').first()).toBeVisible();
       const observations=language==='te'?(urgent?'ఆవు పొట్ట బాగా ఉబ్బింది. శ్వాస తీసుకోవడంలో ఇబ్బంది ఉంది':'జంతువుకు దగ్గు ఉంది'):(urgent?'Synthetic cow with severe abdominal swelling and difficulty breathing':'Synthetic cow with an occasional cough');
       await page.locator('#home-description').fill(observations);
@@ -192,7 +193,7 @@ test('immediate bloat warning and contact link survive an interrupted network',a
  await page.context().setOffline(true);
  try{
    for(const language of ['en','te']){
-     await page.locator('#home-language').selectOption(language);
+     await selectPageLanguage(page,language);
      await page.locator('#home-description').fill(language==='te'?'ఆవు పొట్ట బాగా ఉబ్బింది':'Synthetic swollen left flank');
      await expect(page.locator('.care-inline-urgent')).toBeVisible();
      await expect(page.locator('.care-inline-urgent a[href="tel:1962"]')).toBeVisible();

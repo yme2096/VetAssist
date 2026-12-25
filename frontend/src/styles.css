@@ -1,5 +1,6 @@
 @import './styles/care-home.css';
 @import './styles/design-system.css';
+@import './styles/health-chat.css';
 
 .guest-case-page .guest-conversation,.guest-case-page .guest-save{margin-top:1.25rem}
 .guest-case-page{grid-template-columns:minmax(0,1fr)}

@@ -1,7 +1,8 @@
+import {selectPageLanguage} from './language-helper';
 import {test,expect} from '@playwright/test';
 
 for(const sample of [
- {name:'reported English phrase',text:'My cow is not taking breath',language:'en',width:1440},
+ {name:'reported English phrase',text:'my cow is not takign breathing',language:'en',width:1440},
  {name:'Telugu',text:'నా ఆవు ఊపిరి తీసుకోవడం లేదు',language:'te',width:390},
  {name:'romanized Telugu',text:'Oopiri adatledu',language:'en',width:360},
  {name:'mixed language',text:'My cow కి శ్వాస తీసుకోవడం లేదు',language:'te',width:390}
@@ -9,7 +10,7 @@ for(const sample of [
  test('guest emergency: '+sample.name,async({page})=>{
    await page.setViewportSize({width:sample.width,height:850});
    await page.goto('/');
-   await page.locator('#home-language').selectOption(sample.language);
+   await selectPageLanguage(page,sample.language);
    await page.locator('#home-description').fill(sample.text);
    await expect(page.getByRole('alert').first()).toBeVisible();
    const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/guest/health-cases'&&r.request().method()==='POST',{timeout:90000});
