@@ -552,3 +552,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
   .assessment-topline { font-size: .68rem; }
   .footer-inner { padding-right: 13px; padding-left: 13px; }
 }
+
+/* Keep urgent contact instructions readable on desktop and mobile. */
+.result .emergency-coordination { display: block; line-height: 1.5; }
+.result .emergency-coordination > :is(h2, p, .actions, small) { margin: 0 0 .65rem; }
+.result .emergency-coordination > :last-child { margin-bottom: 0; }

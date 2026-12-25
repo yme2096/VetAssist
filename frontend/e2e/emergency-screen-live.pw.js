@@ -25,6 +25,7 @@ for(const sample of [
    await expect(page.getByRole('heading',{name:sample.language==='te'?'అత్యవసర సూచన':'Emergency warning'})).toBeVisible();
    await expect(page.getByRole('heading',{name:sample.language==='te'?'అత్యవసర సహాయం ఏర్పాటు చేయండి':'Arrange urgent help'})).toBeVisible();
    await expect(page.locator('a[href="tel:1962"]')).toBeVisible();
+   await expect(page.locator('.guest-gate')).toHaveCount(0);
    if(sample.language==='en'&&sample.width===1440){
      await page.getByLabel('Add a new observation').fill('She is also unable to stand.');
      const update=page.waitForResponse(x=>new URL(x.url()).pathname.endsWith('/messages')&&x.request().method()==='POST');
