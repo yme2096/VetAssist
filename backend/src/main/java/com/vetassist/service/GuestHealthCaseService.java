@@ -118,9 +118,7 @@ public class GuestHealthCaseService {
         if(key!=null) entry.put("requestKey",key);
         conversation.add(entry);
         Map<String, Object> result = EmergencyGuidance.forAssessment(updated, triggers);
-        String acknowledgement = "te".equalsIgnoreCase(updated.language())
-                ? "మీ అదనపు వివరాలను నమోదు చేశాం. వెంటనే పశువైద్యుడిని సంప్రదించండి; ఈ చాట్ కోసం వేచి ఉండకండి."
-                : "Your additional observation is noted. Contact a veterinarian now; do not wait on this chat.";
+        String acknowledgement = com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
         conversation.add(message("ASSISTANT", acknowledgement, now));
         guest.assessmentJson = write(updated); guest.resultJson = write(result); guest.messagesJson = write(conversation);
         if (!guest.emergency) guest.expiresAt = now.plus(7, ChronoUnit.DAYS);

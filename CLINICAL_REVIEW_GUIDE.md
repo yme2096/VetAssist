@@ -4,7 +4,7 @@ Clinical publication requires a verified veterinarian account with a recorded pr
 
 ## Review and publish
 
-1. An administrator or verified veterinarian prepares a protocol in the clinical review workspace. Select the detector topic and exact species. Add each recommendation separately, with English and Telugu instructions, contraindications, restrictions and source URLs. The bloat template contains a reference link only.
+1. An administrator or verified veterinarian prepares a protocol in the clinical review workspace. Select the detector topic and exact species. Add each recommendation separately, with English and Telugu instructions, contraindications, restrictions and source URLs. The bloat template contains unapproved, source-linked proposals. Follow the [bloat review instructions](docs/emergency-bloat-review.md) to submit and publish them.
 2. A verified veterinarian reviews the original draft and its sources. The original author cannot approve their own draft. The reviewer can prepare a corrected version of another author's draft; the correction is linked to its source version and requires fresh decisions.
 3. For each recommendation, record an explicit English decision and a separate Telugu decision with review notes. Check the exact wording, species, contraindications, restrictions, and references. Decisions record the signed-in reviewer's license and timestamp. Decisions cannot be overwritten; corrections create a new version.
 4. Publish explicitly after all language decisions are recorded. Only recommendations approved in both languages are published. Rejected recommendations remain private. A published correction supersedes the prior version in the same series.

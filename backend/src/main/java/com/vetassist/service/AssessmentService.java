@@ -296,9 +296,7 @@ public class AssessmentService {
         String assistantText;
         if (emergency) {
             latest = EmergencyGuidance.forAssessment(updated, triggers.isEmpty() ? detector.triggeredObservations(request) : triggers);
-            assistantText = "te".equalsIgnoreCase(updated.language())
-                    ? "మీ వివరాలను నమోదు చేశాం. వెంటనే పశువైద్యుడిని సంప్రదించండి; చాట్ కోసం వేచి ఉండకండి."
-                    : "Your update is noted. Contact a veterinarian now; do not wait on this chat.";
+            assistantText = com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
             result = latest;
             result.put("caseStatus", "AWAITING_VETERINARIAN");
             assessment.emergency = true;

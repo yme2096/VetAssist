@@ -1,4 +1,5 @@
 import ReviewedPrecautions from '../components/ReviewedPrecautions';
+import EmergencySupport from '../components/EmergencySupport';
 import OfflinePrecautions from '../components/OfflinePrecautions';
 import VoiceControls from '../components/VoiceControls';
 import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
@@ -80,7 +81,7 @@ function AssessmentResult({id}){
    {data.emergencyEventId&&<button className="button primary" disabled={busy||Boolean(event&&event.status!=='DETECTED')} onClick={escalate}>{busy?(language==='te'?'అభ్యర్థన పంపుతోంది…':'Sending request…'):!event||event.status==='DETECTED'?t.requestUrgentContact:event?.status==='REQUESTED'?t.urgentRequestSent:`${language==='te'?'అత్యవసర స్థితి':'Emergency status'}: ${careLabel(event.status,language)}`}</button>}
    {event?.veterinarianName&&<p>{te?'స్వీకరించిన పశువైద్యులు':'Accepted by'} {event.veterinarianName}</p>}
    <button className="button secondary" onClick={findNearby} disabled={findingVets}>{findingVets?(language==='te'?'సమీప క్లినిక్‌లను వెతుకుతున్నాం…':'Finding nearby clinics…'):t.findVerifiedVets}</button>
-   <a href="tel:1962">{language==='te'?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a>
+
    <Link to="/vets">{t.openVetDirectory}</Link>
    {event?.consultationId&&<Link to="/consultations">{te?'అత్యవసర సంప్రదింపులు తెరవండి':'Open emergency consultation'}</Link>}
    <p>{te?'స్థానం కోసం ఎదురు చూడకుండా వెంటనే స్థానిక పశువైద్యుడికి కాల్ చేయండి.':'For immediate care, call your local veterinarian or animal-health service. Do not delay for the location search.'}</p>
@@ -88,6 +89,7 @@ function AssessmentResult({id}){
   {emergency&&reviewed?.unavailable&&<OfflinePrecautions observations={emergencyObservations({symptoms:data.symptoms,description:r.summary},language)} species={data.animalType} language={language}/>}
   {emergency&&reviewed?.unavailable&&<p className="notice" role="status">{te?'ఆమోదించిన సూచనలు ఉన్నాయో లేదో తనిఖీ చేయలేకపోయాం. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Unable to check approved instructions. Contact a veterinarian immediately.'}</p>}
   {emergency&&reviewed&&!reviewed.unavailable&&!reviewed.recommendations?.length&&<p className="notice">{language==='te'?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
+  {emergency&&<EmergencySupport language={language} observations={r.additionalObservations||[]} triggerKeys={r.triggerKeys||[]}/>}
   {emergency&&<ReviewedPrecautions items={reviewed?.recommendations} language={language}/>}
   {r.serviceMode==='DEMO_RULE_BASED'&&<div className="notice"><strong>{te?'పరిమిత ప్రదర్శన కోసం మాత్రమే.':'Restricted demonstration guidance.'}</strong> {te?'మీరు ఇచ్చిన వివరాలనే తిరిగి చూపిస్తున్నాం. ఇది AI సమాధానం లేదా పశువైద్య సలహా కాదు.':'This restates reported observations. It is not live AI, a veterinary diagnosis or treatment advice.'}</div>}
   {r.serviceMode==='AI_CONSENT_REQUIRED'&&<div className="notice">{te?'AI సహాయం కోసం మీ అనుమతి అవసరం. అత్యవసర లక్షణాలకు వెంటనే పశువైద్యుడిని సంప్రదించండి.':'AI assistance requires your consent. You can add an observation with consent below.'}</div>}

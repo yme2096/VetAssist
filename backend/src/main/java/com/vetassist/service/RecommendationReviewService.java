@@ -49,6 +49,8 @@ public class RecommendationReviewService {
             try { if(!UUID.fromString(key).toString().equals(key) || !keys.add(key)) throw new IllegalArgumentException(); }
             catch(IllegalArgumentException e){throw new IllegalArgumentException("Recommendation keys must be unique UUIDs");}
             required(rec.get("title"),160);
+            if(rec.containsKey("category") && !Set.of("IMMEDIATE","AVOID","OBSERVE","WHEN_NO_VET","CONTACT_TRANSPORT").contains(rec.get("category")))
+                throw new IllegalArgumentException("Choose a supported recommendation category");
             for(String field:List.of("instructionsEn","instructionsTe","contraindicationsEn","contraindicationsTe","restrictionsEn","restrictionsTe"))
                 required(rec.get(field),4000);
             if(!(rec.get("sources") instanceof List<?> urls) || urls.isEmpty() || urls.size()>10)
@@ -151,6 +153,7 @@ public class RecommendationReviewService {
                 .map(d->d.reviewedAt).max(Comparator.naturalOrder()).orElseThrow();
             Map<String,Object> m=new LinkedHashMap<>();
             m.put("id",r.id+":"+key);m.put("version",r.version);m.put("topic",r.topic);m.put("species",r.species);
+            m.put("category",item.getOrDefault("category","IMMEDIATE"));
             m.put("language",language);m.put("title","te".equals(language)?"జాగ్రత్త":"Precaution");m.put("reviewedAt",reviewedAt);
             m.put("instructions",item.get("instructions"+suffix));m.put("contraindications",item.get("contraindications"+suffix));
             m.put("restrictions",item.get("restrictions"+suffix));m.put("sources",item.get("sources"));out.add(m);

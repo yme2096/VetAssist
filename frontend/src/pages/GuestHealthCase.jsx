@@ -1,4 +1,5 @@
 import ReviewedPrecautions from '../components/ReviewedPrecautions';
+import EmergencySupport from '../components/EmergencySupport';
 import VoiceControls from '../components/VoiceControls';
 import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
 import {submissionKey,finishSubmission} from '../services/submissionKeys';
@@ -47,7 +48,7 @@ export default function GuestHealthCase(){
   const result=data.result||{};const sections=(data.emergency?[]:displaySections).filter(([key])=>Array.isArray(result[key])&&result[key].some(v=>String(v).trim()));
   return <section className="result result-page guest-case-page">
     <p className="eyebrow"><span className="eyebrow-dot"/>{te?'జంతు ఆరోగ్య సహాయం':'Animal health assistance'}</p>
-    {data.emergency&&<div className="emergency big" role="alert"><h1 className="guest-emergency-title"><Icon name="warning" size={22}/>{te?'అత్యవసర సూచన':'Emergency warning'}</h1><span>{result.summary}</span>{result.triggeredObservations?.length>0&&<div><b>{te?'మీ వివరాల్లో గుర్తించినవి':'What you reported'}</b><ul>{result.triggeredObservations.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}<p>{te?'ఈ చాట్ కోసం వేచి ఉండకుండా వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Contact a veterinarian now; do not wait for this chat.'}<br/><a href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a><br/><Link to="/vets">{te?'ధృవీకరించిన పశువైద్యులను కనుగొనండి':'Find verified veterinarians'}</Link></p></div>}
+    {data.emergency&&<div className="emergency big" role="alert"><h1 className="guest-emergency-title"><Icon name="warning" size={22}/>{te?'అత్యవసర సూచన':'Emergency warning'}</h1><span>{result.summary}</span>{result.triggeredObservations?.length>0&&<div><b>{te?'మీ వివరాల్లో గుర్తించినవి':'What you reported'}</b><ul>{result.triggeredObservations.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}<p>{te?'ఈ చాట్ కోసం వేచి ఉండకుండా వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Contact a veterinarian now; do not wait for this chat.'}<br/><Link to="/vets">{te?'ధృవీకరించిన పశువైద్యులను కనుగొనండి':'Find verified veterinarians'}</Link></p></div>}
     <VoiceControls language={language} text={result.summary||''}/>
     {!data.emergency&&<div className="risk"><span>{te?'పరిశీలన':'Check-in'}</span><b>{careLabel(result.riskLevel||'REVIEW',language)}</b></div>}
     {!data.emergency&&<h1>{result.summary|| (te?'మీరు తెలిపిన వివరాలను భద్రపరిచాం.':'Your observations have been saved.')}</h1>}
@@ -56,6 +57,7 @@ export default function GuestHealthCase(){
     {data.emergency&&reviewed?.unavailable&&<OfflinePrecautions observations={emergencyObservations(data.assessment||{},language)} species={data.assessment?.animalType} language={language}/>}
     {data.emergency&&reviewed?.unavailable&&<p role="status" className="notice">{te?'ఆమోదించిన సూచనలను ఇప్పుడు తనిఖీ చేయలేకపోయాం. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Could not check approved precautions. Call a veterinarian immediately.'}</p>}
     {data.emergency&&reviewed&&!reviewed.unavailable&&!reviewed.recommendations?.length&&<p className="notice">{te?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
+    {data.emergency&&<EmergencySupport language={language} observations={result.additionalObservations||[]} triggerKeys={result.triggerKeys||[]}/>}
     {data.emergency&&<ReviewedPrecautions items={reviewed?.recommendations} language={language}/>}
     {sections.length>0&&<div className="result-grid">{sections.map(([key,title])=><article key={key}><h2>{te?({immediateActions:'తక్షణ చర్యలు',thingsToAvoid:'నివారించాల్సినవి',untilVetArrives:'పశువైద్యుడిని సంప్రదించే వరకు',warningSigns:'హెచ్చరిక సూచనలు'}[key]):title}</h2><ul>{result[key].filter(Boolean).map((v,i)=><li key={i}>{v}</li>)}</ul></article>)}</div>}
     {result.observationsToTellVeterinarian?.length>0&&<article><h2>{te?'పశువైద్యుడికి చెప్పాల్సిన వివరాలు':'What to tell the veterinarian'}</h2><ul>{result.observationsToTellVeterinarian.map((v,i)=><li key={i}>{observationLabel(v,language)}</li>)}</ul></article>}

@@ -7,6 +7,7 @@ import java.util.*;
 public class ClinicalReviewController {
     private final ClinicalReviewService service;
     public ClinicalReviewController(ClinicalReviewService service) { this.service=service; }
+    @GetMapping("/bloat-template") public Map<String,Object> bloatTemplate() { return service.bloatTemplate(); }
     @GetMapping public List<Map<String,Object>> list() { return service.list(); }
     @PostMapping public Map<String,Object> submit(@RequestBody ClinicalReviewService.Draft draft) { return service.submit(draft); }
     @PostMapping("/{id}/corrections") public Map<String,Object> correct(@PathVariable Long id,@RequestBody ClinicalReviewService.Draft draft) { return service.correct(id,draft); }

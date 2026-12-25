@@ -32,6 +32,22 @@ class GuestHealthCaseIntegrationTest {
         assertFalse(((List<?>) ((Map) followup.getBody().get("result")).get("triggeredObservations")).isEmpty());
     }
 
+    @Test void reportedBloatFeverAndNoNearbyVetGetsContextualFollowup() {
+        String text="Its stomach has been bloated since last night and it has fever. What first aid should I provide? There is no veterinarian near me now.";
+        Map created=http.postForObject("/api/guest/health-cases",Map.of("assessment",assessment("Cow",List.of(),text,"en")),Map.class);
+        assertEquals(true,created.get("emergency"));
+        Map result=(Map)created.get("result");
+        assertTrue(result.get("additionalObservations").toString().contains("Fever"));
+        HttpHeaders headers=new HttpHeaders();headers.set("X-Guest-Session",created.get("sessionToken").toString());
+        var response=http.exchange("/api/guest/health-cases/"+created.get("id")+"/messages",HttpMethod.POST,
+            new HttpEntity<>(Map.of("message","The swelling is increasing and she is breathing harder"),headers),Map.class);
+        assertEquals(HttpStatus.OK,response.getStatusCode());
+        var messages=(List<Map>)response.getBody().get("messages");
+        String reply=messages.getLast().get("body").toString();
+        assertTrue(reply.contains("swelling is increasing"));assertTrue(reply.contains("reported fever"));
+        assertTrue(reply.contains("government veterinary hospital"));
+    }
+
     @Test void newEmergencyOverridesOrdinaryGateAndExtendsCaseExpiry() {
         Map created = http.postForObject("/api/guest/health-cases",
                 Map.of("assessment",assessment("Cow",List.of(),"ఆకలి తగ్గింది","te")),Map.class);

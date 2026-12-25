@@ -26,6 +26,8 @@ public final class EmergencyGuidance {
                 : "Your submitted observations triggered this emergency warning: " + observations
                         + ". Contact a veterinarian now; do not wait for AI. This is not a diagnosis.");
         response.put("triggeredObservations", triggerLabels);
+        response.put("triggerKeys", triggers.stream().map(EmergencyDetector.Trigger::key).toList());
+        response.put("additionalObservations", EmergencyContext.additionalObservations(request,triggers));
         response.put("immediateActions", telugu
                 ? List.of("వెంటనే పశువైద్యుడికి ఫోన్ చేయండి లేదా సమీప పశువైద్య సేవను సంప్రదించండి.",
                         "జంతువును సురక్షితంగా, ప్రశాంతంగా ఉంచండి; అత్యవసర లక్షణం మరింత తీవ్రమైతే దూరంగా ఉండండి.")
@@ -79,6 +81,9 @@ public final class EmergencyGuidance {
         if (keys.contains("BLOAT")) questions.add(telugu
                 ? "వాపు ఎక్కడ కనిపిస్తోంది? ఎప్పుడు మొదలైంది? వేగంగా పెరుగుతోందా? శ్వాసలో మార్పు ఉందా?"
                 : "Where is the swelling, when did it start, and is it increasing quickly? Has breathing changed?");
+        if (!EmergencyContext.additionalObservations(request,triggers).isEmpty()) questions.add(telugu
+                ? "జ్వరం కొలిచారా? కొలిచిన విలువ, యూనిట్, సమయం మీకు తెలుసా?"
+                : "Was the temperature measured? If so, what were the value, unit and time?");
         if (keys.contains("BREATHING")) questions.add(telugu
                 ? "శ్వాసలో ఇబ్బంది ఎప్పుడు మొదలైంది? ఇది వేగంగా తీవ్రమవుతోందా?"
                 : "When did the breathing difficulty begin, and is it worsening quickly?");

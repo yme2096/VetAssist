@@ -43,7 +43,7 @@ public class EmergencyDetector {
                     "seizure", "convulsion", "fits", "మూర్ఛ", "ఫిట్స్"),
             rule("POISONING", "Possible poisoning or toxin exposure", "విషం లేదా హానికర పదార్థం తిన్న అనుమానం",
                     "poison", "toxin", "chemical ingestion", "విషం", "విష పదార్థ", "రసాయనం తాగ"),
-            rule("BLOAT", "Severe abdominal swelling or bloat", "తీవ్రమైన పొట్ట ఉబ్బరం",
+            rule("BLOAT", "Abdominal swelling or suspected bloat", "పొట్ట ఉబ్బరం అనుమానం",
                     "severe abdominal swelling", "bloat", "distended abdomen", "తీవ్రమైన పొట్ట ఉబ్బర", "పొట్ట ఉబ్బర",
                     "abdominal swelling", "swollen abdomen", "swollen belly",
                     "swollen stomach", "distended belly", "distended stomach",
@@ -78,7 +78,10 @@ public class EmergencyDetector {
             matches.add(RULES.get(1).trigger());
         }
         for (int i = 2; i < RULES.size(); i++) {
-            if (RULES.get(i).matches(observed)) matches.add(RULES.get(i).trigger());
+            TriggerRule rule=RULES.get(i);
+            boolean separatedBloat=rule.trigger().key().equals("BLOAT")
+                    && observed.matches("(?s).*(పొట్ట|కడుపు).{0,50}(ఉబ్బ|వాచ|వాపు).*");
+            if (rule.matches(observed) || separatedBloat) matches.add(rule.trigger());
         }
         return List.copyOf(matches);
     }
@@ -90,7 +93,9 @@ public class EmergencyDetector {
         if ("EMERGENCY_RULES".equals(prior.get("serviceMode")) && prior.get("triggeredObservations") instanceof List<?> labels) {
             for (TriggerRule rule : RULES) {
                 Trigger t = rule.trigger();
-                if (!found.contains(t) && (labels.contains(t.english()) || labels.contains(t.telugu()))) found.add(t);
+                boolean legacyBloat=t.key().equals("BLOAT") && (labels.contains("Severe abdominal swelling or bloat")
+                        || labels.contains("తీవ్రమైన పొట్ట ఉబ్బరం"));
+                if (!found.contains(t) && (labels.contains(t.english()) || labels.contains(t.telugu()) || legacyBloat)) found.add(t);
             }
         }
         return List.copyOf(found);

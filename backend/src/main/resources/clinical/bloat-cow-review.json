@@ -1,0 +1,104 @@
+{
+  "recordType": "PROTOCOL",
+  "topic": "BLOAT",
+  "species": "Cow",
+  "title": "Suspected bovine bloat — unapproved review draft",
+  "content": {
+    "recommendations": [
+      {
+        "key": "00000000-0000-0000-0000-000000000001",
+        "category": "IMMEDIATE",
+        "title": "Avoid stressful movement",
+        "instructionsEn": "If it is safe, keep the animal calm. Avoid rushing or forcing it to walk while arranging urgent veterinary help.",
+        "instructionsTe": "సురక్షితమైతే జంతువును ప్రశాంతంగా ఉంచండి. అత్యవసర పశువైద్య సహాయం ఏర్పాటు చేస్తూ దాన్ని తొందరపెట్టవద్దు, బలవంతంగా నడిపించవద్దు.",
+        "contraindicationsEn": "Stop handling that makes the animal more distressed. Keep people out of harm’s way.",
+        "contraindicationsTe": "జంతువుకు మరింత ఇబ్బంది కలిగించే పనులు ఆపండి. మనుషులను ప్రమాదం నుంచి దూరంగా ఉంచండి.",
+        "restrictionsEn": "First-aid coordination only. Do not prescribe medicines or attempt invasive treatment. Follow a veterinarian’s direct instructions.",
+        "restrictionsTe": "ఇవి ప్రథమ సహాయ సమన్వయ సూచనలు మాత్రమే. మందులు సూచించవద్దు, శరీరంలోకి పరికరాలు పెట్టే చికిత్స చేయవద్దు. పశువైద్యుడి ప్రత్యక్ష సూచనలు పాటించండి.",
+        "sources": [
+          "https://georgiaforages.caes.uga.edu/content/dam/caes-subsite/forages/docs/georgia-cattlemens/2012/GC1203.pdf",
+          "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants"
+        ],
+        "reviewRationale": "UGA cautions that rapid movement can worsen breathing."
+      },
+      {
+        "key": "00000000-0000-0000-0000-000000000002",
+        "category": "AVOID",
+        "title": "Avoid unapproved interventions",
+        "instructionsEn": "Do not attempt invasive procedures or give medicines or liquids by force. Ask a veterinarian before any treatment.",
+        "instructionsTe": "శరీరంలోకి పరికరాలు పెట్టే ప్రయత్నం చేయవద్దు. మందులు లేదా ద్రవాలను బలవంతంగా ఇవ్వవద్దు. ఏ చికిత్సకైనా ముందు పశువైద్యుడిని అడగండి.",
+        "contraindicationsEn": "Stop handling that makes the animal more distressed. Keep people out of harm’s way.",
+        "contraindicationsTe": "జంతువుకు మరింత ఇబ్బంది కలిగించే పనులు ఆపండి. మనుషులను ప్రమాదం నుంచి దూరంగా ఉంచండి.",
+        "restrictionsEn": "First-aid coordination only. Do not prescribe medicines or attempt invasive treatment. Follow a veterinarian’s direct instructions.",
+        "restrictionsTe": "ఇవి ప్రథమ సహాయ సమన్వయ సూచనలు మాత్రమే. మందులు సూచించవద్దు, శరీరంలోకి పరికరాలు పెట్టే చికిత్స చేయవద్దు. పశువైద్యుడి ప్రత్యక్ష సూచనలు పాటించండి.",
+        "sources": [
+          "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants",
+          "https://georgiaforages.caes.uga.edu/content/dam/caes-subsite/forages/docs/georgia-cattlemens/2012/GC1203.pdf"
+        ],
+        "reviewRationale": "Proposed safety boundary. Review independently."
+      },
+      {
+        "key": "00000000-0000-0000-0000-000000000003",
+        "category": "OBSERVE",
+        "title": "Report swelling and breathing",
+        "instructionsEn": "From a safe distance, note where the swelling is, whether it is increasing, and any change in breathing or ability to stand. Tell the veterinarian what you saw.",
+        "instructionsTe": "సురక్షిత దూరం నుంచి వాపు ఎక్కడ ఉందో, పెరుగుతోందో, శ్వాస లేదా నిలబడే తీరులో మార్పు ఉందో గమనించండి. గమనించినవి పశువైద్యుడికి చెప్పండి.",
+        "contraindicationsEn": "Stop handling that makes the animal more distressed. Keep people out of harm’s way.",
+        "contraindicationsTe": "జంతువుకు మరింత ఇబ్బంది కలిగించే పనులు ఆపండి. మనుషులను ప్రమాదం నుంచి దూరంగా ఉంచండి.",
+        "restrictionsEn": "First-aid coordination only. Do not prescribe medicines or attempt invasive treatment. Follow a veterinarian’s direct instructions.",
+        "restrictionsTe": "ఇవి ప్రథమ సహాయ సమన్వయ సూచనలు మాత్రమే. మందులు సూచించవద్దు, శరీరంలోకి పరికరాలు పెట్టే చికిత్స చేయవద్దు. పశువైద్యుడి ప్రత్యక్ష సూచనలు పాటించండి.",
+        "sources": [
+          "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants"
+        ],
+        "reviewRationale": "MSD describes distension, respiratory difficulty and collapse."
+      },
+      {
+        "key": "00000000-0000-0000-0000-000000000004",
+        "category": "OBSERVE",
+        "title": "Report fever separately",
+        "instructionsEn": "Tell the veterinarian that fever was reported along with swelling. If a temperature was already measured, share the value, unit and time. Do not delay the call to collect it.",
+        "instructionsTe": "పొట్ట వాపుతో పాటు జ్వరం ఉందని పశువైద్యుడికి ప్రత్యేకంగా చెప్పండి. ఉష్ణోగ్రత ఇప్పటికే కొలిచితే విలువ, యూనిట్, సమయం చెప్పండి. కొలవడానికి కాల్ ఆలస్యం చేయవద్దు.",
+        "contraindicationsEn": "Stop handling that makes the animal more distressed. Keep people out of harm’s way.",
+        "contraindicationsTe": "జంతువుకు మరింత ఇబ్బంది కలిగించే పనులు ఆపండి. మనుషులను ప్రమాదం నుంచి దూరంగా ఉంచండి.",
+        "restrictionsEn": "First-aid coordination only. Do not prescribe medicines or attempt invasive treatment. Follow a veterinarian’s direct instructions.",
+        "restrictionsTe": "ఇవి ప్రథమ సహాయ సమన్వయ సూచనలు మాత్రమే. మందులు సూచించవద్దు, శరీరంలోకి పరికరాలు పెట్టే చికిత్స చేయవద్దు. పశువైద్యుడి ప్రత్యక్ష సూచనలు పాటించండి.",
+        "sources": [
+          "https://www.msdvetmanual.com/digestive-system/peritonitis/peritonitis-in-animals",
+          "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants"
+        ],
+        "reviewRationale": "Fever and distension can occur in other conditions. Do not infer uncomplicated bloat."
+      },
+      {
+        "key": "00000000-0000-0000-0000-000000000005",
+        "category": "WHEN_NO_VET",
+        "title": "Seek remote veterinary direction",
+        "instructionsEn": "If no veterinarian is nearby, call a government veterinary hospital or another registered veterinarian for urgent telephone guidance and an on-call referral. Do not wait for this chat.",
+        "instructionsTe": "దగ్గరలో పశువైద్యుడు లేకపోతే ప్రభుత్వ పశువైద్యశాలకు లేదా మరో నమోదిత పశువైద్యుడికి ఫోన్ చేసి అత్యవసర సూచనలు, అందుబాటులో ఉన్న వైద్యుడి వివరాలు అడగండి. ఈ చాట్ కోసం వేచి ఉండవద్దు.",
+        "contraindicationsEn": "Stop handling that makes the animal more distressed. Keep people out of harm’s way.",
+        "contraindicationsTe": "జంతువుకు మరింత ఇబ్బంది కలిగించే పనులు ఆపండి. మనుషులను ప్రమాదం నుంచి దూరంగా ఉంచండి.",
+        "restrictionsEn": "First-aid coordination only. Do not prescribe medicines or attempt invasive treatment. Follow a veterinarian’s direct instructions.",
+        "restrictionsTe": "ఇవి ప్రథమ సహాయ సమన్వయ సూచనలు మాత్రమే. మందులు సూచించవద్దు, శరీరంలోకి పరికరాలు పెట్టే చికిత్స చేయవద్దు. పశువైద్యుడి ప్రత్యక్ష సూచనలు పాటించండి.",
+        "sources": [
+          "https://georgiaforages.caes.uga.edu/content/dam/caes-subsite/forages/docs/georgia-cattlemens/2012/GC1203.pdf"
+        ],
+        "reviewRationale": "UGA notes a veterinarian may give telephone guidance. Confirm local availability."
+      },
+      {
+        "key": "00000000-0000-0000-0000-000000000006",
+        "category": "CONTACT_TRANSPORT",
+        "title": "Arrange a safe referral",
+        "instructionsEn": "Ask the veterinarian where the animal can be seen urgently and whether suitable livestock transport can be arranged safely. Tell them if the animal cannot stand or is struggling to breathe.",
+        "instructionsTe": "జంతువును అత్యవసరంగా ఎక్కడ చూపించాలో, సురక్షితమైన పశువుల రవాణా ఏర్పాటు చేయగలరో పశువైద్యుడిని అడగండి. జంతువు నిలబడలేకపోతే లేదా శ్వాస తీసుకోవడంలో ఇబ్బంది ఉంటే చెప్పండి.",
+        "contraindicationsEn": "Stop handling that makes the animal more distressed. Keep people out of harm’s way.",
+        "contraindicationsTe": "జంతువుకు మరింత ఇబ్బంది కలిగించే పనులు ఆపండి. మనుషులను ప్రమాదం నుంచి దూరంగా ఉంచండి.",
+        "restrictionsEn": "First-aid coordination only. Do not prescribe medicines or attempt invasive treatment. Follow a veterinarian’s direct instructions.",
+        "restrictionsTe": "ఇవి ప్రథమ సహాయ సమన్వయ సూచనలు మాత్రమే. మందులు సూచించవద్దు, శరీరంలోకి పరికరాలు పెట్టే చికిత్స చేయవద్దు. పశువైద్యుడి ప్రత్యక్ష సూచనలు పాటించండి.",
+        "sources": [
+          "https://georgiaforages.caes.uga.edu/content/dam/caes-subsite/forages/docs/georgia-cattlemens/2012/GC1203.pdf",
+          "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants"
+        ],
+        "reviewRationale": "Referral logistics proposed for review; sources describe rapid deterioration and breathing difficulty."
+      }
+    ]
+  }
+}

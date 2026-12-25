@@ -101,8 +101,8 @@ const rules = [
   },
   {
     "key": "BLOAT",
-    "en": "Severe abdominal swelling or bloat",
-    "te": "తీవ్రమైన పొట్ట ఉబ్బరం",
+    "en": "Abdominal swelling or suspected bloat",
+    "te": "పొట్ట ఉబ్బరం అనుమానం",
     "terms": [
       "severe abdominal swelling",
       "bloat",
@@ -199,6 +199,7 @@ export function emergencyObservations(form, language = "en") {
   const observed = [...(form.symptoms || []), form.description || ""].join(" ").toLowerCase().replace(/’/g, "\x27").replace(/\s+/g, " ");
   return rules.filter(rule => (rule.key === "BREATHING" && form.breathingNormal === false) ||
     (rule.key === "STANDING" && form.standingNormally === false) ||
+    (rule.key === "BLOAT" && /(పొట్ట|కడుపు).{0,50}(ఉబ్బ|వాచ|వాపు)/u.test(observed)) ||
     rule.terms.some(term => observed.includes(term.toLowerCase())))
     .map(rule => ({ key: rule.key, label: language === "te" ? rule.te : rule.en }));
 }

@@ -81,6 +81,14 @@ public class ClinicalReviewService {
         try { r.contentJson=json.writeValueAsString(d.content()); } catch(Exception e) { throw new IllegalArgumentException("Invalid content"); }
         return records.save(r);
     }
+    /** Review-only template. Reading it never creates or approves a record. */
+    public Map<String,Object> bloatTemplate() {
+        staff();
+        try(var input=new org.springframework.core.io.ClassPathResource("clinical/bloat-cow-review.json").getInputStream()) {
+            @SuppressWarnings("unchecked") Map<String,Object> template=json.readValue(input,Map.class);
+            return template;
+        } catch(java.io.IOException e) { throw new IllegalStateException("Review template unavailable",e); }
+    }
     @Transactional public Map<String,Object> submit(Draft d) {
         staff();return view(make(d,UUID.randomUUID(),1,actor()));
     }

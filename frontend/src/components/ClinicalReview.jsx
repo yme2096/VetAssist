@@ -4,7 +4,8 @@ import {clinicalApi} from '../services/api';
 const medicineFields=['indications','contraindications','concentration','administrationRestrictions','milkWithdrawal','meatWithdrawal','labelReference'];
 const fields=[['instructionsEn','English instructions'],['instructionsTe','Telugu instructions'],['contraindicationsEn','English contraindications'],['contraindicationsTe','Telugu contraindications'],['restrictionsEn','English restrictions'],['restrictionsTe','Telugu restrictions']];
 const labels={administrationRestrictions:'Administration restrictions',milkWithdrawal:'Milk withdrawal from approved label',meatWithdrawal:'Meat withdrawal from approved label',labelReference:'Product label and jurisdiction'};
-const recommendation=()=>({key:crypto.randomUUID(),title:'',instructionsEn:'',instructionsTe:'',contraindicationsEn:'',contraindicationsTe:'',restrictionsEn:'',restrictionsTe:'',sources:[]});
+const categories={IMMEDIATE:'What to do immediately',AVOID:'What not to do',OBSERVE:'What to observe',WHEN_NO_VET:'When a veterinarian is unavailable',CONTACT_TRANSPORT:'Contact and transport'};
+const recommendation=()=>({key:crypto.randomUUID(),category:'IMMEDIATE',title:'',instructionsEn:'',instructionsTe:'',contraindicationsEn:'',contraindicationsTe:'',restrictionsEn:'',restrictionsTe:'',sources:[]});
 const blank=()=>({recordType:'PROTOCOL',topic:'BLOAT',species:'Cow',title:'',content:{recommendations:[recommendation()]}});
 const urls=value=>value.split(/\n/).map(x=>x.trim()).filter(Boolean);
 
@@ -25,18 +26,19 @@ export default function ClinicalReview({reviewer=false}){
      instructionsEn:c.instructionsEn||'',instructionsTe:c.instructionsTe||'',contraindicationsEn:c.contraindicationsEn||'',contraindicationsTe:c.contraindicationsTe||'',sources:c.sources||[]}]};
    setRevision(r.id);setDraft({recordType:r.recordType,topic:r.topic,species:r.species,title:r.title,content:c});window.scrollTo(0,0);
  };
- const template=()=>{let d=blank();d.title='Suspected ruminal bloat — professional review';d.content.recommendations[0].sources=['https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants'];setRevision(null);setDraft(d);setError('')};
+ const template=async()=>{setBusy(true);setError('');try{const {data}=await clinicalApi.bloatTemplate();setRevision(null);setDraft(data);setError('Unapproved draft loaded. Review and correct every item and translation before submission.')}catch(e){setError(e.response?.data?.message||'Could not load the professional draft.')}finally{setBusy(false)}};
  const download=()=>{const blob=new Blob([JSON.stringify({status:'UNAPPROVED PROFESSIONAL DRAFT',...draft},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='vetassist-review-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  return <section className="card clinical-review"><h2>Clinical review</h2>
  <p>Review exact wording in each language. Only independently approved recommendations with both language decisions can be published. Medicines remain in this professional workspace.</p>
  {error&&<p role="alert" className="error">{error}</p>}
- <button type="button" className="button" onClick={template}>Prepare bloat review template</button>
+ <button type="button" className="button" disabled={busy} onClick={template}>Load source-linked bloat review draft</button>
  <form className="auth-form" onSubmit={submit}><h3>{revision?'Correct this version':'Prepare a draft'}</h3>
  <label>Record type<select disabled={!!revision} value={draft.recordType} onChange={e=>{const type=e.target.value;setDraft(type==='PROTOCOL'?blank():{recordType:type,topic:'MEDICINE',species:'Cow',title:'',content:{sources:[]}})}}><option>PROTOCOL</option><option>MEDICINE</option></select></label>
  <label>Topic key<input required disabled={!!revision} value={draft.topic} onChange={e=>update('topic',e.target.value.toUpperCase())}/></label>
  <label>Species<input required disabled={!!revision} value={draft.species} onChange={e=>update('species',e.target.value)}/></label>
  <label>Title<input required value={draft.title} onChange={e=>update('title',e.target.value)}/></label>
  {draft.recordType==='PROTOCOL'?draft.content.recommendations.map((r,i)=><fieldset key={r.key}><legend>Recommendation {i+1}</legend>
+ <label>Response section<select value={r.category||'IMMEDIATE'} onChange={e=>updateRec(i,'category',e.target.value)}>{Object.entries(categories).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
  <label>Review title<input required maxLength={160} value={r.title} onChange={e=>updateRec(i,'title',e.target.value)}/></label>
  {fields.map(([k,label])=><label key={k}>{label}<textarea required maxLength={4000} value={r[k]} onChange={e=>updateRec(i,k,e.target.value)}/></label>)}
  <label>Source URLs, one HTTPS URL per line<textarea required value={r.sources.join('\n')} onChange={e=>updateRec(i,'sources',e.target.value.split('\n'))}/></label>
@@ -52,6 +54,7 @@ export default function ClinicalReview({reviewer=false}){
  {r.recordType==='PROTOCOL'&&Array.isArray(r.content.recommendations)?r.content.recommendations.map((item,i)=>{
    const decisions=(r.recommendationReviews||[]).filter(d=>d.key===item.key);
    return <fieldset key={item.key}><legend>{i+1}. {item.title}</legend>
+    <p>{categories[item.category]||categories.IMMEDIATE}</p>{item.reviewRationale&&<p><strong>Review context </strong>{item.reviewRationale}</p>}
     {fields.map(([k,label])=><p key={k}><strong>{label} </strong>{item[k]}</p>)}
     <ul>{item.sources.map(url=><li key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ul>
     {['en','te'].map(lang=>{const key=r.id+'.'+item.key+'.'+lang,d=decisions.find(x=>x.language===lang);
