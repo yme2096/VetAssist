@@ -23,15 +23,22 @@ public final class ObservationQuestions {
         "skinChange",List.of("Where on the skin did you notice the change?","చర్మంపై మార్పు ఎక్కడ గమనించారు?"),
         "milkChange",List.of("When did the milk amount change compared with usual?","మామూలుతో పోలిస్తే పాల పరిమాణం ఎప్పుడు మారింది?")
     );
+    private static boolean mentions(String text,String pattern){
+        return java.util.regex.Pattern.compile(pattern).matcher(text).find();
+    }
+    private static final String TIMING="(?<![a-z])(?:yesterday|today|since|last night|this morning|hours?|days?|weeks?)(?![a-z])|నిన్న|ఈ రోజు|ఈరోజు|గంటల|రోజుల|వారం";
+    private static final String BREATH="(?<![a-z])(?:breath\\w*|breathe|respirat\\w*|oopiri|upiri)(?![a-z])|శ్వాస|ఊపిరి";
+    private static final String DRINK="(?<![a-z])(?:drink\\w*|water)(?![a-z])|నీరు|తాగ";
     public static Set<String> available(AssessmentRequest r) {
         Set<String> ids = new LinkedHashSet<>(ObservationTopics.questions(r));
         ids.add("change");
-        if (r.duration() == null || r.duration().isBlank() || r.duration().equalsIgnoreCase("unknown")) ids.add("onset");
+        String description=Objects.toString(r.description(),"").toLowerCase(Locale.ROOT);
+        if ((r.duration() == null || r.duration().isBlank() || r.duration().equalsIgnoreCase("unknown")) && !mentions(description,TIMING)) ids.add("onset");
         if (r.eatingStatus() == null || r.eatingStatus().isBlank() || r.eatingStatus().equalsIgnoreCase("unknown")) ids.add("eating");
-        if (r.drinkingStatus() == null || r.drinkingStatus().isBlank() || r.drinkingStatus().equalsIgnoreCase("unknown")) ids.add("drinking");
+        if ((r.drinkingStatus() == null || r.drinkingStatus().isBlank() || r.drinkingStatus().equalsIgnoreCase("unknown")) && !mentions(description,DRINK)) ids.add("drinking");
         if (r.temperature() == null) ids.add("temperature");
         if (r.otherAnimalsAffected() == null) ids.add("others");
-        if (r.breathingNormal() == null) ids.add("breathing");
+        if (r.breathingNormal() == null && !mentions(description,BREATH)) ids.add("breathing");
         return ids;
     }
     public static String text(String id, boolean telugu) {
