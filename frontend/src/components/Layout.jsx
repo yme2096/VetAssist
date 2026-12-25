@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Link,NavLink} from 'react-router-dom';
+import {Link,NavLink,useLocation} from 'react-router-dom';
 import {useLanguage} from '../context/LanguageContext';
 import {useAuth} from '../context/AuthContext';
 import Icon from './Icon';
@@ -13,6 +13,8 @@ const links = {
 export default function Layout({children}) {
   const {language,setLanguage,t}=useLanguage();
   const {user,logout}=useAuth();
+  const location=useLocation();
+  const guestReturn=/^\/guest-cases\/[0-9a-f-]+$/i.test(location.pathname)?'?returnTo='+encodeURIComponent(location.pathname):'';
   const [menuOpen,setMenuOpen]=useState(false);
   const demoOnly=import.meta.env.VITE_DEMO_MODE==='true';
   const roleLinks=user?links[user.role]||[]:[];
@@ -24,7 +26,7 @@ export default function Layout({children}) {
         <button className="menu-toggle" type="button" aria-label={menuOpen?'Close navigation':'Open navigation'} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><Icon name={menuOpen?'close':'menu'}/></button>
         <div className={`header-content${menuOpen?' open':''}`}>
           <nav aria-label="Main navigation">
-            {user?roleLinks.map(([path,key])=>navLink(path,key)):<><NavLink end className={({isActive})=>`nav-link${isActive?' active':''}`} to="/" onClick={()=>setMenuOpen(false)}>{language==='te'?'హోమ్':'Home'}</NavLink><NavLink className={({isActive})=>`nav-link${isActive?' active':''}`} to="/assessment" onClick={()=>setMenuOpen(false)}>{t.healthCheck}</NavLink><NavLink className={({isActive})=>`nav-link${isActive?' active':''}`} to="/vets" onClick={()=>setMenuOpen(false)}>{t.nearby}</NavLink><Link className="nav-link" to="/login?returnTo=%2Fanimals" onClick={()=>setMenuOpen(false)}>{t.manageAnimals}</Link><NavLink className={({isActive})=>`nav-link${isActive?' active':''}`} to="/login" onClick={()=>setMenuOpen(false)}>{t.signIn}</NavLink><Link className="button button-small primary" to="/register" onClick={()=>setMenuOpen(false)}>{t.createAccount}</Link></>}
+            {user?roleLinks.map(([path,key])=>navLink(path,key)):<><NavLink end className={({isActive})=>`nav-link${isActive?' active':''}`} to="/" onClick={()=>setMenuOpen(false)}>{language==='te'?'హోమ్':'Home'}</NavLink><NavLink className={({isActive})=>`nav-link${isActive?' active':''}`} to="/assessment" onClick={()=>setMenuOpen(false)}>{t.healthCheck}</NavLink><NavLink className={({isActive})=>`nav-link${isActive?' active':''}`} to="/vets" onClick={()=>setMenuOpen(false)}>{t.nearby}</NavLink><Link className="nav-link" to="/login?returnTo=%2Fanimals" onClick={()=>setMenuOpen(false)}>{t.manageAnimals}</Link><NavLink className={({isActive})=>`nav-link${isActive?' active':''}`} to={'/login'+guestReturn} onClick={()=>setMenuOpen(false)}>{t.signIn}</NavLink><Link className="button button-small primary" to={'/register'+guestReturn} onClick={()=>setMenuOpen(false)}>{t.createAccount}</Link></>}
           </nav>
           <div className="header-tools">
             {user&&<span className="account-chip"><span className="account-avatar"><Icon name="user" size={16}/></span><span>{user.fullName||user.email}</span></span>}

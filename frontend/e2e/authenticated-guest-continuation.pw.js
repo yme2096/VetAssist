@@ -39,7 +39,7 @@ test('guest claim, authenticated follow-up and reopened history in English and T
    const initial=te?'ఆవు కొద్దిగా మేత తగ్గించింది. నిన్న గమనించాం.':'Synthetic cow has a mild occasional cough since yesterday.';
    const update=te?'ఈ రోజు కూడా మేత కొంచెం తగ్గింది.':'Synthetic update: the cough is still occasional today.';
    await p.locator('#home-description').fill(initial);
-   await p.locator('.care-home-form input[type=checkbox]').check();
+   await p.getByRole('checkbox',{name:/Groq/}).check();
    let posted=response(p,'/api/guest/health-cases');
    await p.getByRole('button',{name:te?'ఆరోగ్య సహాయం పొందండి':'Get Health Assistance'}).click();
    const guest=await posted;expect(guest.status()).toBe(201);
@@ -64,7 +64,7 @@ test('guest claim, authenticated follow-up and reopened history in English and T
      await p.evaluate(()=>localStorage.setItem('vetassist-language','te'));await p.reload();
    }
    await p.getByLabel(te?'కొత్తగా గమనించినది లేదా మార్పు':'Add a new observation or change').fill(update);
-   await p.locator('.case-conversation input[type=checkbox]').check();
+   await p.getByRole('checkbox',{name:/Groq/}).check();
    posted=response(p,'/api/health-assessments/'+id+'/messages');
    await p.getByRole('button',{name:te?'వివరాలు జోడించండి':'Add observation'}).click();
    const follow=await posted;expect(follow.ok()).toBeTruthy();
@@ -73,7 +73,7 @@ test('guest claim, authenticated follow-up and reopened history in English and T
    console.log('Verified response mode',te?'Telugu':'English',body.result.latestFollowUp?.serviceMode||body.result.serviceMode);
    await expect(p.getByText(update,{exact:false}).first()).toBeVisible();
    cases.push({id,initial,update,guestId:guestData.id});
-   await p.evaluate(()=>localStorage.setItem('vetassist-language','en'));
+   await p.evaluate(()=>localStorage.setItem('vetassist-language','en')); await p.reload();
    await logout(p);
    await login(p,account);
    await expect(p).toHaveURL(/\/dashboard$/);
