@@ -1,124 +1,92 @@
 package com.vetassist.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vetassist.dto.AssessmentRequest;
 import org.springframework.stereotype.Component;
+import java.io.InputStream;
+import java.util.*;
+import java.util.regex.Pattern;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-
-/**
- * Fast deterministic screening only. Keep this independent of providers, retrieval, and I/O.
- * These rules flag observations for urgent veterinary review; they do not diagnose.
- */
+/** Deterministic, offline screening. It flags reported signs without diagnosing their cause. */
 @Component
 public class EmergencyDetector {
     public record Trigger(String key, String english, String telugu) {
-        public String label(String language) {
-            return "te".equalsIgnoreCase(language) ? telugu : english;
-        }
+        public String label(String language) { return "te".equalsIgnoreCase(language) ? telugu : english; }
     }
-
-    private static final List<TriggerRule> RULES = List.of(
-            rule("BREATHING", "Breathing difficulty or abnormal breathing", "శ్వాసలో ఇబ్బంది లేదా అసాధారణ శ్వాస",
-                    "difficulty breathing", "breathing difficulty", "shortness of breath", "respiratory distress",
-                    "శ్వాస ఇబ్బంది", "శ్వాస తీసుకోవడం కష్టం", "ఊపిరి ఆడకపోవడం",
-                    "breathing trouble", "trouble breathing", "struggling to breathe",
-                    "struggles to breathe", "cannot breathe", "can't breathe",
-                    "unable to breathe", "gasping", "labored breathing",
-                    "laboured breathing", "mouth breathing", "శ్వాసలో ఇబ్బంది",
-                    "శ్వాస తీసుకోవడంలో ఇబ్బంది", "శ్వాస తీసుకోలేక", "ఊపిరి తీసుకోలేక",
-                    "ఊపిరి ఆడటం లేదు", "ఊపిరి ఆడడం లేదు", "ఊపిరి తీసుకోవడం కష్ట",
-                    "శ్వాస తీసుకోవడం కష్ట"),
-            rule("STANDING", "Unable to stand normally", "సాధారణంగా నిలబడలేకపోవడం",
-                    "inability to stand", "unable to stand", "cannot stand", "నిలబడలేక", "నిలబడలేకపో",
-                    "can't stand", "cannot get up", "can't get up",
-                    "లేవలేక", "నిలబడటం లేదు"),
-            rule("COLLAPSE", "Collapse or loss of consciousness", "కుప్పకూలడం లేదా స్పృహ కోల్పోవడం",
-                    "collapse", "collapsed", "unconscious", "unresponsive", "కుప్పకూల", "స్పృహ కోల్పో"),
-            rule("BLEEDING", "Severe or uncontrolled bleeding", "తీవ్రమైన లేదా ఆగని రక్తస్రావం",
-                    "severe bleeding", "uncontrolled bleeding", "తీవ్ర రక్తస్రావ", "ఆగని రక్తస్రావ"),
-            rule("SEIZURE", "Seizure or convulsion", "మూర్ఛ లేదా ఫిట్స్",
-                    "seizure", "convulsion", "fits", "మూర్ఛ", "ఫిట్స్"),
-            rule("POISONING", "Possible poisoning or toxin exposure", "విషం లేదా హానికర పదార్థం తిన్న అనుమానం",
-                    "poison", "toxin", "chemical ingestion", "విషం", "విష పదార్థ", "రసాయనం తాగ"),
-            rule("BLOAT", "Abdominal swelling or suspected bloat", "పొట్ట ఉబ్బరం అనుమానం",
-                    "severe abdominal swelling", "bloat", "distended abdomen", "తీవ్రమైన పొట్ట ఉబ్బర", "పొట్ట ఉబ్బర",
-                    "abdominal swelling", "swollen abdomen", "swollen belly",
-                    "swollen stomach", "distended belly", "distended stomach",
-                    "abdomen is swollen", "stomach is swollen", "belly is swollen",
-                    "left flank is swollen", "swollen left flank", "swelling of the left flank",
-                    "left side is swollen", "left side is bulging", "ruminal tympany",
-                    "పొట్ట ఉబ్బ", "కడుపు ఉబ్బ", "కడుపు బాగా ఉబ్బ",
-                    "పొట్ట బాగా ఉబ్బ", "పొట్ట బాగా వాచ", "కడుపు వాచ",
-                    "పొట్ట వాచ", "ఎడమ వైపు ఉబ్బ", "ఎడమవైపు ఉబ్బ"),
-            rule("INJURY", "Severe injury or trauma", "తీవ్రమైన గాయం",
-                    "severe injury", "major trauma", "serious injury", "తీవ్రమైన గాయం", "పెద్ద గాయం"),
-            rule("WEAKNESS", "Extreme weakness", "తీవ్రమైన నీరసం",
-                    "extreme weakness", "profound weakness", "తీవ్ర నీరసం", "చాలా నీరస"),
-            rule("ABNORMAL_BEHAVIOR", "Sudden abnormal behavior or severe distress", "ఆకస్మిక అసాధారణ ప్రవర్తన లేదా తీవ్రమైన ఇబ్బంది",
-                    "abnormal behavior", "sudden behavior change", "severe distress", "ఆకస్మిక అసాధారణ ప్రవర్తన"),
-            rule("OUTBREAK", "Similar severe signs in multiple animals", "అనేక జంతువుల్లో ఒకే తీవ్రమైన లక్షణాలు",
-                    "contagious outbreak", "several animals", "multiple animals", "many animals sick",
-                    "అనేక జంతువులు", "చాలా జంతువులకు"),
-            rule("SUDDEN_DEATH", "Sudden animal death reported", "ఆకస్మిక జంతు మరణం నివేదించబడింది",
-                    "sudden death", "died suddenly", "ఆకస్మిక మరణ", "అకస్మాత్తుగా చన")
-    );
-
+    private record RuleData(String key,String en,String te,List<String> terms,List<String> patterns) {}
+    private record Spec(List<RuleData> rules,String negationBefore,String negationAfter,
+                        String historicBefore,String resolvedAfter,String pastTime) {}
+    private record Rule(Trigger trigger,List<Pattern> patterns) {}
+    private static final int FLAGS=Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
+    private static final Spec SPEC=load();
+    private static final List<Rule> RULES=SPEC.rules().stream().map(r -> {
+        List<Pattern> patterns=new ArrayList<>();
+        for(String term:r.terms()) {
+            String t=term.toLowerCase(Locale.ROOT);
+            String before=asciiWord(t.charAt(0))?"(?<![a-z0-9])":"";
+            String after=asciiWord(t.charAt(t.length()-1))?"(?![a-z0-9])":"";
+            patterns.add(Pattern.compile(before+Pattern.quote(t)+after,FLAGS));
+        }
+        r.patterns().forEach(p->patterns.add(Pattern.compile(p,FLAGS)));
+        return new Rule(new Trigger(r.key(),r.en(),r.te()),List.copyOf(patterns));
+    }).toList();
+    private static final Pattern BEFORE=Pattern.compile(SPEC.negationBefore(),FLAGS);
+    private static final Pattern AFTER=Pattern.compile(SPEC.negationAfter(),FLAGS);
+    private static final Pattern HISTORIC=Pattern.compile(SPEC.historicBefore(),FLAGS);
+    private static final Pattern RESOLVED=Pattern.compile(SPEC.resolvedAfter(),FLAGS);
+    private static final Pattern PAST=Pattern.compile(SPEC.pastTime(),FLAGS);
+    private static Spec load() {
+        try(InputStream in=EmergencyDetector.class.getResourceAsStream("/emergency-rules.json")) {
+            if(in==null)throw new IllegalStateException("Missing emergency screening rules");
+            return new ObjectMapper().readValue(in,Spec.class);
+        }catch(Exception ex){throw new ExceptionInInitializerError(ex);}
+    }
+    private static boolean asciiWord(char c){return c>='a'&&c<='z'||c>='0'&&c<='9';}
+    private static String normalize(String s){
+        return Objects.toString(s,"").toLowerCase(Locale.ROOT).replace('’','\'')
+                .replace('\n',';').replace('\r',';').replaceAll("\\s+"," ");
+    }
+    private static boolean matches(Rule rule,String text) {
+        String[] clauses=text.split("(?<=[.!?;,])|\\b(?:but|however)\\b");
+        for(String clause:clauses) for(Pattern pattern:rule.patterns()) {
+            var match=pattern.matcher(clause);
+            while(match.find()) {
+                String prefix=clause.substring(0,match.start());
+                String suffix=clause.substring(match.end());
+                if(BEFORE.matcher(prefix).find() || AFTER.matcher(suffix).find())continue;
+                // A past event is excluded only with explicit distant history or recovery.
+                String throughMatch=prefix+match.group();
+                boolean past=HISTORIC.matcher(throughMatch).find() && List.of("since","still","now","currently").stream().noneMatch(clause::contains);
+                boolean historical=past && PAST.matcher(clause).find();
+                boolean resolved=past && RESOLVED.matcher(text.substring(text.indexOf(clause)+clause.length())).find();
+                if(historical || resolved)continue;
+                return true;
+            }
+        }
+        return false;
+    }
     public List<Trigger> triggeredObservations(AssessmentRequest request) {
-        String observed = (String.join(" ", Optional.ofNullable(request.symptoms()).orElse(List.of()))
-                + " " + Optional.ofNullable(request.description()).orElse(""))
-                .toLowerCase(Locale.ROOT).replace("’", "'").replaceAll("\\s+", " ");
-        List<Trigger> matches = new ArrayList<>();
-        if (Boolean.FALSE.equals(request.breathingNormal()) || RULES.get(0).matches(observed)) {
-            matches.add(RULES.get(0).trigger());
+        String observed=normalize(String.join(";",Optional.ofNullable(request.symptoms()).orElse(List.of()))
+                +";"+Objects.toString(request.description(),""));
+        List<Trigger> found=new ArrayList<>();
+        for(Rule rule:RULES) {
+            boolean structured=rule.trigger().key().equals("BREATHING")&&Boolean.FALSE.equals(request.breathingNormal())
+                    ||rule.trigger().key().equals("STANDING")&&Boolean.FALSE.equals(request.standingNormally());
+            if(structured || matches(rule,observed))found.add(rule.trigger());
         }
-        if (Boolean.FALSE.equals(request.standingNormally()) || RULES.get(1).matches(observed)) {
-            matches.add(RULES.get(1).trigger());
-        }
-        for (int i = 2; i < RULES.size(); i++) {
-            TriggerRule rule=RULES.get(i);
-            boolean separatedBloat=rule.trigger().key().equals("BLOAT")
-                    && observed.matches("(?s).*(పొట్ట|కడుపు).{0,50}(ఉబ్బ|వాచ|వాపు).*");
-            if (rule.matches(observed) || separatedBloat) matches.add(rule.trigger());
-        }
-        return List.copyOf(matches);
+        return List.copyOf(found);
     }
-
-
-    // Keep earlier warning signs when a long conversation exceeds the bounded assessment description.
-    public List<Trigger> caseTriggers(AssessmentRequest request, java.util.Map<String,Object> prior) {
-        List<Trigger> found = new ArrayList<>(triggeredObservations(request));
-        if ("EMERGENCY_RULES".equals(prior.get("serviceMode")) && prior.get("triggeredObservations") instanceof List<?> labels) {
-            for (TriggerRule rule : RULES) {
-                Trigger t = rule.trigger();
-                boolean legacyBloat=t.key().equals("BLOAT") && (labels.contains("Severe abdominal swelling or bloat")
-                        || labels.contains("తీవ్రమైన పొట్ట ఉబ్బరం"));
-                if (!found.contains(t) && (labels.contains(t.english()) || labels.contains(t.telugu()) || legacyBloat)) found.add(t);
+    // Preserve prior emergency signs across bounded conversation descriptions.
+    public List<Trigger> caseTriggers(AssessmentRequest request,Map<String,Object> prior) {
+        List<Trigger> found=new ArrayList<>(triggeredObservations(request));
+        if("EMERGENCY_RULES".equals(prior.get("serviceMode")) && prior.get("triggeredObservations") instanceof List<?> labels) {
+            for(Rule rule:RULES) {
+                Trigger t=rule.trigger();
+                boolean legacy=t.key().equals("BLOAT")&&(labels.contains("Severe abdominal swelling or bloat")||labels.contains("తీవ్రమైన పొట్ట ఉబ్బరం"));
+                if(!found.contains(t)&&(labels.contains(t.english())||labels.contains(t.telugu())||legacy))found.add(t);
             }
         }
         return List.copyOf(found);
     }
-
-    public boolean isEmergency(AssessmentRequest request) {
-        return !triggeredObservations(request).isEmpty();
-    }
-
-    private static TriggerRule rule(String key, String english, String telugu, String... terms) {
-        return new TriggerRule(new Trigger(key, english, telugu), terms);
-    }
-
-    private record TriggerRule(Trigger trigger, List<String> terms) {
-        private TriggerRule(Trigger trigger, String... terms) {
-            this(trigger, List.of(terms));
-        }
-
-        boolean matches(String observed) {
-            for (String term : terms) {
-                if (observed.contains(term.toLowerCase(Locale.ROOT))) return true;
-            }
-            return false;
-        }
-    }
+    public boolean isEmergency(AssessmentRequest request){return !triggeredObservations(request).isEmpty();}
 }

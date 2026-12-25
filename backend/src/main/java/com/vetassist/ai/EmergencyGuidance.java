@@ -85,8 +85,14 @@ public final class EmergencyGuidance {
                 ? "జ్వరం కొలిచారా? కొలిచిన విలువ, యూనిట్, సమయం మీకు తెలుసా?"
                 : "Was the temperature measured? If so, what were the value, unit and time?");
         if (keys.contains("BREATHING")) questions.add(telugu
-                ? "శ్వాసలో ఇబ్బంది ఎప్పుడు మొదలైంది? ఇది వేగంగా తీవ్రమవుతోందా?"
-                : "When did the breathing difficulty begin, and is it worsening quickly?");
+                ? "జంతువు ఇప్పుడు సాధారణంగా శ్వాస తీసుకుంటోందా? మార్పు ఎప్పుడు మొదలైంది?"
+                : "Is the animal breathing normally right now? When did the change begin?");
+        if (keys.contains("CHOKING")) questions.add(telugu
+                ? "గొంతులో ఏదైనా ఇరుక్కున్నట్లు ఎప్పుడు గమనించారు?"
+                : "When did you first notice the possible choking?");
+        if (keys.contains("CALVING")) questions.add(telugu
+                ? "ప్రసవ ప్రయత్నం ఎప్పుడు మొదలైంది? మీరు ఏ మార్పులు గమనించారు?"
+                : "When did the calving effort begin, and what changes have you observed?");
         if (keys.contains("POISONING")) questions.add(telugu
                 ? "ఏ పదార్థం తిన్నదో లేదా తాకిందో, ఎప్పుడు జరిగిందో మీకు తెలుసా? ప్యాకేజీ ఉంటే ఉంచండి."
                 : "Do you know what substance was eaten or contacted, and when? Keep its package if available.");

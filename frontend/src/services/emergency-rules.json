@@ -1,0 +1,267 @@
+{
+  "rules": [
+    {
+      "key": "BREATHING",
+      "en": "Breathing difficulty or abnormal breathing",
+      "te": "శ్వాసలో ఇబ్బంది లేదా అసాధారణ శ్వాస",
+      "terms": [
+        "difficulty breathing",
+        "breathing difficulty",
+        "shortness of breath",
+        "respiratory distress",
+        "శ్వాస ఇబ్బంది",
+        "శ్వాస తీసుకోవడం కష్టం",
+        "ఊపిరి ఆడకపోవడం",
+        "breathing trouble",
+        "trouble breathing",
+        "struggling to breathe",
+        "struggles to breathe",
+        "cannot breathe",
+        "can't breathe",
+        "unable to breathe",
+        "gasping",
+        "labored breathing",
+        "laboured breathing",
+        "mouth breathing",
+        "శ్వాసలో ఇబ్బంది",
+        "శ్వాస తీసుకోవడంలో ఇబ్బంది",
+        "శ్వాస తీసుకోలేక",
+        "ఊపిరి తీసుకోలేక",
+        "ఊపిరి ఆడటం లేదు",
+        "ఊపిరి ఆడడం లేదు",
+        "ఊపిరి తీసుకోవడం కష్ట",
+        "శ్వాస తీసుకోవడం కష్ట"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:not|isn't|is not|aint|ain't|wasn't|was not)\\s+(?:(?:taking|take|getting|get)\\s+(?:a\\s+)?)?(?:breath(?:e|es|ing)?|breathng|breating|brething|breth|brethe|breathe)(?![a-z0-9])",
+        "(?<![a-z0-9])(?:no|stopped|stopping|ceased|has stopped)\\s+(?:breathing|breath|brething)(?![a-z0-9])(?!\\s+(?:difficult(?:y|ies)|troubles?|problems?|issues?))",
+        "(?<![a-z0-9])(?:breath(?:e|ing)?|brething|breating)\\s+(?:has\\s+|is\\s+)?(?:stopped|ceased|abnormal|irregular|strange|weird|difficult)(?![a-z0-9])",
+        "(?<![a-z0-9])(?:can\\s*not|cant|can't|can’t|unable to|struggl?ing to|strugles to|struggles to|hard to|difficult to|strugling to)\\s+(?:breathe|breath|brethe|breath[e]?)(?![a-z0-9])",
+        "(?<![a-z0-9])(?:not sure|unsure|can't tell|cant tell|cannot tell)\\s+(?:if|whether)\\s+(?:it|she|he|the cow|my cow|the animal)\\s+(?:is\\s+)?breath(?:ing|es|e)?(?![a-z0-9])",
+        "(?<![a-z0-9])(?:oopiri|upiri|oopri|oopiru|oopiri ni|swasa|shwasa)\\s+(?:raavatledu|ravataledu|ravathledu|raavatle|raaledu|raad(u|am ledu)|aadatledu|adatledu|aada tledu|teesukovadam ledu|tisukovadam ledu|teesukoleka|adadu)(?![a-z0-9])",
+        "ఊపిరి తీసుకోవడం లేదు|ఊపిరి తీసుకోడం లేదు|శ్వాస తీసుకోవడం లేదు|శ్వాస తీసుకోడం లేదు|ఊపిరి రావడం లేదు|ఊపిరి ఆడట్లేదు|శ్వాస ఆడటం లేదు|శ్వాస ఆగింది|ఊపిరి ఆగింది",
+        "(?<![a-z0-9])(?:no longer breathing|breathing (?:is )?not normal|breathing (?:seems|looks|sounds) (?:odd|weird|wrong|abnormal)|is (?:it|she|he|my cow|the cow) breathing\\?)(?![a-z0-9])",
+        "(?<![a-z0-9])(?:not sure|unsure)\\s+(?:if|whether)\\s+breathing(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "STANDING",
+      "en": "Unable to stand normally",
+      "te": "సాధారణంగా నిలబడలేకపోవడం",
+      "terms": [
+        "inability to stand",
+        "unable to stand",
+        "cannot stand",
+        "నిలబడలేక",
+        "నిలబడలేకపో",
+        "can't stand",
+        "cannot get up",
+        "can't get up",
+        "లేవలేక",
+        "నిలబడటం లేదు"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:not able to stand|can ?not stand|cant stand|won't get up|won't stand|not getting up|can't stand up)(?![a-z0-9])",
+        "లేచినిలబడలేక|లేవడం లేదు|నిలబడలేకపోతోంది",
+        "(?<![a-z0-9])(?:nilabadalekapothundi|nilabadalekapotundi|nilabadaleka|levakalekapothundi)(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "COLLAPSE",
+      "en": "Collapse or loss of consciousness",
+      "te": "కుప్పకూలడం లేదా స్పృహ కోల్పోవడం",
+      "terms": [
+        "collapse",
+        "collapsed",
+        "unconscious",
+        "unresponsive",
+        "కుప్పకూల",
+        "స్పృహ కోల్పో"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:passed out|fainted|not conscious|lost consciousness|loss of consciousness|not responding|lying unresponsive)(?![a-z0-9])",
+        "స్పృహ లేదు|స్పృహ కోల్పోయింది|చలనం లేదు"
+      ]
+    },
+    {
+      "key": "BLEEDING",
+      "en": "Severe or uncontrolled bleeding",
+      "te": "తీవ్రమైన లేదా ఆగని రక్తస్రావం",
+      "terms": [
+        "severe bleeding",
+        "uncontrolled bleeding",
+        "తీవ్ర రక్తస్రావ",
+        "ఆగని రక్తస్రావ"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:bleeding (?:heavily|a lot|won't stop|will not stop|not stopping)|blood (?:won't stop|will not stop))(?![a-z0-9])",
+        "రక్తం ఆగడం లేదు|రక్తం బాగా కారుతోంది",
+        "(?<![a-z0-9])raktam\\s+(?:baga\\s+)?(?:kaarutondi|karutondi|aagadam ledu)(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "SEIZURE",
+      "en": "Seizure or convulsion",
+      "te": "మూర్ఛ లేదా ఫిట్స్",
+      "terms": [
+        "seizure",
+        "convulsion",
+        "fits",
+        "మూర్ఛ",
+        "ఫిట్స్"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:seizures?|convuls(?:ion|ions|ing)|having fits)(?![a-z0-9])",
+        "(?<![a-z0-9])fits\\s+(?:vastunnayi|vasthunnayi)(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "POISONING",
+      "en": "Possible poisoning or toxin exposure",
+      "te": "విషం లేదా హానికర పదార్థం తిన్న అనుమానం",
+      "terms": [
+        "poison",
+        "toxin",
+        "chemical ingestion",
+        "విషం",
+        "విష పదార్థ",
+        "రసాయనం తాగ"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:poison(?:ed|ing)?|toxic (?:plant|substance)|pesticide ingestion)(?![a-z0-9])",
+        "విషం తింది|విషం తిన్న|పురుగుమందు తాగ",
+        "(?<![a-z0-9])(?:visham|vishamu)\\s+(?:tinindi|tinnadi|thindi|taagindi)(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "BLOAT",
+      "en": "Abdominal swelling or suspected bloat",
+      "te": "పొట్ట ఉబ్బరం అనుమానం",
+      "terms": [
+        "severe abdominal swelling",
+        "bloat",
+        "distended abdomen",
+        "తీవ్రమైన పొట్ట ఉబ్బర",
+        "పొట్ట ఉబ్బర",
+        "abdominal swelling",
+        "swollen abdomen",
+        "swollen belly",
+        "swollen stomach",
+        "distended belly",
+        "distended stomach",
+        "abdomen is swollen",
+        "stomach is swollen",
+        "belly is swollen",
+        "left flank is swollen",
+        "swollen left flank",
+        "swelling of the left flank",
+        "left side is swollen",
+        "left side is bulging",
+        "ruminal tympany",
+        "పొట్ట ఉబ్బ",
+        "కడుపు ఉబ్బ",
+        "కడుపు బాగా ఉబ్బ",
+        "పొట్ట బాగా ఉబ్బ",
+        "పొట్ట బాగా వాచ",
+        "కడుపు వాచ",
+        "పొట్ట వాచ",
+        "ఎడమ వైపు ఉబ్బ",
+        "ఎడమవైపు ఉబ్బ"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:bloat(?:ed|ing)?|(?:belly|stomach|abdomen|flank|left side)\\s+(?:is|has|looks|very|badly|getting|got|was|is getting)\\s+(?:badly |very )?(?:swollen|swelling|distended|bulging|bloated))(?![a-z0-9])",
+        "(?:పొట్ట|కడుపు).{0,50}(?:ఉబ్బ|వాచ|వాపు)",
+        "(?<![a-z0-9])(?:kadupu|kudupu|potta)\\s+(?:baga\\s+)?(?:ubbi(?:ndi|poyindi)?|ubbindi|ubbindi|vaachindi|vachindi)(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "INJURY",
+      "en": "Severe injury or trauma",
+      "te": "తీవ్రమైన గాయం",
+      "terms": [
+        "severe injury",
+        "major trauma",
+        "serious injury",
+        "తీవ్రమైన గాయం",
+        "పెద్ద గాయం"
+      ],
+      "patterns": []
+    },
+    {
+      "key": "WEAKNESS",
+      "en": "Extreme weakness",
+      "te": "తీవ్రమైన నీరసం",
+      "terms": [
+        "extreme weakness",
+        "profound weakness",
+        "తీవ్ర నీరసం",
+        "చాలా నీరస"
+      ],
+      "patterns": []
+    },
+    {
+      "key": "ABNORMAL_BEHAVIOR",
+      "en": "Sudden abnormal behavior or severe distress",
+      "te": "ఆకస్మిక అసాధారణ ప్రవర్తన లేదా తీవ్రమైన ఇబ్బంది",
+      "terms": [
+        "abnormal behavior",
+        "sudden behavior change",
+        "severe distress",
+        "ఆకస్మిక అసాధారణ ప్రవర్తన"
+      ],
+      "patterns": []
+    },
+    {
+      "key": "OUTBREAK",
+      "en": "Similar severe signs in multiple animals",
+      "te": "అనేక జంతువుల్లో ఒకే తీవ్రమైన లక్షణాలు",
+      "terms": [
+        "contagious outbreak",
+        "many animals sick"
+      ],
+      "patterns": [
+        "(?<![a-z0-9])(?:many|several|multiple) animals (?:are |have become |look )?(?:sick|ill|severely ill)(?![a-z0-9])",
+        "(?:అనేక జంతువులు|చాలా జంతువులకు).{0,30}(?:అనారోగ్యం|అస్వస్థత|జబ్బు)"
+      ]
+    },
+    {
+      "key": "SUDDEN_DEATH",
+      "en": "Sudden animal death reported",
+      "te": "ఆకస్మిక జంతు మరణం నివేదించబడింది",
+      "terms": [
+        "sudden death",
+        "died suddenly",
+        "ఆకస్మిక మరణ",
+        "అకస్మాత్తుగా చన"
+      ],
+      "patterns": []
+    },
+    {
+      "key": "CHOKING",
+      "en": "Choking or inability to swallow",
+      "te": "గొంతులో అడ్డంకి లేదా మింగలేకపోవడం",
+      "terms": [],
+      "patterns": [
+        "(?<![a-z0-9])(?:chok(?:e|es|ed|ing)|(?:food|something) (?:is )?stuck in (?:its |her |his |the )?throat|unable to swallow|cannot swallow|can't swallow)(?![a-z0-9])",
+        "గొంతులో అడ్డం|గొంతులో ఇరుక్క|మింగలేక",
+        "(?<![a-z0-9])gonthulo\\s+(?:irukkundi|irukkupoyindi)(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "CALVING",
+      "en": "Difficult calving",
+      "te": "కష్టమైన ప్రసవం",
+      "terms": [],
+      "patterns": [
+        "(?<![a-z0-9])(?:difficult (?:calving|birth|labou?r)|calf (?:is )?stuck|stuck calf|not progressing in labou?r|straining (?:to calve|in labou?r) (?:for hours|with no progress))(?![a-z0-9])",
+        "దూడ ఇరుక్క|ప్రసవం కావడం లేదు|ప్రసవంలో ఇబ్బంది",
+        "(?<![a-z0-9])dooda\\s+(?:irukkundi|irukkupoyindi)(?![a-z0-9])"
+      ]
+    }
+  ],
+  "negationBefore": "(?:\\b(?:no|not|never|without|denies|no longer)\\s+(?:(?:any|a|an|signs? of|evidence of|having|showing|suspected)\\s+)*)$",
+  "negationAfter": "^\\s*(?:లేదు|లేవు|లేదని|తినలేదు|తాగలేదు|ledu\\b|lEdu\\b|is absent\\b|was ruled out\\b)",
+  "historicBefore": "(?:\\b(?:was|were|had|previously|used to|last year|in the past)\\b|గతంలో|గత సంవత్సరం)",
+  "resolvedAfter": "(?:\\b(?:now|currently|today)\\s+(?:is\\s+|it is\\s+|she is\\s+|he is\\s+)?(?:breathing normally|breathing normal|fine|normal|recovered|no (?:signs|symptoms|issues|problems))\\b|\\b(?:fully recovered|has resolved|has stopped and is normal)\\b|ఇప్పుడు (?:బాగుంది|సాధారణంగా|శ్వాస మామూలుగా))",
+  "pastTime": "(?:\\b(?:last year|years? ago|in the past|previously|used to)\\b|గత సంవత్సరం|గతంలో)"
+}

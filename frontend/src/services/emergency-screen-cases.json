@@ -1,0 +1,452 @@
+[
+  {
+    "text": "My cow is not taking breath",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "My cow is not breathing",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "She cannot breathe",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Breathing stopped",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Struggling to breathe",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "My cow aint brething",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Cow is not breating",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "She is strugling to breathe",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Oopiri adatledu",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Upiri raavatledu",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "ఊపిరి తీసుకోవడం లేదు",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "శ్వాస తీసుకోవడం లేదు",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Cow ki ఊపిరి ఆడటం లేదు",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Not sure if she is breathing",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Is my cow breathing?",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Breathing seems weird",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "She is breathing normally",
+    "keys": []
+  },
+  {
+    "text": "No breathing difficulty",
+    "keys": []
+  },
+  {
+    "text": "Not struggling to breathe",
+    "keys": []
+  },
+  {
+    "text": "She was not breathing last year; now breathing normally",
+    "keys": []
+  },
+  {
+    "text": "She was not breathing but now breathing normally",
+    "keys": []
+  },
+  {
+    "text": "She was breathing normally but now cannot breathe",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Not breathing since last night",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "No bloat but now not breathing",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Her left flank is swollen",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "Cow stomach is badly swollen",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "Severe abdominal swelling",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "Her stomach is bloated",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "ఆవు కడుపు బాగా ఉబ్బింది",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "Kadupu baga ubbindi",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "No bloat today",
+    "keys": []
+  },
+  {
+    "text": "She had bloat last year",
+    "keys": []
+  },
+  {
+    "text": "The cow is choking",
+    "keys": [
+      "CHOKING"
+    ]
+  },
+  {
+    "text": "Something stuck in her throat",
+    "keys": [
+      "CHOKING"
+    ]
+  },
+  {
+    "text": "గొంతులో ఇరుక్కుంది",
+    "keys": [
+      "CHOKING"
+    ]
+  },
+  {
+    "text": "Gonthulo irukkundi",
+    "keys": [
+      "CHOKING"
+    ]
+  },
+  {
+    "text": "No choking or coughing",
+    "keys": []
+  },
+  {
+    "text": "She collapsed",
+    "keys": [
+      "COLLAPSE"
+    ]
+  },
+  {
+    "text": "Cow is unconscious",
+    "keys": [
+      "COLLAPSE"
+    ]
+  },
+  {
+    "text": "She is not responding",
+    "keys": [
+      "COLLAPSE"
+    ]
+  },
+  {
+    "text": "ఆవు స్పృహ కోల్పోయింది",
+    "keys": [
+      "COLLAPSE"
+    ]
+  },
+  {
+    "text": "Not unconscious",
+    "keys": []
+  },
+  {
+    "text": "Cow cannot stand",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "She is not getting up",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "ఆవు నిలబడటం లేదు",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "Nilabadalekapotundi",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "She can stand normally",
+    "keys": []
+  },
+  {
+    "text": "Severe bleeding",
+    "keys": [
+      "BLEEDING"
+    ]
+  },
+  {
+    "text": "Bleeding won't stop",
+    "keys": [
+      "BLEEDING"
+    ]
+  },
+  {
+    "text": "రక్తం ఆగడం లేదు",
+    "keys": [
+      "BLEEDING"
+    ]
+  },
+  {
+    "text": "Raktam baga kaarutondi",
+    "keys": [
+      "BLEEDING"
+    ]
+  },
+  {
+    "text": "No severe bleeding",
+    "keys": []
+  },
+  {
+    "text": "She is having seizures",
+    "keys": [
+      "SEIZURE"
+    ]
+  },
+  {
+    "text": "Cow has fits",
+    "keys": [
+      "SEIZURE"
+    ]
+  },
+  {
+    "text": "ఆవుకు ఫిట్స్ వచ్చాయి",
+    "keys": [
+      "SEIZURE"
+    ]
+  },
+  {
+    "text": "Fits vastunnayi",
+    "keys": [
+      "SEIZURE"
+    ]
+  },
+  {
+    "text": "No seizures",
+    "keys": []
+  },
+  {
+    "text": "She had seizures last year",
+    "keys": []
+  },
+  {
+    "text": "Possible poisoning",
+    "keys": [
+      "POISONING"
+    ]
+  },
+  {
+    "text": "Cow ate poison",
+    "keys": [
+      "POISONING"
+    ]
+  },
+  {
+    "text": "విషం తింది",
+    "keys": [
+      "POISONING"
+    ]
+  },
+  {
+    "text": "Visham tinindi",
+    "keys": [
+      "POISONING"
+    ]
+  },
+  {
+    "text": "No signs of poisoning",
+    "keys": []
+  },
+  {
+    "text": "The calf is stuck",
+    "keys": [
+      "CALVING"
+    ]
+  },
+  {
+    "text": "Difficult calving",
+    "keys": [
+      "CALVING"
+    ]
+  },
+  {
+    "text": "ప్రసవం కావడం లేదు",
+    "keys": [
+      "CALVING"
+    ]
+  },
+  {
+    "text": "Dooda irukkupoyindi",
+    "keys": [
+      "CALVING"
+    ]
+  },
+  {
+    "text": "No difficult calving",
+    "keys": []
+  },
+  {
+    "text": "Occasional cough since yesterday",
+    "keys": []
+  },
+  {
+    "text": "Reduced appetite and normal breathing",
+    "keys": []
+  },
+  {
+    "text": "జంతువు కొంచెం మేత తగ్గించింది",
+    "keys": []
+  },
+  {
+    "text": "Mild limping today",
+    "keys": []
+  },
+  {
+    "text": "Cow has fever and swollen belly",
+    "keys": [
+      "BLOAT"
+    ]
+  },
+  {
+    "text": "No seizures, but she cannot breathe",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "No breathing difficulties",
+    "keys": []
+  },
+  {
+    "text": "No breathing problems",
+    "keys": []
+  },
+  {
+    "text": "My cow is not taking a breth",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "Several animals are sick",
+    "keys": [
+      "OUTBREAK"
+    ]
+  },
+  {
+    "text": "Contagious outbreak",
+    "keys": [
+      "OUTBREAK"
+    ]
+  },
+  {
+    "text": "She was not breathing since last year and is still not breathing",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "She was walking earlier but now is not breathing",
+    "keys": [
+      "BREATHING"
+    ]
+  },
+  {
+    "text": "She had seizures last year but is having seizures now",
+    "keys": [
+      "SEIZURE"
+    ]
+  }
+]
