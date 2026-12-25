@@ -7,7 +7,7 @@ import {LanguageProvider} from '../context/LanguageContext';
 
 vi.mock('../context/AuthContext',()=>({useAuth:()=>({user:{role:'FARMER'}})}));
 vi.mock('../services/api',()=>({
- assessmentApi:{get:vi.fn(),message:vi.fn(),status:vi.fn(),reviewedPrecautions:vi.fn().mockResolvedValue({data:{precautions:[],sources:[]}}),emergencyExplanation:vi.fn()},
+ assessmentApi:{get:vi.fn(),followup:vi.fn(),message:vi.fn(),status:vi.fn(),reviewedPrecautions:vi.fn().mockResolvedValue({data:{precautions:[],sources:[]}}),emergencyExplanation:vi.fn()},
  emergencyApi:{list:vi.fn().mockResolvedValue({data:[]}),escalate:vi.fn()},
  vetApi:{nearby:vi.fn()}
 }));
@@ -62,13 +62,13 @@ describe('assessment result experience',()=>{
 
  it('reopens the saved conversation and persists a new observation',async()=>{
   assessmentApi.get.mockResolvedValue({data:{id:42,animalName:'Lakshmi',animalType:'Cow',symptoms:['Cough'],riskLevel:'MODERATE',vetRecommendation:'RECOMMENDED',emergency:false,result:{serviceMode:'DEMO_RULE_BASED',summary:'Your observations were saved.',caseStatus:'ONGOING',conversationMessages:[{sender:'FARMER',body:'Cow — Cough',createdAt:'2026-01-01T00:00:00Z'}]}}});
-  assessmentApi.message.mockResolvedValue({data:{id:42,emergency:false,result:{serviceMode:'AI_NOT_CONFIGURED',summary:'Your update is recorded.',caseStatus:'ONGOING'},messages:[{sender:'FARMER',body:'Cow — Cough'},{sender:'FARMER',body:'Cough continues today'},{sender:'ASSISTANT',body:'Your update is recorded.'}]}});
+  assessmentApi.followup.mockResolvedValue({data:{id:42,emergency:false,result:{serviceMode:'AI_NOT_CONFIGURED',summary:'Your update is recorded.',caseStatus:'ONGOING'},messages:[{sender:'FARMER',body:'Cow — Cough'},{sender:'FARMER',body:'Cough continues today'},{sender:'ASSISTANT',body:'Your update is recorded.'}]}});
   mount('/results/42');
   expect(await screen.findByText('Cow — Cough')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Add a new observation or change'),{target:{value:'Cough continues today'}});
   fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
   expect((await screen.findAllByText('Your update is recorded.')).length).toBeGreaterThan(0);
-  expect(assessmentApi.message).toHaveBeenCalledWith('42','Cough continues today',false,expect.stringMatching(/^[0-9a-f-]{36}$/));
+  expect(assessmentApi.followup).toHaveBeenCalledWith('42','Cough continues today',false,expect.stringMatching(/^[0-9a-f-]{36}$/));
  });
 
  it('lets the farmer set case recovery status without an AI inference',async()=>{
@@ -87,7 +87,7 @@ describe('assessment result experience',()=>{
   assessmentApi.reviewedPrecautions.mockResolvedValueOnce({data:{recommendations:[{id:'earlier',title:'Precaution',instructions:'Earlier precaution',contraindications:'Test',restrictions:'Test',version:1,reviewedAt:'2026-01-01T00:00:00Z',sources:['https://example.org/1']}]}})
    .mockResolvedValueOnce({data:{recommendations:[{id:'current',title:'Precaution',instructions:'Current precaution',contraindications:'Test',restrictions:'Test',version:2,reviewedAt:'2026-01-01T00:00:00Z',sources:['https://example.org/2']}]}});
   assessmentApi.emergencyExplanation.mockImplementationOnce(()=>new Promise(resolve=>{answer=resolve}));
-  assessmentApi.message.mockResolvedValueOnce({data:{...emergency,messages:[{sender:'FARMER',body:'Additional signs'}]}});
+  assessmentApi.followup.mockResolvedValueOnce({data:{...emergency,messages:[{sender:'FARMER',body:'Additional signs'}]}});
   mount();
   expect(await screen.findByText('Earlier precaution')).toBeTruthy();
   expect(screen.queryByText(/Stale cached explanation/)).toBeNull();
