@@ -29,11 +29,13 @@ async function login(p,account){
  await p.getByRole('button',{name:'Sign in'}).click();
  expect((await post).ok()).toBeTruthy();
 }
-test('guest claim, authenticated follow-up and reopened history in English and Telugu',async({page:p,browser})=>{
- const account=await register(p);
- await logout(p);
+test('guest claim, authenticated follow-up and reopened history in English and Telugu',async({page:seed,browser})=>{
+ const account=await register(seed);
+ await logout(seed);
  const cases=[];
  for(const te of [false,true]){
+   const context=await browser.newContext({baseURL:process.env.PLAYWRIGHT_BASE_URL||'http://localhost'});
+   const p=await context.newPage();
    await p.goto('/');
    await p.locator('#home-language').selectOption(te?'te':'en');
    const initial=te?'ఆవు కొద్దిగా మేత తగ్గించింది. నిన్న గమనించాం.':'Synthetic cow has a mild occasional cough since yesterday.';
@@ -76,12 +78,12 @@ test('guest claim, authenticated follow-up and reopened history in English and T
    await p.evaluate(()=>localStorage.setItem('vetassist-language','en')); await p.reload();
    await logout(p);
    await login(p,account);
-   await expect(p).toHaveURL(/\/dashboard$/);
+   await expect(p).toHaveURL(new RegExp('/results/'+id+'$'));
    await p.goto('/results/'+id);
    await expect(p.getByText(update,{exact:false}).first()).toBeVisible();
    await expect(p.getByText(initial,{exact:false}).first()).toBeVisible();
    if(te)await expect(p.getByText(cases[0].update,{exact:false})).toHaveCount(0);
-   await logout(p);
+   await logout(p); await context.close();
  }
  const other=await browser.newPage({baseURL:process.env.PLAYWRIGHT_BASE_URL||'http://localhost'});
  try{
