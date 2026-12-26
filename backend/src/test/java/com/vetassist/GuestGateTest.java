@@ -21,10 +21,10 @@ class GuestGateTest {
         var res=new MockHttpServletResponse();
         var first=details("Synthetic cough");
         when(service.create(first.assessment(),false,req.getRemoteAddr(),null)).thenReturn(Map.of("emergency",false));
-        assertEquals(201,controller.create(first,req,res,null,null).getStatusCode().value());
+        assertEquals(201,controller.create(first,req,res,null,null,null).getStatusCode().value());
         String cookie=res.getHeader("Set-Cookie");
         assertTrue(cookie.contains("HttpOnly")&&cookie.contains("Secure")&&cookie.contains("Max-Age=86400"));
-        assertEquals(428,controller.create(details("Reduced appetite"),req,res,"1",null).getStatusCode().value());
+        assertEquals(428,controller.create(details("Reduced appetite"),req,res,"1",null,null).getStatusCode().value());
         verify(service,times(1)).create(any(),anyBoolean(),anyString(),isNull());
     }
     @Test void previousGuestAlwaysHasEmergencyAccessInBothLanguages() {
@@ -32,7 +32,7 @@ class GuestGateTest {
             var req=new MockHttpServletRequest();var res=new MockHttpServletResponse();
             var report=details(text);
             when(service.create(report.assessment(),false,req.getRemoteAddr(),null)).thenReturn(Map.of("emergency",true));
-            assertEquals(201,controller.create(report,req,res,"1",null).getStatusCode().value());
+            assertEquals(201,controller.create(report,req,res,"1",null,null).getStatusCode().value());
             assertNull(res.getHeader("Set-Cookie"));
         }
     }

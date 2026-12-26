@@ -29,11 +29,12 @@ public class GuestHealthCaseController {
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@Valid @RequestBody GuestAssessmentRequest request,
             jakarta.servlet.http.HttpServletRequest servletRequest, HttpServletResponse response,
-            @CookieValue(name="va_guest_seen", required=false) String seen, @RequestHeader(name="X-Guest-Request-Token",required=false) String key) {
+            @CookieValue(name="va_guest_seen", required=false) String seen,
+            @RequestHeader(name="X-Guest-Check-Used",required=false) String clientSeen, @RequestHeader(name="X-Guest-Request-Token",required=false) String key) {
         // A first-response marker for this browser only. It never authorizes access to a case.
         // Screen before enforcing the gate, even when a previous guest case expired or was claimed.
         var existing=service.existingSubmission(key);
-        if (existing.isEmpty() && "1".equals(seen) && detector.triggeredObservations(request.assessment()).isEmpty()) {
+        if (existing.isEmpty() && ("1".equals(seen) || "1".equals(clientSeen)) && detector.triggeredObservations(request.assessment()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED).body(Map.of("registrationRequired", true));
         }
         var result = existing.orElseGet(()->service.create(request.assessment(), request.allowAiProcessing(), servletRequest.getRemoteAddr(),key));

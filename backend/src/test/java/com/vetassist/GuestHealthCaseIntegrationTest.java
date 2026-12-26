@@ -146,6 +146,18 @@ class GuestHealthCaseIntegrationTest {
         assertEquals(((List<?>)a.getBody().get("messages")).size(),((List<?>)b.getBody().get("messages")).size());
     }
 
+    @Test void crossOriginGuestMarkerGatesRoutineButNeverEmergency() {
+        HttpHeaders headers=new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-Guest-Check-Used","1");
+        var routine=Map.of("assessment",assessment("Cow",List.of(),"Synthetic cow eating less","en"));
+        var urgent=Map.of("assessment",assessment("Cow",List.of(),"Synthetic cow is not breathing","en"));
+        assertEquals(HttpStatus.PRECONDITION_REQUIRED,http.exchange("/api/guest/health-cases",HttpMethod.POST,
+            new HttpEntity<>(routine,headers),Map.class).getStatusCode());
+        assertEquals(HttpStatus.CREATED,http.exchange("/api/guest/health-cases",HttpMethod.POST,
+            new HttpEntity<>(urgent,headers),Map.class).getStatusCode());
+    }
+
     private Map<String,Object> assessment(String type, List<String> symptoms, String description, String language) {
         return Map.of("animalType", type, "symptoms", symptoms, "description", description,
                 "duration", "LESS_THAN_6_HOURS", "language", language);
