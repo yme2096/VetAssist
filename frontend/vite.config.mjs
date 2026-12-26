@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 
 export default defineConfig({
+  test: {setupFiles:["./src/testSetup.js"]},
   plugins: [react(), {
     name: 'offline-shell',
     apply: 'build',

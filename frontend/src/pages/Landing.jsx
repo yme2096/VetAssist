@@ -1,10 +1,10 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {useLanguage} from '../context/LanguageContext';
 import {useAuth} from '../context/AuthContext';
 import {animalApi,assessmentApi,guestApi} from '../services/api';
 import {emergencyObservations} from '../services/emergencyScreen';
-import {submissionKey,finishSubmission} from '../services/submissionKeys';
+import {useReadySubmission} from '../services/useReadySubmission';
 import {careLabel} from '../i18n/careLabels';
 import GuestGate,{takePending} from '../components/GuestGate';
 import VoiceControls from '../components/VoiceControls';
@@ -16,11 +16,24 @@ import Icon from '../components/Icon';
 
 const species=['Cow','Buffalo','Calf','Goat','Sheep','Poultry','Dog','Other livestock','Other'];
 export default function Landing(){
-  const {language}=useLanguage(),te=language==='te', {user,loading}=useAuth()||{},nav=useNavigate();
+  const {language}=useLanguage(),te=language==='te', {user,loading,sessionUnavailable,retrySession}=useAuth()||{},nav=useNavigate();
   const [animalType,setAnimalType]=useState('Cow'),[description,setDescription]=useState(''),[animalId,setAnimalId]=useState('');
-  const [animals,setAnimals]=useState([]),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false);
+  const [animals,setAnimals]=useState([]),[consent,setConsent]=useState(false);
   const [error,setError]=useState(''),[gated,setGated]=useState(false),[failed,setFailed]=useState(false);
-  const sending=useRef(false);
+  const guest=user?.role!=='FARMER',scope=guest?'guest':'farmer.'+user.id;
+  const queued=useReadySubmission({scope,enabled:!loading&&!sessionUnavailable,guestKey:guest,
+    send:(assessment,key)=>guest?guestApi.create({assessment,allowAiProcessing:assessment.allowAiProcessing},key):assessmentApi.create(assessment,key),
+    onSuccess:({data})=>{
+      clearDraft('home',scope);
+      if(guest){sessionStorage.setItem('vetassist.guest.'+data.id,data.sessionToken);nav('/guest-cases/'+data.id)}
+      else nav('/results/'+data.id);
+    },
+    onError:e=>{
+      if(e.response?.status===428){setGated(true);return}
+      setFailed(true);setError(te?'స్పందన అందలేదు. మీ వివరాలు ఇక్కడే ఉన్నాయి. మళ్లీ ప్రయత్నించండి. అత్యవసరమైతే వెంటనే పశువైద్యుడిని సంప్రదించండి.':'We could not complete the request. Your message is still here. Try again; for urgent signs contact a veterinarian now.');
+    }
+  });
+  const busy=queued.busy;
   useEffect(()=>{
     let active=true;
     if(user?.role==='FARMER')animalApi.list().then(r=>{if(active)setAnimals(r.data||[])}).catch(()=>{if(active)setError(te?'జంతు రికార్డులు లోడ్ కాలేదు.':'Animal records could not be loaded. You can still start a check.')});
@@ -33,28 +46,14 @@ export default function Landing(){
   const urgent=emergencyObservations({description},language);
   async function submit(e){
     e.preventDefault();
-    if(sending.current)return;
+    if(busy)return;
     if(!description.trim()){setError(te?'మీరు గమనించిన లక్షణాలను నమోదు చేయండి.':'Describe what you have noticed about the animal.');return}
+    if(sessionUnavailable&&!urgent.length){setError(te?'ఖాతా స్థితిని తనిఖీ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.':'Your session could not be checked. Retry your session before continuing.');return}
     if(loading&&!urgent.length){setError(te?'ఖాతా స్థితిని తనిఖీ చేస్తున్నాం. మళ్లీ ప్రయత్నించండి.':'Your session is being checked. Please try again in a moment.');return}
-    sending.current=true;setBusy(true);setError('');setGated(false);setFailed(false);
+    setError('');setGated(false);setFailed(false);
     const animal=animals.find(a=>String(a.id)===animalId);
     const assessment={animalType:animal?.animalType||animalType,animalName:animal?.name||'',breed:animal?.breed||'',age:animal?.age??null,sex:animal?.sex||'UNKNOWN',symptoms:[],description:description.trim(),duration:'UNKNOWN',eatingStatus:'UNKNOWN',drinkingStatus:'UNKNOWN',standingNormally:null,breathingNormal:null,temperature:null,gettingWorse:null,otherAnimalsAffected:null,language,allowAiProcessing:consent,animalId:animal?.id||null};
-    try{
-      const guest=user?.role!=='FARMER',scope=guest?'guest':'farmer.'+user.id;
-      const key=await submissionKey(scope,assessment,guest);
-      if(guest){
-        const {data}=await guestApi.create({assessment,allowAiProcessing:consent},key);
-        finishSubmission(scope);clearDraft('home',scope);
-        sessionStorage.setItem('vetassist.guest.'+data.id,data.sessionToken);
-        nav('/guest-cases/'+data.id);
-      }else{
-        const {data}=await assessmentApi.create(assessment,key);
-        finishSubmission(scope);clearDraft('home',scope);nav('/results/'+data.id);
-      }
-    }catch(e){
-      if(e.response?.status===428&&!urgent.length){setGated(true)}
-      else {setFailed(true);setError(te?'స్పందన అందలేదు. మీ వివరాలు ఇక్కడే ఉన్నాయి. మళ్లీ ప్రయత్నించండి. అత్యవసరమైతే వెంటనే పశువైద్యుడిని సంప్రదించండి.':'We could not complete the request. Your message is still here. Try again; for urgent signs contact a veterinarian now.')}
-    }finally{sending.current=false;setBusy(false)}
+    await queued.run(assessment);
   }
   return <section className="health-chat-shell" lang={language}>
     <header className="health-chat-header">
@@ -79,8 +78,10 @@ export default function Landing(){
           <PrivateDraft scope="home" owner={user?.role==='FARMER'?'farmer.'+user.id:'guest'} language={language} value={{description,animalType}} onRestore={v=>{setDescription(v.description||'');setAnimalType(v.animalType||'Cow')}}/>
         </div>
         {!urgent.length&&<label className="checkbox"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>{te?'ప్రశ్నలను ఎంచుకోవడానికి వివరాలను Groqకు పంపేందుకు అంగీకరిస్తున్నాను.':'Allow Groq to use these details and linked animal history to select clarification questions.'}</span></label>}
+        {busy&&<button type="button" className="link-button" onClick={queued.cancel}>{te?'రద్దు చేయండి':'Cancel waiting'}</button>}
         <RequestProgress busy={busy} language={language} consent={consent&&!urgent.length}/>
         {gated&&!urgent.length&&<GuestGate te={te} path="/" draft={{animalType,description}}/>}
+        {sessionUnavailable&&<button type="button" className="button secondary" onClick={retrySession}>{te?'ఖాతాను మళ్లీ తనిఖీ చేయండి':'Retry session'}</button>}
         {error&&<p className="error" role="alert">{error}</p>}
         <div className="composer-send"><small>{te?'తెలుగు లేదా ఇంగ్లీషులో నమోదు చేయవచ్చు.':'Write in English or Telugu.'}</small><button className="button primary" type="submit" disabled={busy}>{busy?(te?'పంపుతోంది…':'Sending…'):failed?(te?'మళ్లీ ప్రయత్నించండి':'Retry request'):(te?'ఆరోగ్య సహాయం పొందండి':'Get Health Assistance')} <Icon name="arrow" size={18}/></button></div>
       </form>

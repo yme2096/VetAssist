@@ -14,4 +14,5 @@ ENV BACKEND_API_HOST=backend
 ENV NGINX_ENVSUBST_FILTER=BACKEND_API_(URL|HOST)
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
 EXPOSE 80

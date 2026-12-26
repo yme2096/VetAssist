@@ -5,7 +5,7 @@ import EmergencySupport from '../components/EmergencySupport';
 import VoiceControls from '../components/VoiceControls';
 import ObservationStatus from '../components/ObservationStatus';
 import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
-import {submissionKey,finishSubmission} from '../services/submissionKeys';
+import {useReadySubmission} from '../services/useReadySubmission';
 import OfflinePrecautions from '../components/OfflinePrecautions';
 import {emergencyObservations} from '../services/emergencyScreen';
 import {careLabel,observationLabel} from '../i18n/careLabels';
@@ -53,7 +53,19 @@ export default function GuestHealthCase(){
       .catch(()=>{if(active)setReviewed({unavailable:true})});
     return()=>{active=false}
   },[id,data]);
-  const send=async e=>{e.preventDefault();if(busy)return;if(!message.trim()){setError(te?'మీ వివరాలను నమోదు చేయండి.':'Enter an observation before sending.');return}if(user?.role==='FARMER'&&!data.emergency&&!updates.length){setNeedsClaim(true);return}setBusy(true);setError('');try{const scope='guest-message.'+id;const key=await submissionKey(scope,{message:message.trim()});const r=await guestApi.message(id,message.trim(),key);finishSubmission(scope);clearDraft('followup.'+id,user?.id?'farmer.'+user.id:'guest');if(r.data.registrationRequired){setNeedsClaim(true)}else{setReviewed(null);setData(r.data);setMessage('');if(!data.emergency&&r.data.emergency)window.scrollTo(0,0)}}catch(x){setError(te?'వివరాలు సేవ్ కాలేదు. అత్యవసరమైతే వెంటనే పశువైద్యుడికి కాల్ చేయండి.':'Could not save this update. For urgent signs, call a veterinarian now.')}finally{setBusy(false)}};
+  const queued=useReadySubmission({scope:'guest-message.'+id,enabled:!!data,send:(payload,key)=>guestApi.message(id,payload.message,key),
+    onSuccess:(r)=>{
+      clearDraft('followup.'+id,user?.id?'farmer.'+user.id:'guest');
+      if(r.data.registrationRequired)setNeedsClaim(true);
+      else {setReviewed(null);setData(r.data);setMessage('');if(!data.emergency&&r.data.emergency)window.scrollTo(0,0)}
+    },
+    onError:()=>setError(te?'వివరాలు సేవ్ కాలేదు. అత్యవసరమైతే వెంటనే పశువైద్యుడికి కాల్ చేయండి.':'Could not save this update. For urgent signs, call a veterinarian now.')
+  });
+  const send=e=>{e.preventDefault();if(busy||queued.busy)return;
+    if(!message.trim()){setError(te?'మీ వివరాలను నమోదు చేయండి.':'Enter an observation before sending.');return}
+    if(user?.role==='FARMER'&&!data.emergency&&!updates.length){setNeedsClaim(true);return}
+    setError('');queued.run({message:message.trim()});
+  };
   const save=async()=>{if(busy||!selected)return;if(!confirmed){setError(te?'సంభాషణను జంతు రికార్డుకు జోడించడానికి నిర్ధారించండి.':'Confirm that you want to save this conversation to an animal record.');return}setBusy(true);setError('');try{let animalId=selected&&selected!=='new'?Number(selected):null;if(selected==='new'){if(!newName.trim())throw new Error(te?'జంతువు పేరు నమోదు చేయండి.':'Enter an animal name or ID.');const a=await animalApi.create({name:newName.trim(),animalType:data.assessment.animalType||'Cow',breed:data.assessment.breed||'',age:data.assessment.age??null,sex:data.assessment.sex||'UNKNOWN',weight:null,pregnancyStatus:'',notes:''});animalId=a.data.id;setAnimals(list=>[...list,a.data]);setSelected(String(animalId))}const r=await guestApi.claim(id,animalId);sessionStorage.removeItem('vetassist.guest.'+id);let pending='';try{const key='vetassist.case-pending.'+id;const saved=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);if(saved?.until>Date.now())pending=saved.message}catch{}nav('/results/'+r.data.assessmentId,{replace:true,state:{pendingMessage:pending}})}catch(x){const status=x.response?.status;setError(status===403?(te?'ఈ కేసు ఇప్పటికే జోడించబడింది లేదా మీకు అనుమతి లేదు. జంతు చరిత్రను చూడండి.':'This case was already saved or you do not have access. Check your animal history.'):status===404?(te?'కేసు లేదా జంతు రికార్డు అందుబాటులో లేదు.':'The case or selected animal is unavailable. Check your animal history or start a new check.'):status===401?(te?'మళ్లీ ప్రవేశించి ప్రయత్నించండి.':'Your session expired. Sign in again to continue.'):(te?'కేసు సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.':'Could not save this case. Please try again.'))}finally{setBusy(false)}};
   function rememberPending(){try{if(message.trim())sessionStorage.setItem('vetassist.case-pending.'+id,JSON.stringify({message:message.trim(),until:Date.now()+15*60*1000}))}catch{}}
   if(loading)return <section className="result-state" role="status"><p>{te?'మీ సంభాషణను లోడ్ చేస్తున్నాం…':'Loading your conversation…'}</p><div className="result-skeleton" aria-hidden="true"><i/><i/><div/></div><p>{te?'అత్యవసరమైతే వెంటనే పశువైద్యుడిని సంప్రదించండి.':'For urgent signs, contact a veterinarian now.'} <Link to="/vets">{te?'పరిచయాలు':'Find contacts'}</Link></p></section>;
@@ -83,9 +95,9 @@ export default function GuestHealthCase(){
       {updates.length>0&&<div role="alert" className="care-inline-urgent"><strong>{te?'వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Contact a veterinarian now.'}</strong><ul>{updates.map(x=><li key={x.key}>{x.label}</li>)}</ul><a href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a></div>}
       <VoiceControls language={language} onText={text=>setMessage(old=>(old+' '+text).trim().slice(0,1000))}/>
       <PrivateDraft scope={'followup.'+id} owner={user?.id?'farmer.'+user.id:'guest'} language={language} value={{message}} onRestore={v=>setMessage(v.message||'')}/>
-      <RequestProgress busy={busy} language={language}/>
+      <RequestProgress busy={busy||queued.busy} language={language}/>
       {needsClaim&&<p role="status" className="notice">{user?.role==='FARMER'?(te?'కొనసాగించడానికి ఈ కేసును జంతువు రికార్డుకు జోడించండి.':'Save this case to an animal below to continue your routine conversation.'):(te?'సాధారణ వివరాలను కొనసాగించడానికి ప్రవేశించండి.':'Sign in below to continue routine assistance. Your emergency updates remain available without login.')}</p>}
-      <button className="button secondary" disabled={busy}>{busy?(te?'సేవ్ చేస్తోంది…':'Saving…'):(te?'వివరాలు జోడించండి':'Add observation')}</button><small>{te?'అత్యవసర పరిచయాన్ని ఆలస్యం చేయవద్దు.':'Do not delay urgent veterinary contact.'}</small></form>}
+      <button className="button secondary" disabled={busy||queued.busy}>{busy||queued.busy?(te?'సేవ్ చేస్తోంది…':'Saving…'):(te?'వివరాలు జోడించండి':'Add observation')}</button><small>{te?'అత్యవసర పరిచయాన్ని ఆలస్యం చేయవద్దు.':'Do not delay urgent veterinary contact.'}</small></form>}
     </article>
     {error&&<div className="error" role="alert">{error}</div>}
     {!user&&!data.emergency&&<div className="notice guest-gate"><strong>{te?'సంభాషణను భద్రపరచి కొనసాగించండి':'Keep this case and continue'}</strong><p>{te?'సాధారణ సహాయాన్ని కొనసాగించడానికి లేదా ఈ కేసును జంతు చరిత్రకు జోడించడానికి రైతు ఖాతాలో ప్రవేశించండి.':'Sign in or create a farmer account to continue a non-emergency case or save this conversation to an animal history.'}</p><div className="actions"><Link className="button primary" onClick={()=>rememberPending()} to={`/register?returnTo=${encodeURIComponent(`/guest-cases/${id}`)}`}>{te?'ఖాతా సృష్టించండి':'Create farmer account'}</Link><Link className="button secondary" onClick={()=>rememberPending()} to={`/login?returnTo=${encodeURIComponent(`/guest-cases/${id}`)}`}>{te?'ప్రవేశించండి':'Sign in'}</Link></div><small>{te?`ఈ అతిథి కేసు ${data.emergency?'7 రోజుల':'24 గంటల'} తర్వాత తొలగించబడుతుంది.`:`Guest case data expires and is deleted after ${data.emergency?'7 days':'24 hours'}.`}</small></div>}
