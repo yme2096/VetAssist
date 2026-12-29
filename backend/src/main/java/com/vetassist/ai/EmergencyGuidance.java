@@ -45,6 +45,14 @@ public final class EmergencyGuidance {
         response.put("followUpQuestions", followUpQuestions(request, triggers, telugu));
         response.put("vetRecommendation", "EMERGENCY");
         response.put("dataSources", List.of());
+        if (EmergencyContext.deathReported(triggers)) {
+            response.put("reportedDeath", true);
+            response.put("summary", EmergencyContext.deathResponse(request.language()));
+            response.put("followUpQuestions", List.of());
+            response.put("immediateActions", List.of());
+            response.put("thingsToAvoid", List.of());
+            response.put("untilVetArrives", List.of());
+        }
         response.put("disclaimer", telugu
                 ? "ఇది నియమాల ఆధారిత అత్యవసర హెచ్చరిక మాత్రమే; నిర్ధారణ లేదా చికిత్స కాదు. వెంటనే పశువైద్యుడిని సంప్రదించండి."
                 : "This is an immediate rule-based warning, not a diagnosis or treatment. Contact a veterinarian now.");

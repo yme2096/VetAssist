@@ -19,6 +19,7 @@ public final class ObservationQuestions {
         "intakeChange",List.of("How much is the animal eating compared with usual?","మామూలుతో పోలిస్తే జంతువు ఎంత మేత తీసుకుంటోంది?"),
         "swellingChange",List.of("Where is the swelling, and has its size changed?","వాపు ఎక్కడ ఉంది? దాని పరిమాణం మారిందా?"),
         "stoolChange",List.of("When did the stool change, and how often has it happened?","మలంలో మార్పు ఎప్పుడు మొదలైంది? ఎన్నిసార్లు జరిగింది?"),
+        "standing",List.of("Can the animal stand and get up normally?","జంతువు సాధారణంగా లేచి నిలబడగలుగుతోందా?"),
         "movementChange",List.of("Which movement or leg looks different?","ఏ కదలిక లేదా కాలు భిన్నంగా కనిపిస్తోంది?"),
         "skinChange",List.of("Where on the skin did you notice the change?","చర్మంపై మార్పు ఎక్కడ గమనించారు?"),
         "milkChange",List.of("When did the milk amount change compared with usual?","మామూలుతో పోలిస్తే పాల పరిమాణం ఎప్పుడు మారింది?")
@@ -36,6 +37,10 @@ public final class ObservationQuestions {
         if ((r.duration() == null || r.duration().isBlank() || r.duration().equalsIgnoreCase("unknown")) && !mentions(description,TIMING)) ids.add("onset");
         if (r.eatingStatus() == null || r.eatingStatus().isBlank() || r.eatingStatus().equalsIgnoreCase("unknown")) ids.add("eating");
         if ((r.drinkingStatus() == null || r.drinkingStatus().isBlank() || r.drinkingStatus().equalsIgnoreCase("unknown")) && !mentions(description,DRINK)) ids.add("drinking");
+        if (r.standingNormally() == null && !mentions(description,"stand|rise|get up|నిలబడ|లేవ|levat|nilabad")) ids.add("standing");
+        if (mentions(description,"(?:not|never|stopped|refuses?)\\s+(?:at all\\s+)?(?:eat|feed)|no appetite|తినడం లేదు|తినట్లేదు")) {
+            ids.remove("eating"); ids.remove("intakeChange");
+        }
         if (r.temperature() == null) ids.add("temperature");
         if (r.otherAnimalsAffected() == null) ids.add("others");
         if (r.breathingNormal() == null && !mentions(description,BREATH)) ids.add("breathing");

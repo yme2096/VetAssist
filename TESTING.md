@@ -117,3 +117,9 @@ This test creates synthetic farmer/veterinarian accounts and a test source that 
 ## Offline and recovery regression
 
 Run mvn test in backend and npm test -- --run followed by npm run build in frontend. Offline protocol unit tests use synthetic records only. Test a real approved protocol only after documented veterinary review. The isolated PostgreSQL restore exercise is described in MAINTENANCE.md and FINAL_RELEASE_REPORT.md.
+
+### Conversation escalation regression (2026-12-29)
+
+A reported farmer conversation repeatedly returned feeding/drinking/movement labels even after inability to stand and a report of death. The shared bilingual screening corpus now covers the exact farmer wording, additional standing difficulties, explicit current death reports, negation and historical/hypothetical examples. The authenticated guest-to-farmer integration test now sends the full five-turn sequence, verifies emergency escalation on inability to stand (independent of provider/consent), sticky emergency status, an unconfirmed and compassionate death acknowledgment, cleared clarification questions, and persisted case history on reopen. Routine non-grounded responses now give contact coordination and a next step rather than merely listing observation categories. The UI exposes direct contact, separates reported death from confirmed death, and hides recovery/optional treatment controls for the report.
+
+These are engineering safeguards, not clinical validation. A reported death is not a confirmed diagnosis or automatically marked recovery/resolution. No clinical protocols or medicine recommendations are published or approved by these changes. The local test workspace used Eclipse's Java 21 compiler and Byte Buddy's startup agent because it has the Java runtime but not the javac executable; the repository Maven configuration is unchanged.

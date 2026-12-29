@@ -63,7 +63,10 @@
       "patterns": [
         "(?<![a-z0-9])(?:not able to stand|can ?not stand|cant stand|won't get up|won't stand|not getting up|can't stand up)(?![a-z0-9])",
         "లేచినిలబడలేక|లేవడం లేదు|నిలబడలేకపోతోంది",
-        "(?<![a-z0-9])(?:nilabadalekapothundi|nilabadalekapotundi|nilabadaleka|levakalekapothundi)(?![a-z0-9])"
+        "(?<![a-z0-9])(?:nilabadalekapothundi|nilabadalekapotundi|nilabadaleka|levakalekapothundi)(?![a-z0-9])",
+        "(?<![a-z0-9])(?:not standing(?: up)?(?![a-z0-9])(?!(?:\\s+(?:near|next|in|on|at|by|beside|under|outside|inside))))|(?<![a-z0-9])(?:unable to get up|cannot rise|can't rise|not able to get up|not able to rise|won't rise|not able to stand up|can't get back up|cannot get back up)(?![a-z0-9])",
+        "(?<![a-z0-9])(?:levatledu|levadam ledu|nilabadatledu|nilabadadam ledu|levalekapothundi)(?![a-z0-9])",
+        "నిలబడడం లేదు|నిలబడట్లేదు|లేవట్లేదు|లేవలేకపోతోంది"
       ]
     },
     {
@@ -256,6 +259,18 @@
         "(?<![a-z0-9])(?:difficult (?:calving|birth|labou?r)|calf (?:is )?stuck|stuck calf|not progressing in labou?r|straining (?:to calve|in labou?r) (?:for hours|with no progress))(?![a-z0-9])",
         "దూడ ఇరుక్క|ప్రసవం కావడం లేదు|ప్రసవంలో ఇబ్బంది",
         "(?<![a-z0-9])dooda\\s+(?:irukkundi|irukkupoyindi)(?![a-z0-9])"
+      ]
+    },
+    {
+      "key": "DEATH_REPORTED",
+      "en": "Death reported by farmer (not confirmed)",
+      "te": "రైతు తెలిపిన మరణం (నిర్ధారణ కాలేదు)",
+      "terms": [],
+      "patterns": [
+        "^\\s*(?:(?:my |the |our )?(?:cow|buffalo|calf|goat|sheep|animal|dog|hen|chicken)|it|she|he)\\s+(?:(?:has|is|was)\\s+)?(?:died|dead|passed away)(?:\\s+(?:now|today|just now|this morning|last night))?\\s*[.!;,]?\\s*$",
+        "^\\s*(?:died|dead|passed away)\\s*[.!;,]?\\s*$",
+        "^\\s*(?:(?:నా|మా|ఆ|ఈ)\\s*)?(?:(?:ఆవు|గేదె|దూడ|జంతువు|మేక|ఇది|అది)\\s*)?(?:చనిపోయింది|మరణించింది|చచ్చిపోయింది|చనిపోయినది)\\s*[.!;,]?\\s*$",
+        "^\\s*(?:(?:naa |na |maa )?(?:aavu|avu|gede|gedhe)|adi|idhi|idi)\\s+(?:chanipoyindi|chanipoindi|chachipoyindi|chanipoyindhi)\\s*[.!;,]?\\s*$"
       ]
     }
   ],

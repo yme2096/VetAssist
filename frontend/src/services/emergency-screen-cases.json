@@ -488,5 +488,107 @@
     "keys": [
       "BREATHING"
     ]
+  },
+  {
+    "text": "it is not at all eatign just sleeping not drinking also not standing also",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "my cow is not standing",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "she cannot rise",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "not standing near the gate",
+    "keys": []
+  },
+  {
+    "text": "my cow is not standing in the field",
+    "keys": []
+  },
+  {
+    "text": "my cow was unable to stand last year",
+    "keys": []
+  },
+  {
+    "text": "ఆవు నిలబడడం లేదు",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "aavu levatledu",
+    "keys": [
+      "STANDING"
+    ]
+  },
+  {
+    "text": "it is died",
+    "keys": [
+      "DEATH_REPORTED"
+    ]
+  },
+  {
+    "text": "my cow died",
+    "keys": [
+      "DEATH_REPORTED"
+    ]
+  },
+  {
+    "text": "she has died",
+    "keys": [
+      "DEATH_REPORTED"
+    ]
+  },
+  {
+    "text": "నా ఆవు చనిపోయింది",
+    "keys": [
+      "DEATH_REPORTED"
+    ]
+  },
+  {
+    "text": "naa aavu chanipoyindi",
+    "keys": [
+      "DEATH_REPORTED"
+    ]
+  },
+  {
+    "text": "what if my cow dies",
+    "keys": []
+  },
+  {
+    "text": "my cow is not dead",
+    "keys": []
+  },
+  {
+    "text": "dead grass",
+    "keys": []
+  },
+  {
+    "text": "my previous cow died last year",
+    "keys": []
+  },
+  {
+    "text": "my cow died last year",
+    "keys": []
+  },
+  {
+    "text": "cow is dead?",
+    "keys": []
+  },
+  {
+    "text": "my cow is not standing normally",
+    "keys": [
+      "STANDING"
+    ]
   }
 ]

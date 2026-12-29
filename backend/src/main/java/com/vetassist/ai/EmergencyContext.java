@@ -27,18 +27,19 @@ public final class EmergencyContext {
     public static String intent(String text) {
         if(has(text,"\\b(?:no (?:vet|veterinarian|doctor)|(?:vet|veterinarian|doctor).{0,25}(?:unavailable|not available|far)|without (?:a )?(?:vet|veterinarian|doctor)|can't (?:find|reach) (?:a )?(?:vet|veterinarian|doctor))\\b|పశువైద్యుడు.{0,25}(?:లేరు|లేక|అందుబాటులో లే|అందుబాటులో లేకపోతే)|డాక్టర్.{0,25}(?:లేరు|లేక|అందుబాటులో లే|అందుబాటులో లేకపోతే)|వైద్యుడు.{0,25}లేకపోతే")) return "NO_VET";
         if(has(text,"\\b(?:precaution\\w*|avoid|should (?:i|we) not|what not to do)\\b|జాగ్రత్త|చేయకూడదు|చెయ్యకూడదు|నివారించ")) return "PRECAUTIONS";
-        if(has(text,"\\b(?:what (?:should|can|do|to)|first aid|help me|how (?:can|should|do))\\b|ఏమి చేయాలి|ఏం చేయాలి|ఏం చెయ్యాలి|ఏమి చెయ్యాలి|ఎలా సహాయం|ప్రథమ చికిత్స")) return "ACTION";
+        if(has(text,"\\b(?:what (?:should|can|do|to|i need to|we need to|i have to|needs to)|first aid|help me|how (?:can|should|do))\\b|ఏమి చేయాలి|ఏం చేయాలి|ఏం చెయ్యాలి|ఏమి చెయ్యాలి|ఎలా సహాయం|ప్రథమ చికిత్స")) return "ACTION";
         if(has(text,"^\\s*(?:what|how|why|when|where|can|should|could|is|are|does|do)\\b|[?？]|ఎలా|ఎందుకు|ఏమిటి|ఏంటి")) return "QUESTION";
         return "OBSERVATION";
     }
     // Keep declarative changes in mixed messages, but never treat hypothetical questions as symptoms.
     public static String observationText(String text) {
         if(text==null) return "";
-        String[] parts=text.split("(?i)[;.!\\n]+|,\\s*(?=(?:what|how|why|should|can)\\b|ఏమి|ఏం|ఎలా|ఏ జాగ్రత్త)|\\s+(?=(?:what should|what if|what precautions|what can|what do|how can|how should)\\b)");
+        String[] parts=text.split("(?i)[;.!\\n]+|,\\s*(?=(?:what|how|why|should|can)\\b|ఏమి|ఏం|ఎలా|ఏ జాగ్రత్త)|\\s+(?=(?:what should|what if|what precautions|what can|what do|what i need to|what we need to|what to do|how can|how should)\\b)");
         List<String> observations=new ArrayList<>();
         for(String part:parts) {
             String p=part.trim(); if(p.isEmpty()) continue;
             String kind=intent(p);
+            if(has(p,"^\\s*(?:does|do|is)\\s+not\\s+")) kind="OBSERVATION";
             if(!kind.equals("OBSERVATION")) {
                 // A declarative Telugu clause may precede a question in the same message.
                 if(has(p,"^(?:ఆవు|గేదె|జంతువు|దాని|పొట్ట|ఇది)") && has(p,"(?:ఉబ్బింది|ఉంది|లేదు|తీసుకోవడం లేదు)") && !p.contains("?")) observations.add(p);
@@ -68,6 +69,14 @@ public final class EmergencyContext {
             updated.drinkingStatus(),updated.standingNormally(),updated.breathingNormal(),updated.temperature(),
             updated.gettingWorse(),updated.otherAnimalsAffected(),updated.language(),updated.animalId(),updated.allowAiProcessing());
     }
+    public static boolean deathReported(List<EmergencyDetector.Trigger> triggers) {
+        return triggers.stream().anyMatch(t->t.key().equals("DEATH_REPORTED"));
+    }
+    public static String deathResponse(String language) {
+        return "te".equalsIgnoreCase(language)
+            ? "మీ జంతువు చనిపోయిందని మీరు తెలిపారు. ఇది చాలా బాధాకరం. ఈ చాట్ మరణాన్ని నిర్ధారించలేదు. వెంటనే పశువైద్యుడిని సంప్రదించి పరిస్థితిని నిర్ధారించమని, తదుపరి చర్యల గురించి సూచనలు ఇవ్వమని అడగండి."
+            : "I'm very sorry. You have reported that your animal has died. This chat cannot confirm death. Please contact a veterinarian immediately to confirm the animal's condition and advise on the next steps.";
+    }
     public static List<String> focus(String intent) {
         return switch(intent) {
             case "NO_VET" -> List.of("WHEN_NO_VET","CONTACT_TRANSPORT","IMMEDIATE","AVOID","OBSERVE");
@@ -80,6 +89,7 @@ public final class EmergencyContext {
     }
     public static String followUp(AssessmentRequest r,String update,List<EmergencyDetector.Trigger> triggers,Set<String> approved) {
         boolean te="te".equalsIgnoreCase(r.language());
+        if(deathReported(triggers)) return deathResponse(r.language());
         String kind=intent(update);
         String signs=String.join(", ",triggers.stream().map(t->t.label(r.language())).toList());
         String context=signs.isBlank()?"":te?"మీరు తెలిపిన హెచ్చరికలు: "+signs+". ":"Reported warning signs: "+signs+". ";
@@ -110,6 +120,10 @@ public final class EmergencyContext {
             String observation=observationText(update);
             if(!observation.isBlank()) context+=(te?"కొత్త వివరాలు: ":"New observation: ")+observation.substring(0,Math.min(200,observation.length()))+". ";
         }
+        if(triggers.stream().anyMatch(t->t.key().equals("STANDING")))
+            answer+=te
+                ? "జంతువు లేచి నిలబడలేకపోతున్నట్లు వైద్యుడికి చెప్పండి. తినడం, నీరు తాగడం ఆగినట్లు తెలిపితే ఆ వివరాలు కూడా చెప్పండి. అక్కడికే వైద్య సహాయం, సురక్షితంగా ఎలా కదిలించాలో సూచనలు అడగండి. "
+                : "Tell the veterinarian the animal is unable to stand. Share any reported lack of food or water intake. Ask for an on-site visit and instructions for safe handling or transport. ";
         if(feverMentioned(r.description()) && triggers.stream().anyMatch(t->t.key().equals("BLOAT")))
             context+=te?"జ్వరం కూడా తెలిపినట్లు ఉంది. ":"You reported fever as well. ";
         if(kind.equals("OBSERVATION") && intent(r.description()).equals("NO_VET"))

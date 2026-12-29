@@ -13,6 +13,46 @@ class GuestHealthCaseIntegrationTest {
     @Autowired TestRestTemplate http;
     private final String password = "Guest-" + UUID.randomUUID().toString().replace("-", "") + "Aa1!";
 
+    @Test void farmerConversationEscalatesInabilityToStandAndAcknowledgesDeathReport() {
+        Map created=http.postForObject("/api/guest/health-cases",Map.of("assessment",
+            assessment("Cow",List.of(),"my cow is not eating grass","en"),"allowAiProcessing",false),Map.class);
+        assertEquals(false,created.get("emergency"));
+        Map farmer=http.postForObject("/api/auth/register/farmer",Map.of("fullName","Synthetic Farmer",
+            "email","conversation-"+UUID.randomUUID()+"@example.test","password",password),Map.class);
+        HttpHeaders headers=new HttpHeaders(); headers.setBearerAuth((String)farmer.get("accessToken"));
+        headers.set("X-Guest-Session",created.get("sessionToken").toString()); headers.setContentType(MediaType.APPLICATION_JSON);
+        Map animal=http.exchange("/api/animals",HttpMethod.POST,new HttpEntity<>(Map.of("name","Synthetic cow","animalType","Cow"),headers),Map.class).getBody();
+        Map claim=http.exchange("/api/guest/health-cases/"+created.get("id")+"/claim?animalId="+animal.get("id"),HttpMethod.POST,new HttpEntity<>(null,headers),Map.class).getBody();
+        String path="/api/health-assessments/"+claim.get("assessmentId");
+        List<String> turns=List.of("what i need to do","it is not at all eatign just sleeping not drinking also not standing also",
+            "does not eating at all","what to do","it is died");
+        for(int i=0;i<turns.size();i++){
+            var response=http.exchange(path+"/messages",HttpMethod.POST,new HttpEntity<>(Map.of("message",turns.get(i),"allowAiProcessing",false),headers),Map.class);
+            assertEquals(HttpStatus.OK,response.getStatusCode());
+            Map result=(Map)response.getBody().get("result");
+            List<Map> messages=(List<Map>)response.getBody().get("messages");
+            String reply=messages.getLast().get("body").toString();
+            assertEquals(i>0,response.getBody().get("emergency"));
+            if(i==0) assertTrue(reply.contains("Contact a veterinarian promptly"),reply);
+            if(i>0){
+                assertEquals("EMERGENCY",result.get("riskLevel"));
+                assertTrue(((List)result.get("triggerKeys")).contains("STANDING"),result.toString());
+                assertEquals("AWAITING_VETERINARIAN",result.get("caseStatus"));
+            }
+            if(i==4){
+                assertEquals(true,result.get("reportedDeath"));
+                assertTrue(reply.contains("I'm very sorry") && reply.contains("cannot confirm death"),reply);
+                assertEquals(List.of(),result.get("followUpQuestions"));
+            }
+        }
+        Map reopened=http.exchange(path,HttpMethod.GET,new HttpEntity<>(headers),Map.class).getBody();
+        Map result=(Map)reopened.get("result");
+        assertEquals(true,reopened.get("emergency"));
+        assertEquals(true,result.get("reportedDeath"));
+        assertTrue(result.get("observationsToTellVeterinarian").toString().contains("not drinking also not standing"));
+        assertEquals(11,((List)result.get("conversationMessages")).size());
+    }
+
     @Test void emergencyCaseAndFollowupAreAvailableWithoutAuthenticationAndSessionIsRequired() {
         Map<String, Object> assessment = assessment("Cow", List.of("Swelling"), "The cow has a bloated, distended stomach", "en");
         ResponseEntity<Map> created = http.postForEntity("/api/guest/health-cases",

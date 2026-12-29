@@ -17,6 +17,16 @@ afterEach(()=>{cleanup();vi.clearAllMocks();localStorage.removeItem('vetassist-l
 const mount=(path='/results/12')=>render(<LanguageProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="/results/:id" element={<Result/>}/></Routes></MemoryRouter></LanguageProvider>);
 
 describe('assessment result experience',()=>{
+ it('acknowledges a reported death and removes recovery and optional treatment controls',async()=>{
+  assessmentApi.get.mockResolvedValue({data:{id:12,emergency:true,riskLevel:'EMERGENCY',result:{serviceMode:'EMERGENCY_RULES',riskLevel:'EMERGENCY',reportedDeath:true,summary:"I'm very sorry. This chat cannot confirm death.",triggerKeys:['DEATH_REPORTED'],triggeredObservations:['Death reported by farmer (not confirmed)'],followUpQuestions:[]}}});
+  mount();
+  expect(await screen.findByText('Death reported — not confirmed')).toBeTruthy();
+  expect(screen.getByText(/This chat cannot confirm death/)).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'Recovering'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Request AI explanation'})).toBeNull();
+  expect(screen.queryByText('Helpful details to share')).toBeNull();
+  expect(assessmentApi.reviewedPrecautions).not.toHaveBeenCalled();
+ });
  it('renders the emergency warning and submitted trigger before optional explanation resolves',async()=>{
   let resolveMore;
   assessmentApi.get.mockResolvedValue({data:{id:12,emergency:true,emergencyEventId:3,riskLevel:'EMERGENCY',result:{serviceMode:'EMERGENCY_RULES',riskLevel:'EMERGENCY',summary:'Breathing emergency',triggeredObservations:['Breathing difficulty or abnormal breathing'],immediateActions:['Call now'],possibleConcerns:[],preventivePrecautions:[]}}});

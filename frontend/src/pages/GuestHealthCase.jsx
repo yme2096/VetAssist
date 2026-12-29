@@ -72,16 +72,16 @@ export default function GuestHealthCase(){
   function rememberPending(){try{if(message.trim())sessionStorage.setItem('vetassist.case-pending.'+id,JSON.stringify({message:message.trim(),until:Date.now()+15*60*1000}))}catch{}}
   if(loading)return <section className="result-state" role="status"><p>{te?'మీ సంభాషణను లోడ్ చేస్తున్నాం…':'Loading your conversation…'}</p><div className="result-skeleton" aria-hidden="true"><i/><i/><div/></div><p>{te?'అత్యవసరమైతే వెంటనే పశువైద్యుడిని సంప్రదించండి.':'For urgent signs, contact a veterinarian now.'} <Link to="/vets">{te?'పరిచయాలు':'Find contacts'}</Link></p></section>;
   if(!data)return <section className="result-state"><div className="error" role="alert">{error}</div><button className="button secondary" onClick={()=>setLoadAttempt(n=>n+1)}>{te?'మళ్లీ ప్రయత్నించండి':'Retry loading'}</button><Link className="button primary" to="/assessment">{te?'కొత్త ఆరోగ్య తనిఖీ':'Start a new health check'}</Link></section>;
-  const result=data.result||{};const sections=(data.emergency?[]:displaySections).filter(([key])=>Array.isArray(result[key])&&result[key].some(v=>String(v).trim()));
+  const result=data.result||{},reportedDeath=Boolean(result.reportedDeath);const sections=(data.emergency?[]:displaySections).filter(([key])=>Array.isArray(result[key])&&result[key].some(v=>String(v).trim()));
   return <section className="result result-page guest-case-page case-workspace">
     <CaseHeader language={language} animal={careLabel(data.assessment?.animalType||'',language)} risk={result.riskLevel} emergency={data.emergency}/>
     {data.emergency&&<div className="emergency big case-emergency" role="alert">
-      <h2 className="guest-emergency-title"><Icon name="warning" size={24}/>{te?'అత్యవసర సూచన':'Emergency warning'}</h2>
+      <h2 className="guest-emergency-title"><Icon name="warning" size={24}/>{reportedDeath?(te?'మరణం తెలిపిన కేసు — నిర్ధారణ కాలేదు':'Death reported — not confirmed'):(te?'అత్యవసర సూచన':'Emergency warning')}</h2>
       <span>{result.summary||(te?'వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Contact a veterinarian now. Do not wait for this chat.')}</span>
       {!!result.triggeredObservations?.length&&<ul className="emergency-triggers">{result.triggeredObservations.map((x,i)=><li key={i}>{x}</li>)}</ul>}
       <div className="emergency-actions"><a className="button emergency-call" href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a><Link className="button secondary" to="/vets">{te?'ధృవీకరించిన పశువైద్యులను కనుగొనండి':'Find verified veterinarians'}</Link></div>
     </div>}
-    {data.emergency&&<div className="urgent-guidance">
+    {data.emergency&&!reportedDeath&&<div className="urgent-guidance">
     {data.emergency&&reviewed?.unavailable&&<OfflinePrecautions observations={emergencyObservations(data.assessment||{},language)} species={data.assessment?.animalType} language={language}/>}
     {data.emergency&&reviewed?.unavailable&&<p role="status" className="notice">{te?'ఆమోదించిన సూచనలను ఇప్పుడు తనిఖీ చేయలేకపోయాం. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Could not check approved precautions. Call a veterinarian immediately.'}</p>}
     {data.emergency&&reviewed&&!reviewed.unavailable&&!reviewed.recommendations?.length&&<p className="notice">{te?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
@@ -92,7 +92,7 @@ export default function GuestHealthCase(){
       <div className="case-main">
     <article className="guest-conversation"><h2>{te?'సంభాషణ':'Conversation'}</h2><HealthChatThread messages={data.messages||[]} language={language} initialReply={!data.emergency?result.summary:''}/>
       {!data.emergency&&<ObservationStatus result={result} language={language}/>}
-      <CaseQuestions questions={result.followUpQuestions} language={language}/>
+      {!data.emergency&&<Link className="button secondary" to="/vets">{te?'పశువైద్యుడిని సంప్రదించండి':'Contact a veterinarian'}</Link>}{!reportedDeath&&<CaseQuestions questions={result.followUpQuestions} language={language}/>}
 
       {<form className="guest-followup" onSubmit={send}><label htmlFor="guest-followup-input">{data.emergency?(te?'కొత్తగా గమనించినది జోడించండి':'Add a new observation'):(te?'కొత్త వివరాలు':'Add an observation')}</label><textarea id="guest-followup-input" value={message} readOnly={busy||queued.busy} maxLength={1000} onChange={e=>{setMessage(e.target.value);setNeedsClaim(false)}} placeholder={te?'ఇప్పుడు ఏమి మారింది?':'What has changed now?'}/>
       {updates.length>0&&<div role="alert" className="care-inline-urgent"><strong>{te?'వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Contact a veterinarian now.'}</strong><ul>{updates.map(x=><li key={x.key}>{x.label}</li>)}</ul><a href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a></div>}
@@ -116,7 +116,7 @@ export default function GuestHealthCase(){
     {result.dataSources?.length>0&&<article><h2>{te?'సమీక్షించిన మూలాలు':'Reviewed sources'}</h2><ul>{result.dataSources.map((s,i)=><li key={i}>{s.sourceUrl?<a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.title}</a>:s.title}</li>)}</ul></article>}
           <VoiceControls language={language} text={result.summary||''}/>
         </CaseDetails>
-        {data.emergency&&<CaseDetails title={te?'ఐచ్ఛిక AI ప్రశ్నలు':'Optional AI questions'}><EmergencyClarifications key={id+':'+(data.messages||[]).length} language={language} request={()=>guestApi.emergencyQuestions(id,true)}/></CaseDetails>}
+        {data.emergency&&!reportedDeath&&<CaseDetails title={te?'ఐచ్ఛిక AI ప్రశ్నలు':'Optional AI questions'}><EmergencyClarifications key={id+':'+(data.messages||[]).length} language={language} request={()=>guestApi.emergencyQuestions(id,true)}/></CaseDetails>}
       </aside>
     </div>
     <Disclaimer/>

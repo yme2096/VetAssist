@@ -135,6 +135,8 @@ public class GuestHealthCaseService {
         if(!guest.emergency) throw new IllegalArgumentException("Emergency case required");
         AssessmentRequest request=read(guest.assessmentJson,AssessmentRequest.class);
         var triggers=detector.caseTriggers(request,readMap(guest.resultJson));
+        if (com.vetassist.ai.EmergencyContext.deathReported(triggers))
+            return Map.of("serviceMode","NO_UNANSWERED_QUESTIONS","questions",List.of());
         List<String> history=readList(guest.messagesJson).stream().filter(m->"FARMER".equals(m.get("sender")))
             .map(m->com.vetassist.ai.EmergencyContext.observationText(m.get("body")))
             .filter(v->!v.isBlank()).skip(Math.max(0,readList(guest.messagesJson).size()/2-6)).limit(6).toList();
@@ -150,7 +152,10 @@ public class GuestHealthCaseService {
         List<Map<String,Object>> recommendations=new ArrayList<>();
         List<String> precautions=new ArrayList<>();
         List<Map<String,String>> sources=new ArrayList<>();
-        for(EmergencyDetector.Trigger trigger:clinical == null ? List.<EmergencyDetector.Trigger>of() : detector.caseTriggers(request,readMap(guest.resultJson))) {
+        var triggers=detector.caseTriggers(request,readMap(guest.resultJson));
+        if(com.vetassist.ai.EmergencyContext.deathReported(triggers))
+            return Map.of("recommendations",List.of(),"precautions",List.of(),"sources",List.of());
+        for(EmergencyDetector.Trigger trigger:clinical == null ? List.<EmergencyDetector.Trigger>of() : triggers) {
             Map<String,Object> approved=clinical.precautions(trigger.key(),request.animalType(),request.language());
             recommendations.addAll((List<Map<String,Object>>)approved.get("recommendations"));
             precautions.addAll((List<String>)approved.get("precautions"));
@@ -199,21 +204,7 @@ public class GuestHealthCaseService {
     }
 
     private Map<String, Object> safeAcknowledgement(AssessmentRequest request, String mode) {
-        boolean te = "te".equalsIgnoreCase(request.language());
-        String observations = initialObservation(request);
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("serviceMode", mode); result.put("language", te ? "te" : "en");
-        result.put("riskLevel", Boolean.TRUE.equals(request.gettingWorse()) ? "HIGH" : "MODERATE");
-        result.put("vetRecommendation", Boolean.TRUE.equals(request.gettingWorse()) ? "URGENT" : "RECOMMENDED");
-        result.put("summary", (te ? "మీరు తెలిపిన వివరాలు: " : "You reported: ") + observations + (te
-                ? ". ఈ సందేశం కారణాన్ని నిర్ధారించదు. లక్షణాలు కొనసాగితే లేదా తీవ్రమైతే పశువైద్యుడిని సంప్రదించండి."
-                : ". This does not identify a cause. Contact a veterinarian if signs persist or worsen."));
-        result.put("followUpQuestions", List.of(te ? "ఇది ఎప్పుడు మొదలైంది? పరిస్థితి మారుతోందా?"
-                : "When did this begin, and has the animal's condition changed?"));
-        result.put("observationsToTellVeterinarian", List.of(observations));
-        result.put("dataSources", List.of());
-        result.put("disclaimer", te ? "ఇది నిర్ధారణ లేదా చికిత్స కాదు." : "This is not a diagnosis or treatment.");
-        return result;
+        return ObservationSupport.build(request,mode,null);
     }
 
     private void enforceNonEmergencyStartLimit(String address) {
