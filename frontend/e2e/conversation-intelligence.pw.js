@@ -33,6 +33,7 @@ test.describe('Contextual health conversations',()=>{
     expect(data.emergency).toBe(false);
     data=await follow(page,'What should I do?');
     expect(data.result.conversationIntent).toBe('ACTION');
+    expect(data.messages.at(-1).body).not.toBe(data.messages[1].body);
     data=await follow(page,'It is not drinking and cannot stand.');
     expect(data.emergency).toBe(true);expect(data.result.triggerKeys).toContain('STANDING');
     data=await follow(page,'No veterinarian is nearby.');
@@ -59,6 +60,22 @@ test.describe('Contextual health conversations',()=>{
     expect(data.result.triggerKeys).toContain('BREATHING');
     console.log('Telugu',JSON.stringify(data.messages));
   });
+  test('romanized Telugu shows an immediate emergency warning',async({page})=>{
+    await page.goto('/');await selectPageLanguage(page,'te');
+    await page.locator('#home-description').fill('naa aavu oopiri adatledu');
+    await expect(page.getByRole('alert').filter({hasText:'అత్యవసర హెచ్చరిక'})).toBeVisible();
+  });
+  test('a temporary network failure retries an emergency without losing the message',async({page})=>{
+    let attempts=0;
+    await page.route('**/api/guest/health-cases',async route=>{
+      if(route.request().method()==='POST'&&++attempts===1){
+        await route.fulfill({status:503,contentType:'application/json',body:'{"message":"synthetic temporary outage"}'});
+      } else await route.continue();
+    });
+    const data=await start(page,'My cow is not breathing.');
+    expect(data.emergency).toBe(true);expect(attempts).toBe(2);
+    expect(data.messages[0].body).toContain('My cow is not breathing.');
+  });
   test('reported death has no routine questions',async({page})=>{
     await start(page,'My cow is not eating grass.');
     const data=await follow(page,'My cow has died.');
@@ -66,16 +83,18 @@ test.describe('Contextual health conversations',()=>{
     expect(data.result.followUpQuestions||[]).toHaveLength(0);
     expect(data.messages.at(-1).body).toMatch(/sorry/i);
   });
-  test('consented synthetic English and Telugu AI responses',async({page})=>{
+  test('consented synthetic English and Telugu AI responses',async({browser})=>{
     for(const [language,text] of [
       ['en','Synthetic cow is eating less but drinking normally.'],
       ['te','పరీక్ష కోసం ఆవు మేత తక్కువగా తింటోంది, నీరు మామూలుగా తాగుతోంది.']
     ]){
+      const page=await browser.newPage({baseURL:process.env.PLAYWRIGHT_BASE_URL||'http://localhost'});
       const data=await start(page,text,language,true);
       expect(data.emergency).toBe(false);
       console.log('Consented response',language,JSON.stringify(data.result));
       if(process.env.REQUIRE_LIVE_GROQ==='1')expect.soft(data.result.serviceMode,JSON.stringify(data.result.providerFailure||'')).toBe('GROQ_CONTEXT');
       expect(data.result.summary.length).toBeGreaterThan(10);
+      await page.close();
     }
   });
   test('linked routine history and live mode when authorized',async({page})=>{

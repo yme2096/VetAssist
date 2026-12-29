@@ -55,6 +55,14 @@ class ConversationEngineTest {
     assertEquals("ACTION",ConversationEngine.intent("ippudu em cheyali"));
     assertEquals("PRECAUTIONS",ConversationEngine.intent("em jagrattalu"));
   }
+  @Test void TeluguWordOrderAndReportedChangesArePreserved() {
+    var r=request("ఆవు మేత తక్కువగా తింటోంది, నీరు మామూలుగా తాగుతోంది.","te");
+    var messages=List.of(farmer(r.description()),farmer("ఈ రోజు మామూలుగా మేత తింటోంది."));
+    assertEquals("normal",ConversationEngine.facts(r,messages).get("water"));
+    assertEquals("normal",ConversationEngine.facts(r,messages).get("feeding"));
+    assertTrue(ConversationEngine.changes(messages).stream().anyMatch(c->
+      c.get("field").equals("feeding") && c.get("from").equals("reduced") && c.get("to").equals("normal")));
+  }
   private Map<String,Object> compose(RestClient.Builder builder,String language) {
     var r=request("My cow is eating less but drinking normally.",language);
     return ConversationComposer.compose(r,r.description(),List.of(farmer(r.description())),
