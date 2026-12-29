@@ -90,7 +90,7 @@ export default function GuestHealthCase(){
     </div>}
     <div className="case-columns">
       <div className="case-main">
-    <article className="guest-conversation"><h2>{te?'సంభాషణ':'Conversation'}</h2><HealthChatThread messages={data.messages||[]} language={language} initialReply={!data.emergency?result.summary:''}/>
+    <article className="guest-conversation"><h2>{te?'సంభాషణ':'Conversation'}</h2><HealthChatThread messages={data.messages||[]} language={language} initialReply={!data.emergency?result.summary:''} educationSources={!data.emergency?result.educationSources:[]}/>
       {!data.emergency&&<ObservationStatus result={result} language={language}/>}
       {!data.emergency&&<Link className="button secondary" to="/vets">{te?'పశువైద్యుడిని సంప్రదించండి':'Contact a veterinarian'}</Link>}{!reportedDeath&&<CaseQuestions questions={result.followUpQuestions} language={language}/>}
 

@@ -71,17 +71,81 @@ class ConversationEngineTest {
   @Test void providerPlanIsValidatedAndLocallyRendered() {
     var builder=RestClient.builder();var server=MockRestServiceServer.bindTo(builder).build();
     server.expect(requestTo("https://test.invalid/v1/chat/completions")).andRespond(withSuccess(
-      "{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"focusFacts\\\":[\\\"feeding\\\",\\\"water\\\"],\\\"sourceIds\\\":[],\\\"questionIds\\\":[\\\"onset\\\"]}\"}}]}",MediaType.APPLICATION_JSON));
+      "{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{\\\"focusFacts\\\":[\\\"feeding\\\",\\\"water\\\"],\\\"sourceIds\\\":[],\\\"educationIds\\\":[\\\"diet\\\"],\\\"questionIds\\\":[\\\"onset\\\"]}\"}}]}",MediaType.APPLICATION_JSON));
     var result=compose(builder,"te");assertEquals("GROQ_CONTEXT",result.get("serviceMode"));
-    assertTrue(result.get("summary").toString().contains("మేత"));server.verify();
+    assertTrue(result.get("summary").toString().contains("జీర్ణక్రియ"));
+    assertFalse(((List<?>)result.get("educationSources")).isEmpty());server.verify();
   }
   @Test void invalidPlansAndRateLimitsNeverBecomeLiveResponses() {
     for(boolean invalid:List.of(true,false)) {
       var builder=RestClient.builder();var server=MockRestServiceServer.bindTo(builder).build();
-      var response=invalid?withSuccess("{\"choices\":[{\"message\":{\"content\":\"{\\\"focusFacts\\\":[\\\"invented\\\"],\\\"sourceIds\\\":[],\\\"questionIds\\\":[]}\"}}]}",MediaType.APPLICATION_JSON)
+      var response=invalid?withSuccess("{\"choices\":[{\"message\":{\"content\":\"{\\\"focusFacts\\\":[\\\"invented\\\"],\\\"sourceIds\\\":[],\\\"educationIds\\\":[\\\"diet\\\"],\\\"questionIds\\\":[]}\"}}]}",MediaType.APPLICATION_JSON)
         :withStatus(HttpStatus.TOO_MANY_REQUESTS);
       server.expect(requestTo("https://test.invalid/v1/chat/completions")).andRespond(response);
       assertEquals("AI_PROVIDER_UNAVAILABLE",compose(builder,"en").get("serviceMode"));server.verify();
     }
+  }
+
+  @Test void feedingQuestionHasUsefulCitedExplanationEvenWithoutProvider() {
+    var r=request("My cow is eating less but drinking normally.","en");
+    var result=ConversationEngine.respond(r,"Why is this happening?",List.of(farmer(r.description())),false);
+    assertEquals("CAUSE",result.get("conversationIntent"));
+    assertTrue(result.get("summary").toString().contains("sudden change in feed quality"));
+    assertTrue(result.get("summary").toString().contains("does not establish the cause"));
+    assertTrue(result.get("educationSources").toString().contains("msdvetmanual.com"));
+    assertTrue(result.get("followUpQuestions").toString().contains("feed changed"));
+    var updated=ConversationEngine.respond(r,"I changed the feed yesterday.",List.of(farmer(r.description()),farmer("I changed the feed yesterday.")),false);
+    assertFalse(updated.get("followUpQuestions").toString().contains("feed changed"));
+  }
+  @Test void educationIsSpeciesSpecificAndNeverAddedToAnEmergency() {
+    var r=request("Cow coughing with a fever.","en");
+    var result=ConversationEngine.respond(r,r.description(),List.of(),false);
+    assertTrue(result.get("summary").toString().contains("respiratory illnesses"));
+    assertTrue(((List<?>)result.get("educationSources")).size()==1);
+    assertFalse(ConversationEngine.respond(r,"Cannot breathe",List.of(),true).containsKey("educationSources"));
+    var goat=new AssessmentRequest("Goat","Synthetic goat",null,null,null,List.of(),"Not eating","UNKNOWN",null,null,null,null,null,null,null,"en",null);
+    assertFalse(ConversationEngine.respond(goat,goat.description(),List.of(),false).containsKey("educationSources"));
+  }
+  @Test void greetingAndThankYouDontPretendToBeSymptoms() {
+    var r=request("Hello","en");
+    for(String text:List.of("Hello","What can you do?","Thanks!")) {
+      var result=ConversationEngine.respond(r,text,List.of(),false);
+      assertFalse(result.get("summary").toString().contains("recorded the changes"));
+      assertTrue(((List<?>) result.get("followUpQuestions")).isEmpty());
+      assertFalse(result.containsKey("educationSources"));
+    }
+  }
+  @Test void providerCanChooseAnExplanationAndUsefulQuestionsButNotInventOne() {
+    var r=request("My cow is eating less in very hot weather.","en");
+    for(String id:List.of("heat","invented")) {
+      var builder=RestClient.builder();var server=MockRestServiceServer.bindTo(builder).build();
+      var json=new ObjectMapper();
+      try {
+        String plan=json.writeValueAsString(Map.of("focusFacts",List.of("feeding"),"sourceIds",List.of(),"educationIds",List.of(id),"questionIds",List.of("feedChange")));
+        String response=json.writeValueAsString(Map.of("choices",List.of(Map.of("finish_reason","stop","message",Map.of("content",plan)))));
+        server.expect(requestTo("https://test.invalid/v1/chat/completions"))
+          .andExpect(content().string(org.hamcrest.Matchers.containsString("educationalExplanations")))
+          .andRespond(withSuccess(response,MediaType.APPLICATION_JSON));
+        var result=ConversationComposer.compose(r,r.description(),List.of(),List.of(),List.of(),"test","openai/gpt-oss-120b","https://test.invalid/v1","GROQ_RAG",builder,json,0,0);
+        assertTrue(result.get("summary").toString().contains("Hot, humid conditions"));
+        assertEquals(id.equals("heat")?"GROQ_CONTEXT":"AI_PROVIDER_UNAVAILABLE",result.get("serviceMode"));
+        if(id.equals("heat")) {
+          assertFalse(result.get("summary").toString().contains("sudden change in feed"));
+          assertEquals(1,((List<?>)result.get("educationSources")).size());
+        }
+        server.verify();
+      } catch (com.fasterxml.jackson.core.JsonProcessingException e) {throw new AssertionError(e);}
+    }
+  }
+
+  @Test void followupDoesNotRepeatPreviouslyDeliveredEducationButWhyStillExplains() {
+    var r=request("My cow is eating less.","en");
+    var first=ConversationEngine.respond(r,r.description(),List.of(),false);
+    var history=List.of(farmer(r.description()),Map.of("sender","ASSISTANT","body",first.get("summary").toString()),farmer("I changed the feed yesterday."));
+    var update=ConversationEngine.respond(r,"I changed the feed yesterday.",history,false);
+    assertTrue(update.get("summary").toString().contains("timing of that change"));
+    assertFalse(update.get("summary").toString().contains("sudden change in feed quality"));
+    assertTrue(((List<?>)update.get("educationSources")).isEmpty());
+    assertTrue(ConversationEngine.respond(r,"Why?",history,false).get("summary").toString().contains("sudden change in feed quality"));
   }
 }

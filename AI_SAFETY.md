@@ -31,3 +31,17 @@ Never commit API keys, copy medical content without permission, or treat a passi
 # Reviewed knowledge ingestion
 
 Administrators can submit authorized plain text or text-based PDF/TXT documents up to 5 MB. The backend extracts text, limits indexed content to 20,000 characters, splits it into chunks and keeps it pending until a verified veterinarian approves it. Scanned PDFs are not OCR processed. When an OpenAI API key is configured, chunk embeddings use the configurable `EMBEDDING_MODEL` (default `text-embedding-3-small`) and semantic cosine ranking; failures or missing credentials fall back to lexical matching. Only approved sources are eligible. No live embedding provider or clinical retrieval-quality assessment has been completed.
+
+### Conversational education
+The observation chat can provide limited, source-linked general education for
+cattle feeding changes, heat exposure, abnormal milk or udder signs, calf
+diarrhea and coughing. These statements are implemented in
+`ConversationEducation` and are **not veterinarian-approved treatment
+protocols**. English and Telugu text is separate from the reviewed clinical
+recommendation registry. Groq selects eligible explanation and question IDs;
+the backend validates every ID and renders fixed, source-linked text. Previously
+delivered explanations are not repeated automatically on ordinary updates.
+With no consent, no matching explanation, provider failure or rate limits, the
+application uses an honest local response. Emergency screening and published
+clinical precautions continue to be independent of this feature. Drug names,
+doses, definitive diagnoses and personalized treatments are not generated.

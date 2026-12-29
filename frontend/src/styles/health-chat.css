@@ -45,3 +45,5 @@
 .guest-conversation .health-chat-thread,.case-conversation .health-chat-thread{max-height:min(52vh,540px);overflow:auto;padding:.2rem .3rem .6rem;overscroll-behavior:contain}
 .routine-chat .guest-conversation h2,.routine-chat .case-conversation h2{font-size:clamp(1.3rem,2vw,1.7rem);margin:0}
 .guest-followup textarea,.case-conversation textarea{border:1px solid #bdcebf;border-radius:12px;background:white;padding:.75rem;line-height:1.5}
+
+.chat-education-sources{border-top:1px solid #ceddc9;margin-top:.75rem;padding-top:.5rem;font-size:.83rem}.chat-education-sources small{display:block;color:#475c4c}.chat-education-sources ul{margin:.35rem 0 0;padding-left:1.1rem;overflow-wrap:anywhere}.chat-education-sources a{color:#234f37;text-decoration:underline}

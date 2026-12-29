@@ -15,14 +15,18 @@ public final class ObservationQuestions {
         "others", List.of("Are any other animals showing similar signs?", "ఇతర జంతువుల్లో కూడా ఇలాంటి లక్షణాలు ఉన్నాయా?"),
         "breathing", List.of("Has the animal's breathing changed?", "జంతువు శ్వాసలో ఏమైనా మార్పు ఉందా?")
     );
-    private static final Map<String,List<String>> EXTRA=Map.of(
-        "intakeChange",List.of("How much is the animal eating compared with usual?","మామూలుతో పోలిస్తే జంతువు ఎంత మేత తీసుకుంటోంది?"),
-        "swellingChange",List.of("Where is the swelling, and has its size changed?","వాపు ఎక్కడ ఉంది? దాని పరిమాణం మారిందా?"),
-        "stoolChange",List.of("When did the stool change, and how often has it happened?","మలంలో మార్పు ఎప్పుడు మొదలైంది? ఎన్నిసార్లు జరిగింది?"),
-        "standing",List.of("Can the animal stand and get up normally?","జంతువు సాధారణంగా లేచి నిలబడగలుగుతోందా?"),
-        "movementChange",List.of("Which movement or leg looks different?","ఏ కదలిక లేదా కాలు భిన్నంగా కనిపిస్తోంది?"),
-        "skinChange",List.of("Where on the skin did you notice the change?","చర్మంపై మార్పు ఎక్కడ గమనించారు?"),
-        "milkChange",List.of("When did the milk amount change compared with usual?","మామూలుతో పోలిస్తే పాల పరిమాణం ఎప్పుడు మారింది?")
+    private static final Map<String,List<String>> EXTRA=Map.ofEntries(
+        Map.entry("intakeChange",List.of("How much is the animal eating compared with usual?","మామూలుతో పోలిస్తే జంతువు ఎంత మేత తీసుకుంటోంది?")),
+        Map.entry("swellingChange",List.of("Where is the swelling, and has its size changed?","వాపు ఎక్కడ ఉంది? దాని పరిమాణం మారిందా?")),
+        Map.entry("stoolChange",List.of("When did the stool change, and how often has it happened?","మలంలో మార్పు ఎప్పుడు మొదలైంది? ఎన్నిసార్లు జరిగింది?")),
+        Map.entry("standing",List.of("Can the animal stand and get up normally?","జంతువు సాధారణంగా లేచి నిలబడగలుగుతోందా?")),
+        Map.entry("movementChange",List.of("Which movement or leg looks different?","ఏ కదలిక లేదా కాలు భిన్నంగా కనిపిస్తోంది?")),
+        Map.entry("skinChange",List.of("Where on the skin did you notice the change?","చర్మంపై మార్పు ఎక్కడ గమనించారు?")),
+        Map.entry("milkChange",List.of("When did the milk amount change compared with usual?","మామూలుతో పోలిస్తే పాల పరిమాణం ఎప్పుడు మారింది?")),
+        Map.entry("feedChange",List.of("Has the type or amount of feed changed recently?","ఇటీవల మేత రకం లేదా పరిమాణం మారిందా?")),
+        Map.entry("heatExposure",List.of("Has the animal been exposed to unusually hot or humid weather?","జంతువు ఎక్కువ వేడి లేదా తేమ ఉన్న వాతావరణంలో ఉందా?")),
+        Map.entry("udderSigns",List.of("Have you noticed changes in the milk or udder?","పాలు లేదా పొదుగులో ఏమైనా మార్పులు గమనించారా?")),
+        Map.entry("coughDetails",List.of("Is the cough frequent, and when did it begin?","దగ్గు తరచుగా వస్తోందా? ఎప్పుడు మొదలైంది?"))
     );
     private static boolean mentions(String text,String pattern){
         return java.util.regex.Pattern.compile(pattern).matcher(text).find();

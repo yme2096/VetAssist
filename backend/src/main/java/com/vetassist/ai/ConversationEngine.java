@@ -35,6 +35,10 @@ public final class ConversationEngine {
         if(has(s,"(?:emi|em|emiti) (?:cheyali|cheyyali|cheyali|cheyyaali)|(?:ippudu|ipudu) em chey|em cheyali")) return "ACTION";
         if(has(s,"(?:doctor|vet|veterinary) (?:daggara|deggara|dorakadam ledu)|vet leru|doctor leru")) return "NO_VET";
         if(has(s,"jagrattalu|jagratha|em cheyakudadu")) return "PRECAUTIONS";
+        if(has(s,"^\\s*(?:hi|hello|hey|namaste|namaskaram|నమస్కారం)[!.,\\s]*$")) return "GREETING";
+        if(has(s,"^\\s*(?:thank you|thanks|thankyou|ధన్యవాదాలు)[!.,\\s]*$")) return "THANKS";
+        if(has(s,"^\\s*(?:what can you do|how can you help|how does (?:this|vetassist) work|who are you)[?!.\\s]*$|మీరు ఏమి చేయగలరు")) return "CAPABILITIES";
+        if(has(s,"^\\s*(?:why|what causes|what could cause|what is the cause)|ఎందుకు|కారణం ఏమిటి")) return "CAUSE";
         return EmergencyContext.intent(s);
     }
     public static Map<String,String> facts(AssessmentRequest r,List<Map<String,String>> messages) {
@@ -83,13 +87,20 @@ public final class ConversationEngine {
             answer=te?"వెంటనే పశువైద్యుడిని సంప్రదించండి. గుర్తించిన లక్షణాలను, మార్పులను చెప్పండి. ఆమోదించిన సూచనలు ఉంటే మాత్రమే చూడండి."
                 :"Call a veterinarian now and describe the reported warning signs and changes. Use published precautions if available; do not wait for this chat.";
             questions=List.of();
+        } else if(ConversationEducation.generalIntent(kind)) {
+            questions=List.of();
+            answer=switch(kind) {
+                case "GREETING" -> te?"నమస్కారం! మీ జంతువులో ఏ మార్పు గమనిస్తున్నారు?":"Hello! Tell me what you have noticed about your animal, and I can help you work through the details.";
+                case "THANKS" -> te?"మీకు స్వాగతం. ఏదైనా కొత్త మార్పు గమనిస్తే ఇక్కడ చెప్పండి.":"You're welcome. If anything changes, tell me here so we can update the case.";
+                default -> te?"నేను జంతువు ఆరోగ్య పరిశీలనలను నమోదు చేసి, సాధారణ సమాచారం అందించి, అత్యవసర లక్షణాలను గుర్తించి పశువైద్యుల పరిచయాలు చూపగలను.":"I can help organize observations, explain relevant general livestock-health information, flag emergency signs and find veterinary contacts. I cannot diagnose or prescribe treatment.";
+            };
         } else if(kind.equals("NO_VET")) {
             answer=te?"సమీప ప్రభుత్వ పశువైద్యశాలకు లేదా నమోదిత పశువైద్యుడికి ఫోన్ చేసి ఆన్-కాల్ వైద్యుడు, రిఫరల్, రవాణా వివరాలు అడగండి."
                 :"Call a government veterinary hospital or another registered vet for an on-call referral and transport advice. Explain the changes you observed.";
-        } else if(kind.equals("ACTION")) {
+        } else if(kind.equals("ACTION")||kind.equals("CAUSE")) {
             if(Set.of("refusing","reduced").contains(facts.getOrDefault("feeding",""))) {
-                answer=te?"మేత తగ్గడం గురించి పశువైద్యుడిని త్వరగా సంప్రదించండి. చివరిసారి ఎప్పుడు తిన్నదో, నీరు తాగుతుందో చెప్పండి. శ్వాస లేదా నిలబడటంలో ఇబ్బంది ఉంటే వెంటనే అత్యవసర సహాయం పొందండి."
-                    :"Contact a veterinarian promptly about the feeding change. Tell them when the animal last ate and whether it is drinking. Seek emergency help immediately if it cannot stand or struggles to breathe.";
+                answer=te?"మేత తగ్గడం గురించి పశువైద్యుడిని త్వరగా సంప్రదించండి. చివరిసారి ఎప్పుడు తిన్నదో, మేతలో మార్పు ఉందో చెప్పండి. శ్వాస లేదా నిలబడటంలో ఇబ్బంది ఉంటే వెంటనే అత్యవసర సహాయం పొందండి."
+                    :"Contact a veterinarian promptly about the feeding change. Tell them when the animal last ate and whether its feed has changed. Seek emergency help immediately if it cannot stand or struggles to breathe.";
             } else if(Set.of("refusing","reduced").contains(facts.getOrDefault("water",""))) {
                 answer=te?"నీరు తాగడంలో మార్పును పశువైద్యుడికి వెంటనే తెలియజేయండి. చివరిసారి ఎప్పుడు తాగిందో చెప్పండి."
                     :"Contact a veterinarian promptly about the drinking change. Share when the animal last drank and any other changes you have observed.";
@@ -113,11 +124,28 @@ public final class ConversationEngine {
             answer=te?"మీరు తెలిపిన మార్పులను నమోదు చేశాం. కారణం నిర్ధారించడానికి పశువైద్యుడి పరిశీలన అవసరం."
                 :"I recorded the changes you described. A veterinarian can assess the cause; share the timing and progression with them.";
         }
+        // Tailor the practical next step to the reported change rather than
+        // repeat the original symptom or speculate about a diagnosis.
+        if(!emergency&&Set.of("ACTION","CAUSE","OBSERVATION").contains(kind)
+                &&Set.of("reduced","refusing").contains(facts.getOrDefault("feeding",""))
+                &&ConversationEducation.answered("feedChange",r,messages)) {
+            answer=te?"మేతలో మార్పు గురించి మీరు వివరించారు. ఈ మార్పు ఎప్పుడు జరిగిందో, తినడం ఎప్పుడు తగ్గిందో నమోదు చేసి పశువైద్యుడికి చెప్పండి. ఆకలి తగ్గడానికి ఒకే కారణం అని భావించవద్దు."
+                :"You have provided information about feed changes. Note the timing of that change and when appetite decreased; share both with the veterinarian. Do not assume feed is the only possible cause.";
+        }
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("serviceMode","CONTEXT_RULES");result.put("language",te?"te":"en");result.put("conversationIntent",kind);
         result.put("conversationContext",facts);result.put("summary",answer);result.put("followUpQuestions",questions);
         result.put("riskLevel",emergency?"EMERGENCY":Boolean.TRUE.equals(r.gettingWorse())?"HIGH":"MODERATE");
         result.put("vetRecommendation",emergency?"EMERGENCY":"RECOMMENDED");result.put("dataSources",List.of());
+        var education=emergency?Map.<String,ConversationEducation.Entry>of():ConversationEducation.matching(r,update,messages);
+        if(!education.isEmpty()) {
+            var candidates=ConversationEducation.fresh(education,update,messages).values().stream().limit(2).toList();
+            ConversationEducation.render(result,answer,candidates,te);
+            var specific=ConversationEducation.questions(education).stream()
+                .filter(id->questionUnanswered(id,facts,r)&&!ConversationEducation.answered(id,r,messages))
+                .map(id->ObservationQuestions.text(id,te)).limit(1).toList();
+            if(!specific.isEmpty())result.put("followUpQuestions",specific);
+        }
         return result;
     }
     /** Report changes between farmer messages without interpreting them as a diagnosis. */
@@ -170,6 +198,7 @@ public final class ConversationEngine {
             case "eating","intakeChange" -> !facts.containsKey("feeding")&&r.eatingStatus()==null;
             case "swellingChange" -> !facts.containsKey("swelling");
             case "temperature" -> r.temperature()==null;
+            case "standing" -> !facts.containsKey("standing")&&r.standingNormally()==null;
             case "others" -> r.otherAnimalsAffected()==null;
             default -> true;
         };
