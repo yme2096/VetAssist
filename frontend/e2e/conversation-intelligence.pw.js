@@ -90,6 +90,7 @@ test.describe('Contextual health conversations',()=>{
     await page.getByRole('button',{name:'Create account'}).click();
     await expect(page).toHaveURL(/\/dashboard$/,{timeout:330000});
     await page.getByRole('button',{name:/^Sign out$/}).first().click();
+    await expect(page.getByRole('button',{name:/^Sign out$/})).toHaveCount(0,{timeout:90000});
     let data=await start(page,'My cow is eating less but drinking normally.');
     await page.getByRole('link',{name:'Sign in'}).click();
     await page.getByLabel('Email').fill(email);await page.getByLabel('Password').fill(password);
