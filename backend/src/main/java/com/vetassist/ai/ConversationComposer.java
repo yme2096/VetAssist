@@ -72,9 +72,23 @@ final class ConversationComposer {
                 .map(s->Map.of("title",s.get("title"),"sourceUrl",s.get("sourceUrl"))).toList());
             fallback.put("serviceMode",mode.replace("_RAG","_CONTEXT"));
         } catch(RuntimeException|java.io.IOException ex) {
+            String reason=failureCategory(ex);
+            org.slf4j.LoggerFactory.getLogger(ConversationComposer.class).warn("{} conversation provider failed ({})",mode,reason);
             fallback.put("serviceMode","AI_PROVIDER_UNAVAILABLE");
+            fallback.put("providerFailure",reason);
         }
         return fallback;
+    }
+    private static String failureCategory(Exception ex) {
+        if(ex instanceof org.springframework.web.client.RestClientResponseException http)
+            return "HTTP_"+http.getStatusCode().value();
+        if(ex instanceof org.springframework.web.client.ResourceAccessException) {
+            Throwable cause=ex;
+            while(cause.getCause()!=null && cause.getCause()!=cause)cause=cause.getCause();
+            return cause instanceof java.net.SocketTimeoutException?"TIMEOUT":"CONNECTION";
+        }
+        if(ex instanceof com.fasterxml.jackson.core.JsonProcessingException)return "INVALID_JSON";
+        return "INVALID_OUTPUT";
     }
     private static List<String> ids(Object value,Set<String> allowed,int max) {
         if(!(value instanceof List<?> list)||list.size()>max||new HashSet<>(list).size()!=list.size()

@@ -66,6 +66,18 @@ test.describe('Contextual health conversations',()=>{
     expect(data.result.followUpQuestions||[]).toHaveLength(0);
     expect(data.messages.at(-1).body).toMatch(/sorry/i);
   });
+  test('consented synthetic English and Telugu AI responses',async({page})=>{
+    for(const [language,text] of [
+      ['en','Synthetic cow is eating less but drinking normally.'],
+      ['te','పరీక్ష కోసం ఆవు మేత తక్కువగా తింటోంది, నీరు మామూలుగా తాగుతోంది.']
+    ]){
+      const data=await start(page,text,language,true);
+      expect(data.emergency).toBe(false);
+      console.log('Consented response',language,JSON.stringify(data.result));
+      if(process.env.REQUIRE_LIVE_GROQ==='1')expect.soft(data.result.serviceMode,JSON.stringify(data.result.providerFailure||'')).toBe('GROQ_CONTEXT');
+      expect(data.result.summary.length).toBeGreaterThan(10);
+    }
+  });
   test('linked routine history and live mode when authorized',async({page})=>{
     const id=randomBytes(6).toString('hex'),email='vetassist-qa-'+id+'@example.test',password='Synthetic-'+id+'!Safe9';
     await page.goto('/register');

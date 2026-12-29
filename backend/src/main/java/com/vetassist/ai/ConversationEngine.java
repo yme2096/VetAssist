@@ -86,6 +86,17 @@ public final class ConversationEngine {
         } else if(kind.equals("NO_VET")) {
             answer=te?"సమీప ప్రభుత్వ పశువైద్యశాలకు లేదా నమోదిత పశువైద్యుడికి ఫోన్ చేసి ఆన్-కాల్ వైద్యుడు, రిఫరల్, రవాణా వివరాలు అడగండి."
                 :"Call a government veterinary hospital or another registered vet for an on-call referral and transport advice. Explain the changes you observed.";
+        } else if(kind.equals("ACTION")) {
+            if(Set.of("refusing","reduced").contains(facts.getOrDefault("feeding",""))) {
+                answer=te?"మేత తగ్గడం గురించి పశువైద్యుడిని త్వరగా సంప్రదించండి. చివరిసారి ఎప్పుడు తిన్నదో, నీరు తాగుతుందో చెప్పండి. శ్వాస లేదా నిలబడటంలో ఇబ్బంది ఉంటే వెంటనే అత్యవసర సహాయం పొందండి."
+                    :"Contact a veterinarian promptly about the feeding change. Tell them when the animal last ate and whether it is drinking. Seek emergency help immediately if it cannot stand or struggles to breathe.";
+            } else if(Set.of("refusing","reduced").contains(facts.getOrDefault("water",""))) {
+                answer=te?"నీరు తాగడంలో మార్పును పశువైద్యుడికి వెంటనే తెలియజేయండి. చివరిసారి ఎప్పుడు తాగిందో చెప్పండి."
+                    :"Contact a veterinarian promptly about the drinking change. Share when the animal last drank and any other changes you have observed.";
+            } else {
+                answer=te?"గమనించిన మార్పులు, అవి మొదలైన సమయం పశువైద్యుడికి చెప్పి పరిశీలన కోరండి. తీవ్రమైన లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి."
+                    :"Call a veterinarian to discuss the reported changes and when they began. Ask how soon the animal should be examined. Seek emergency help if severe signs develop.";
+            }
         } else if(kind.equals("RECOVERY_REPORTED")) {
             answer=te?"మెరుగుదల ఉందని మీరు చెప్పారు. ఈ మార్పును నమోదు చేశాం. లక్షణాలు తిరిగి వస్తే లేదా తీవ్రమైతే పశువైద్యుడిని సంప్రదించండి."
                 :"You reported an improvement. I recorded the change; it does not confirm the cause or recovery. Contact your veterinarian if signs return or worsen.";
