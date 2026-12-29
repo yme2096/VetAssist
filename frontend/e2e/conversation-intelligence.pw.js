@@ -4,12 +4,12 @@ import {randomBytes} from 'node:crypto';
 
 const endpoint=(page,suffix,method='POST')=>page.waitForResponse(r=>
   new URL(r.url()).pathname.endsWith(suffix)&&r.request().method()===method,{timeout:330000});
-async function start(page,text,language='en',consent=false){
+async function start(page,text,language='en',consent=false,afterRetry=false){
   await page.goto('/');
   await selectPageLanguage(page,language);
   await page.locator('#home-description').fill(text);
   if(consent)await page.getByRole('checkbox',{name:/Groq/}).check();
-  const request=endpoint(page,'/api/guest/health-cases');
+  const request=afterRetry?page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/api/guest/health-cases')&&r.request().method()==='POST'&&r.status()===201,{timeout:330000}):endpoint(page,'/api/guest/health-cases');
   await page.locator('.chat-composer button[type=submit]').click();
   const response=await request;expect(response.status()).toBe(201);
   const data=await response.json();
@@ -72,7 +72,7 @@ test.describe('Contextual health conversations',()=>{
         await route.fulfill({status:503,contentType:'application/json',body:'{"message":"synthetic temporary outage"}'});
       } else await route.continue();
     });
-    const data=await start(page,'My cow is not breathing.');
+    const data=await start(page,'My cow is not breathing.','en',false,true);
     expect(data.emergency).toBe(true);expect(attempts).toBe(2);
     expect(data.messages[0].body).toContain('My cow is not breathing.');
   });

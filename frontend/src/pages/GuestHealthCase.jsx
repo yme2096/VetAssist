@@ -58,8 +58,8 @@ export default function GuestHealthCase(){
   const queued=useReadySubmission({scope:'guest-message.'+id,enabled:!!data,send:(payload,key)=>guestApi.message(id,payload.message,key),
     onSuccess:(r)=>{
       clearDraft('followup.'+id,user?.id?'farmer.'+user.id:'guest');
-      if(r.data.registrationRequired)setNeedsClaim(true);
-      else {setReviewed(null);setData(r.data);setMessage('');if(!data.emergency&&r.data.emergency)window.scrollTo(0,0)}
+      if(r.data.registrationRequired&&!Array.isArray(r.data.messages))setNeedsClaim(true);
+      else {setNeedsClaim(false);setReviewed(null);setData(r.data);setMessage('');if(!data.emergency&&r.data.emergency)window.scrollTo(0,0)}
     },
     onError:()=>setError(te?'వివరాలు సేవ్ కాలేదు. అత్యవసరమైతే వెంటనే పశువైద్యుడికి కాల్ చేయండి.':'Could not save this update. For urgent signs, call a veterinarian now.')
   });

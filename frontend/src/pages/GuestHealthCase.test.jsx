@@ -57,6 +57,19 @@ it('allows the reported emergency typo through without a login gate',async()=>{
   expect(guestApi.message).toHaveBeenCalledTimes(1);
 });
 
+it('shows an answered guest question even when routine observations still require sign-in',async()=>{
+  guestApi.get.mockResolvedValue({data:{id:'case-1',emergency:false,assessment:{animalType:'Cow'},messages:[{sender:'FARMER',body:'Not eating'}],result:{summary:'Initial response'}}});
+  guestApi.message.mockResolvedValue({data:{id:'case-1',emergency:false,registrationRequired:true,assessment:{animalType:'Cow'},
+    messages:[{sender:'FARMER',body:'Not eating'},{sender:'ASSISTANT',body:'Initial response'},
+      {sender:'FARMER',body:'What should I do?'},{sender:'ASSISTANT',body:'Call the veterinarian promptly.'}],
+    result:{summary:'Call the veterinarian promptly.'}}});
+  mount();
+  fireEvent.change(await screen.findByLabelText('Add an observation'),{target:{value:'What should I do?'}});
+  fireEvent.click(screen.getByRole('button',{name:'Add observation'}));
+  expect(await screen.findByText('Call the veterinarian promptly.')).toBeTruthy();
+  expect(screen.queryByText(/Sign in below to continue routine assistance/)).toBeNull();
+});
+
 it('offers a retry after a conversation connection failure',async()=>{
   guestApi.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({data:{id:'case-1',emergency:false,assessment:{animalType:'Cow'},messages:[],result:{summary:'Recovered conversation'}}});
   mount();
