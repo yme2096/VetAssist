@@ -71,7 +71,7 @@ export default function Landing(){
           <VoiceControls language={language} onText={text=>setDescription(old=>(old+' '+text).trim().slice(0,2000))}/>
           <PrivateDraft scope="home" owner={user?.role==='FARMER'?'farmer.'+user.id:'guest'} language={language} value={{description,animalType}} onRestore={v=>{setDescription(v.description||'');setAnimalType(v.animalType||'Cow')}}/>
         </div>
-        {!urgent.length&&<label className="checkbox"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>{te?'ప్రశ్నలను ఎంచుకోవడానికి వివరాలను Groqకు పంపేందుకు అంగీకరిస్తున్నాను.':'Allow Groq to use these details and linked animal history to select clarification questions.'}</span></label>}
+        {!urgent.length&&<label className="checkbox"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>{te?'సంభాషణ సారాంశం, ప్రశ్నల కోసం వివరాలను Groqకు పంపేందుకు అంగీకరిస్తున్నాను.':'Allow Groq to use these details and linked animal history to help compose observation summaries and clarification questions.'}</span></label>}
         {busy&&<button type="button" className="link-button" onClick={queued.cancel}>{te?'రద్దు చేయండి':'Cancel waiting'}</button>}
         <RequestProgress busy={busy} language={language} consent={consent&&!urgent.length}/>
         {gated&&!urgent.length&&<GuestGate te={te} path="/" draft={{animalType,description}}/>}

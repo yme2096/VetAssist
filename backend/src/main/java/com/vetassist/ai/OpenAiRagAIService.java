@@ -11,6 +11,11 @@ public class OpenAiRagAIService implements AIService {
  public OpenAiRagAIService(String key,String model,String url,ObjectMapper mapper,RestClient.Builder clientBuilder,int connectTimeoutMs,int readTimeoutMs,String serviceMode){this(key,model,url,mapper,clientBuilder,connectTimeoutMs,readTimeoutMs,serviceMode,false);}
  public OpenAiRagAIService(String key,String model,String url,ObjectMapper mapper,RestClient.Builder clientBuilder,int connectTimeoutMs,int readTimeoutMs,String serviceMode,boolean visionEnabled){this(key,model,url,mapper,clientBuilder,connectTimeoutMs,readTimeoutMs,serviceMode,visionEnabled,256);}
  public OpenAiRagAIService(String key,String model,String url,ObjectMapper mapper,RestClient.Builder clientBuilder,int connectTimeoutMs,int readTimeoutMs,String serviceMode,boolean visionEnabled,int maxOutputTokens){this.key=key;this.model=model;this.url=url;this.mapper=mapper;this.clientBuilder=clientBuilder;this.connectTimeoutMs=Math.max(0,connectTimeoutMs);this.readTimeoutMs=Math.max(0,readTimeoutMs);this.serviceMode=serviceMode;this.visionEnabled=visionEnabled;this.maxOutputTokens=Math.max(128,Math.min(2048,maxOutputTokens));}
+ @Override public Map<String,Object> composeConversation(AssessmentRequest r,String message,List<Map<String,String>> messages,
+        List<Map<String,String>> sources,List<String> history) {
+  return ConversationComposer.compose(r,message,messages,sources,history,key,model,url,serviceMode,
+      clientBuilder,mapper,connectTimeoutMs,readTimeoutMs);
+ }
  @Override public Map<String,Object> selectObservationQuestions(AssessmentRequest r,List<String> history) {
   return ObservationAssistant.select(r,history,key,model,url,serviceMode,clientBuilder,mapper,connectTimeoutMs,readTimeoutMs);
  }

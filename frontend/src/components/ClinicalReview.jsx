@@ -1,3 +1,4 @@
+import EducationCatalog from './EducationCatalog';
 import {useEffect,useState} from 'react';
 import {clinicalApi} from '../services/api';
 
@@ -29,6 +30,7 @@ export default function ClinicalReview({reviewer=false}){
  const template=async()=>{setBusy(true);setError('');try{const {data}=await clinicalApi.bloatTemplate();setRevision(null);setDraft(data);setError('Unapproved draft loaded. Review and correct every item and translation before submission.')}catch(e){setError(e.response?.data?.message||'Could not load the professional draft.')}finally{setBusy(false)}};
  const download=()=>{const blob=new Blob([JSON.stringify({status:'UNAPPROVED PROFESSIONAL DRAFT',...draft},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='vetassist-review-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  return <section className="card clinical-review"><h2>Clinical review</h2>
+ <EducationCatalog/>
  <p>Review exact wording in each language. Only independently approved recommendations with both language decisions can be published. Medicines remain in this professional workspace.</p>
  {error&&<p role="alert" className="error">{error}</p>}
  <button type="button" className="button" disabled={busy} onClick={template}>Load source-linked bloat review draft</button>

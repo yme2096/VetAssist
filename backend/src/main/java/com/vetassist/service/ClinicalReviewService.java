@@ -133,6 +133,15 @@ public class ClinicalReviewService {
         r.status="SUPERSEDED";r.withdrawnAt=Instant.now();r.withdrawnBy=reviewer;r.withdrawalNote=note.trim();
         return view(records.save(r));
     }
+    /** Professional-only reference drafts. Never used by public retrieval or approval. */
+    public List<Map<String,Object>> educationDrafts() {
+        staff();
+        try(var in=getClass().getResourceAsStream("/education-drafts.json")) {
+            if(in==null) throw new IllegalStateException("Educational drafts unavailable");
+            return json.readValue(in,new com.fasterxml.jackson.core.type.TypeReference<List<Map<String,Object>>>() {});
+        } catch(java.io.IOException e) { throw new IllegalStateException("Educational drafts unavailable"); }
+    }
+
     @Transactional(readOnly=true) public List<Map<String,Object>> list() {
         staff();return records.findAllByOrderBySubmittedAtDesc().stream().map(this::view).toList();
     }

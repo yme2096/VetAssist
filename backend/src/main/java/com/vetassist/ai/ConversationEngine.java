@@ -1,0 +1,166 @@
+package com.vetassist.ai;
+
+import com.vetassist.dto.AssessmentRequest;
+import java.util.*;
+import java.util.regex.Pattern;
+
+/** Local, non-diagnostic conversation state. Emergency screening is independent. */
+public final class ConversationEngine {
+    private ConversationEngine() {}
+    private static final int FLAGS=Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE;
+    private static boolean has(String s,String p){return Pattern.compile(p,FLAGS).matcher(s).find();}
+    private record Signal(String field,String value,String pattern) {}
+    private static final List<Signal> SIGNALS=List.of(
+        new Signal("feeding","refusing","\\b(?:not (?:eating|feeding)|won't eat|will not eat|refus\\w* (?:food|feed)|eats nothing)\\b|తినడం లేదు|తినటం లేదు|మేత తినడం లేదు|tinatledu|thinatledu"),
+        new Signal("feeding","reduced","\\b(?:eat\\w* (?:less|little|poorly)|reduced appetite|off (?:its|feed)|not eating much)\\b|ఆకలి తగ్గ|తక్కువగా తింట|aakali tagg|takkuva tint"),
+        new Signal("feeding","normal","\\b(?:eat\\w* (?:normally|normal|as usual|again|well)|appetite (?:is )?(?:normal|back))\\b|మామూలుగా (?:మేత )?తింట|సాధారణంగా తింట|mamuluga tint|normal ga tint"),
+        new Signal("water","refusing","\\b(?:not drinking|won't drink|will not drink|drinking nothing)\\b|నీరు తాగడం లేదు|నీళ్లు తాగడం లేదు|(?:neellu|neeru) (?:tagatledu|taagatledu)|tagadam ledu"),
+        new Signal("water","reduced","\\b(?:drinking less|reduced water intake)\\b|తక్కువగా నీరు తాగ|neellu takkuva"),
+        new Signal("water","normal","\\b(?:drinking (?:normally|normal|as usual|well)|drinks? normally)\\b|మామూలుగా నీరు తాగ|సాధారణంగా నీరు తాగ|neellu (?:normal ga|mamuluga) tag"),
+        new Signal("standing","unable","\\b(?:cannot stand|can't stand|unable to stand|not able to stand|won't stand)\\b|నిలబడలేక|నిలబడటం లేదు|nilabadalek|nilabadatledu"),
+        new Signal("breathing","distress","\\b(?:not breathing|not taking breath|struggling to breathe|cannot breathe|can't breathe|breathing stopped)\\b|ఊపిరి తీసుకోవడం లేదు|శ్వాస తీసుకోవడం లేదు|oopiri (?:adatledu|teesukovadam ledu|tisukovadam ledu)"),
+        new Signal("swelling","present","\\b(?:stomach|belly|abdomen|flank).{0,24}(?:swollen|bloated|swelling|bloat)\\b|పొట్ట (?:బాగా )?ఉబ్బ|కడుపు (?:బాగా )?ఉబ్బ|(?:kadupu|potta) (?:baaga )?ubb"),
+        new Signal("temperature","fever","\\b(?:fever|feverish)\\b|జ్వరం|jvaram|jwaram"),
+        new Signal("timing","yesterday","\\byesterday\\b|నిన్న|\\bninna\\b"),
+        new Signal("timing","last night","\\blast night\\b|నిన్న రాత్రి|\\bninna rathri\\b"),
+        new Signal("course","worsening","\\b(?:worsen\\w*|getting worse|more swollen|now cannot|now can't)\\b|పెరుగుతోంది|మరింత తీవ్రమ|perugutondi"),
+        new Signal("course","improving","\\b(?:again|recover\\w*|improv\\w*|back to normal)\\b|కోలుకుంట|మెరుగ|మళ్లీ|malli")
+    );
+    public static String intent(String text) {
+        String s=Objects.toString(text,"").toLowerCase(Locale.ROOT);
+        if(has(s,"\\b(?:not dead|not died|has not died|didn.t die|is alive)\\b|చనిపోలేదు")) return "OBSERVATION";
+        if(has(s,"\\b(?:might be dead|may be dead|not sure.*(?:dead|died)|is (?:it|she|he|my cow) dead)\\b|చనిపోయిందా|మరణించిందా")) return "POSSIBLE_DEATH";
+        if(has(s,"\\b(?:died|dead|passed away|has died|is no more)\\b|చనిపోయింది|చనిపోయాడు|మరణించింది|chanipoy|maraninch")) return "DEATH_REPORTED";
+        if(has(s,"\\b(?:eating normally again|eating again|recovered|back to normal|better now)\\b|మళ్లీ (?:మేత )?తింట|కోలుకుంది|మామూలుగా తింట|malli tint")) return "RECOVERY_REPORTED";
+        if(has(s,"(?:emi|em|emiti) (?:cheyali|cheyyali|cheyali|cheyyaali)|(?:ippudu|ipudu) em chey|em cheyali")) return "ACTION";
+        if(has(s,"(?:doctor|vet|veterinary) (?:daggara|deggara|dorakadam ledu)|vet leru|doctor leru")) return "NO_VET";
+        if(has(s,"jagrattalu|jagratha|em cheyakudadu")) return "PRECAUTIONS";
+        return EmergencyContext.intent(s);
+    }
+    public static Map<String,String> facts(AssessmentRequest r,List<Map<String,String>> messages) {
+        Map<String,String> facts=new LinkedHashMap<>();
+        if(r.age()!=null) facts.put("age",r.age().toString());
+        if(r.animalType()!=null) facts.put("species",r.animalType());
+        if(Boolean.TRUE.equals(r.standingNormally())) facts.put("standing","normal");
+        if(Boolean.TRUE.equals(r.breathingNormal())) facts.put("breathing","normal");
+        if(Boolean.FALSE.equals(r.breathingNormal())) facts.put("breathing","distress");
+        if(Boolean.FALSE.equals(r.standingNormally())) facts.put("standing","unable");
+        if(r.eatingStatus()!=null) switch(r.eatingStatus().toUpperCase(Locale.ROOT)) {
+            case "NORMAL" -> facts.put("feeding","normal");
+            case "REDUCED","LESS" -> facts.put("feeding","reduced");
+            case "NOT_EATING","NONE" -> facts.put("feeding","refusing");
+        }
+        if(r.drinkingStatus()!=null) switch(r.drinkingStatus().toUpperCase(Locale.ROOT)) {
+            case "NORMAL" -> facts.put("water","normal");
+            case "REDUCED","LESS" -> facts.put("water","reduced");
+            case "NOT_DRINKING","NONE" -> facts.put("water","refusing");
+        }
+        List<String> texts=new ArrayList<>();
+        texts.add(Objects.toString(r.description(),"")+" "+String.join(" ",Optional.ofNullable(r.symptoms()).orElse(List.of())));
+        if(messages!=null) messages.stream().filter(m->"FARMER".equals(m.get("sender")))
+            .map(m->Objects.toString(m.get("body"),"")).forEach(texts::add);
+        for(String text:texts) {
+            // Questions and hypothetical signs are not observations.
+            String observed=EmergencyContext.observationText(text).toLowerCase(Locale.ROOT);
+            for(Signal signal:SIGNALS) if(has(observed,signal.pattern())) facts.put(signal.field(),signal.value());
+        }
+        return facts;
+    }
+    public static Map<String,Object> respond(AssessmentRequest r,String update,List<Map<String,String>> messages,boolean emergency) {
+        boolean te="te".equalsIgnoreCase(r.language());String kind=intent(update);
+        Map<String,String> facts=facts(r,messages);
+        List<String> questions=new ArrayList<>();
+        if(!emergency&&!Set.of("DEATH_REPORTED","POSSIBLE_DEATH","RECOVERY_REPORTED").contains(kind)) {
+            if(questionUnanswered("onset",facts,r)) questions.add(te?"ఇది మొదట ఎప్పుడు గమనించారు?":"When did you first notice the change?");
+            else if(questionUnanswered("change",facts,r)) questions.add(te?"పరిస్థితి మారుతోందా?":"Has the condition changed since then?");
+        }
+        String answer;
+        if(kind.equals("DEATH_REPORTED")||kind.equals("POSSIBLE_DEATH")) {
+            answer=te?"మీ జంతువు గురించి విని చాలా బాధగా ఉంది. మరణాన్ని నిర్ధారించడానికి లేదా తదుపరి చర్యల కోసం పశువైద్యుడిని సంప్రదించండి. ఇతర జంతువులకూ లక్షణాలు ఉంటే తెలియజేయండి."
+                :"I am sorry to hear about your animal. Contact a veterinarian to confirm the situation and advise on next steps. Tell them if other animals show signs.";
+            questions=List.of();
+        } else if(emergency) {
+            answer=te?"వెంటనే పశువైద్యుడిని సంప్రదించండి. గుర్తించిన లక్షణాలను, మార్పులను చెప్పండి. ఆమోదించిన సూచనలు ఉంటే మాత్రమే చూడండి."
+                :"Call a veterinarian now and describe the reported warning signs and changes. Use published precautions if available; do not wait for this chat.";
+            questions=List.of();
+        } else if(kind.equals("NO_VET")) {
+            answer=te?"సమీప ప్రభుత్వ పశువైద్యశాలకు లేదా నమోదిత పశువైద్యుడికి ఫోన్ చేసి ఆన్-కాల్ వైద్యుడు, రిఫరల్, రవాణా వివరాలు అడగండి."
+                :"Call a government veterinary hospital or another registered vet for an on-call referral and transport advice. Explain the changes you observed.";
+        } else if(kind.equals("RECOVERY_REPORTED")) {
+            answer=te?"మెరుగుదల ఉందని మీరు చెప్పారు. ఈ మార్పును నమోదు చేశాం. లక్షణాలు తిరిగి వస్తే లేదా తీవ్రమైతే పశువైద్యుడిని సంప్రదించండి."
+                :"You reported an improvement. I recorded the change; it does not confirm the cause or recovery. Contact your veterinarian if signs return or worsen.";
+        } else if(kind.equals("PRECAUTIONS")) {
+            answer=te?"పశువైద్యుడి ప్రత్యక్ష సూచన లేకుండా మందులు ఇవ్వవద్దు లేదా శరీరంలో పరికరాలు పెట్టవద్దు."
+                :"Do not give medicines or attempt invasive procedures without direct veterinary guidance. Share the observations with your vet.";
+        } else if(Set.of("refusing","reduced").contains(facts.getOrDefault("water",""))) {
+            answer=te?"నీరు తాగడంలో తగ్గుదల తెలిపారు. చివరిసారి ఎప్పుడు తాగిందో పశువైద్యుడికి చెప్పండి. శ్వాస లేదా నిలబడటంలో ఇబ్బంది ఉంటే వెంటనే సహాయం పొందండి."
+                :"You reported reduced drinking. Tell the veterinarian when the animal last drank. If breathing or standing becomes difficult, seek emergency help immediately.";
+        } else if(Set.of("refusing","reduced").contains(facts.getOrDefault("feeding",""))) {
+            answer=te?"మేత తగ్గినట్లు తెలిపారు"+("normal".equals(facts.get("water"))?", నీరు మామూలుగా తాగుతోంది":"")+". మార్పులు, సమయాన్ని పశువైద్యుడికి చెప్పండి."
+                :"You reported reduced feeding"+("normal".equals(facts.get("water"))?" with normal drinking":"")+". Contact your veterinarian to discuss the change and share its timing and any further changes. If breathing or standing becomes difficult, seek emergency help immediately.";
+        } else {
+            answer=te?"మీరు తెలిపిన మార్పులను నమోదు చేశాం. కారణం నిర్ధారించడానికి పశువైద్యుడి పరిశీలన అవసరం."
+                :"I recorded the changes you described. A veterinarian can assess the cause; share the timing and progression with them.";
+        }
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("serviceMode","CONTEXT_RULES");result.put("language",te?"te":"en");result.put("conversationIntent",kind);
+        result.put("conversationContext",facts);result.put("summary",answer);result.put("followUpQuestions",questions);
+        result.put("riskLevel",emergency?"EMERGENCY":Boolean.TRUE.equals(r.gettingWorse())?"HIGH":"MODERATE");
+        result.put("vetRecommendation",emergency?"EMERGENCY":"RECOMMENDED");result.put("dataSources",List.of());
+        return result;
+    }
+    /** Report changes between farmer messages without interpreting them as a diagnosis. */
+    public static List<Map<String,String>> changes(List<Map<String,String>> messages) {
+        if(messages==null)return List.of();
+        Map<String,String> seen=new HashMap<>();List<Map<String,String>> changes=new ArrayList<>();
+        for(var message:messages) if("FARMER".equals(message.get("sender"))) {
+            var observed=historicalSignals(message.get("body"));
+            observed.forEach((field,value)->{
+                String previous=seen.put(field,value);
+                if(previous!=null&&!previous.equals(value)) changes.add(Map.of("field",field,"from",previous,"to",value));
+            });
+        }
+        return List.copyOf(changes);
+    }
+    /** Extract only observed, non-diagnostic signs from a previous owned case. */
+    public static Map<String,String> historicalSignals(String text) {
+        Map<String,String> facts=new LinkedHashMap<>();
+        String observed=EmergencyContext.observationText(text).toLowerCase(Locale.ROOT);
+        for(Signal signal:SIGNALS) if(has(observed,signal.pattern())) facts.put(signal.field(),signal.value());
+        return facts;
+    }
+    public static String explain(Map<String,String> facts,List<String> focus,boolean te) {
+        Map<String,Map<String,String>> en=Map.of(
+          "feeding",Map.of("refusing","not eating","reduced","eating less","normal","eating normally"),
+          "water",Map.of("refusing","not drinking","reduced","drinking less","normal","drinking normally"),
+          "standing",Map.of("unable","unable to stand","normal","standing normally"),"breathing",Map.of("distress","breathing difficulty","normal","breathing normally"),
+          "swelling",Map.of("present","swelling"),"temperature",Map.of("fever","reported fever"),
+          "timing",Map.of("yesterday","since yesterday","last night","since last night"),
+          "course",Map.of("worsening","worsening","improving","improving"));
+        Map<String,Map<String,String>> tel=Map.of(
+          "feeding",Map.of("refusing","మేత తినకపోవడం","reduced","మేత తగ్గడం","normal","మామూలుగా మేత తినడం"),
+          "water",Map.of("refusing","నీరు తాగకపోవడం","reduced","నీరు తక్కువగా తాగడం","normal","మామూలుగా నీరు తాగడం"),
+          "standing",Map.of("unable","నిలబడలేకపోవడం","normal","మామూలుగా నిలబడడం"),"breathing",Map.of("distress","శ్వాసలో ఇబ్బంది","normal","మామూలుగా శ్వాస తీసుకోవడం"),
+          "swelling",Map.of("present","వాపు"),"temperature",Map.of("fever","తెలిపిన జ్వరం"),
+          "timing",Map.of("yesterday","నిన్నటి నుంచి","last night","నిన్న రాత్రి నుంచి"),
+          "course",Map.of("worsening","తీవ్రమవడం","improving","మెరుగవడం"));
+        List<String> out=new ArrayList<>();var labels=te?tel:en;
+        for(String id:focus) if(labels.containsKey(id)&&facts.containsKey(id)) {
+            String label=labels.get(id).get(facts.get(id));if(label!=null)out.add(label);
+        }
+        return out.isEmpty()?"":(te?"మీరు తెలిపిన మార్పులు: ":"Reported changes: ")+String.join(", ",out)+".";
+    }
+    public static boolean questionUnanswered(String id,Map<String,String> facts,AssessmentRequest r) {
+        return switch(id) {
+            case "onset" -> !facts.containsKey("timing") && (r.duration()==null||r.duration().equalsIgnoreCase("UNKNOWN"));
+            case "change" -> !facts.containsKey("course");
+            case "breathing" -> !facts.containsKey("breathing")&&r.breathingNormal()==null;
+            case "drinking" -> !facts.containsKey("water")&&r.drinkingStatus()==null;
+            case "eating","intakeChange" -> !facts.containsKey("feeding")&&r.eatingStatus()==null;
+            case "swellingChange" -> !facts.containsKey("swelling");
+            case "temperature" -> r.temperature()==null;
+            case "others" -> r.otherAnimalsAffected()==null;
+            default -> true;
+        };
+    }
+}

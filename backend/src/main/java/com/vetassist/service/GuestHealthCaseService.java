@@ -3,6 +3,7 @@ package com.vetassist.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vetassist.ai.AIService;
+import com.vetassist.ai.ConversationEngine;
 import com.vetassist.ai.EmergencyGuidance;
 import com.vetassist.dto.AssessmentRequest;
 import com.vetassist.dto.AssessmentResponse;
@@ -109,8 +110,20 @@ public class GuestHealthCaseService {
         boolean emergencyNow = !triggers.isEmpty();
         // Screen the new message before enforcing the non-emergency registration gate.
         if (!guest.emergency && !emergencyNow) {
-            return Map.of("registrationRequired", true,
-                    "message", "Sign in or create an account to continue this non-emergency case. Your guest case is kept for 24 hours.");
+            String kind=ConversationEngine.intent(body);
+            if(kind.equals("OBSERVATION")) return Map.of("registrationRequired",true,
+                "message","Sign in to continue routine observations. Emergency assistance remains available without login.");
+            List<Map<String,String>> conversation=readList(guest.messagesJson);
+            if(conversation.stream().noneMatch(m->"ASSISTANT".equals(m.get("sender"))))
+                conversation.add(message("ASSISTANT",Objects.toString(readMap(guest.resultJson).get("summary"),""),Instant.now()));
+            Map<String,String> entry=new LinkedHashMap<>(message("FARMER",body,Instant.now()));
+            if(key!=null)entry.put("requestKey",key);
+            conversation.add(entry);
+            Map<String,Object> result=ConversationEngine.respond(updated,body,conversation,false);
+            result.put("serviceMode",demoMode?"DEMO_RULE_BASED":"CONTEXT_RULES");
+            conversation.add(message("ASSISTANT",Objects.toString(result.get("summary"),""),Instant.now()));
+            guest.assessmentJson=write(updated);guest.resultJson=write(result);guest.messagesJson=write(conversation);
+            guest.updatedAt=Instant.now();cases.save(guest);return view(guest);
         }
         Instant now = Instant.now();
         List<Map<String, String>> conversation = readList(guest.messagesJson);
@@ -118,9 +131,15 @@ public class GuestHealthCaseService {
         if(key!=null) entry.put("requestKey",key);
         conversation.add(entry);
         Map<String, Object> result = EmergencyGuidance.forAssessment(updated, triggers);
-        result.put("conversationIntent", com.vetassist.ai.EmergencyContext.intent(body));
-        result.put("guidanceFocus", com.vetassist.ai.EmergencyContext.focus(com.vetassist.ai.EmergencyContext.intent(body)));
-        String acknowledgement = com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
+        result.put("conversationIntent", ConversationEngine.intent(body));
+        result.put("guidanceFocus", com.vetassist.ai.EmergencyContext.focus(ConversationEngine.intent(body)));
+        String acknowledgement = Set.of("DEATH_REPORTED","POSSIBLE_DEATH").contains(ConversationEngine.intent(body))
+            ? (String)ConversationEngine.respond(updated,body,conversation,true).get("summary")
+            : com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
+        if(Set.of("DEATH_REPORTED","POSSIBLE_DEATH").contains(ConversationEngine.intent(body))) {
+            result.put("reportedDeath",true);result.put("summary",acknowledgement);
+            result.put("followUpQuestions",List.of());
+        }
         conversation.add(message("ASSISTANT", acknowledgement, now));
         guest.assessmentJson = write(updated); guest.resultJson = write(result); guest.messagesJson = write(conversation);
         if (!guest.emergency) guest.expiresAt = now.plus(7, ChronoUnit.DAYS);
@@ -193,14 +212,17 @@ public class GuestHealthCaseService {
     private Map<String, Object> initialResult(AssessmentRequest request, boolean consent, boolean emergency,
             List<EmergencyDetector.Trigger> triggers) {
         if (emergency) return EmergencyGuidance.forAssessment(request, triggers);
-        if (demoMode) return safeAcknowledgement(request, "DEMO_RULE_BASED");
+        if (demoMode) {
+            Map<String,Object> result=ConversationEngine.respond(request,request.description(),List.of(),false);
+            result.put("serviceMode","DEMO_RULE_BASED");return result;
+        }
         boolean configured = aiEnabled && List.of("openai", "groq", "ollama").contains(aiProvider.toLowerCase(Locale.ROOT));
-        if (!configured) return safeAcknowledgement(request, "AI_NOT_CONFIGURED");
-        if (!consent) return safeAcknowledgement(request, "AI_CONSENT_REQUIRED");
-        List<Map<String, String>> sources = knowledge.retrieve(request);
-        if (sources.isEmpty()) return ObservationSupport.select(ai, request, List.of());
-        Map<String, Object> generated = ai.analyze(request, false, sources, null, null);
-        return new LinkedHashMap<>(generated);
+        if (!configured || !consent) {
+            Map<String,Object> result=ConversationEngine.respond(request,request.description(),List.of(),false);
+            result.put("serviceMode",!configured?"AI_NOT_CONFIGURED":"AI_CONSENT_REQUIRED");return result;
+        }
+        List<Map<String,String>> sources=knowledge.retrieve(request);
+        return ai.composeConversation(request,request.description(),List.of(),sources,List.of());
     }
 
     private Map<String, Object> safeAcknowledgement(AssessmentRequest request, String mode) {

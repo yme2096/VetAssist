@@ -1,0 +1,1062 @@
+[
+  {
+    "key": "BLOAT",
+    "titleEn": "Ruminal bloat",
+    "titleTe": "పొట్ట ఉబ్బరం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "swelling"
+    ],
+    "observationsTe": [
+      "పొట్ట వాపు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did swelling begin?"
+    ],
+    "questionsTe": [
+      "వాపు ఎప్పుడు మొదలైంది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Record when abdominal swelling began and whether breathing has changed.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "పొట్ట వాపు ఎప్పుడు మొదలైందో, శ్వాసలో మార్పు ఉందో నమోదు చేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/bloat-in-ruminants",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "REDUCED_APPETITE",
+    "titleEn": "Reduced appetite",
+    "titleTe": "ఆకలి తగ్గడం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "feeding less"
+    ],
+    "observationsTe": [
+      "మేత తగ్గడం"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "How much has feeding changed?"
+    ],
+    "questionsTe": [
+      "మేత ఎంత తగ్గింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Record how much feed was eaten compared with usual and when it changed.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "మామూలుతో పోలిస్తే ఎంత మేత తిన్నదో, మార్పు ఎప్పుడు వచ్చిందో నమోదు చేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/simple-indigestion-in-ruminants",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "FOOD_REFUSAL",
+    "titleEn": "Refusal of food",
+    "titleTe": "మేత తినకపోవడం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "not eating"
+    ],
+    "observationsTe": [
+      "మేత తినకపోవడం"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did the animal last eat?"
+    ],
+    "questionsTe": [
+      "చివరిసారి ఎప్పుడు మేత తింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Tell the veterinarian when the animal last ate and whether drinking changed.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "చివరిసారి ఎప్పుడు తిన్నదో, నీరు తాగడంలో మార్పు ఉందో పశువైద్యుడికి చెప్పండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/simple-indigestion-in-ruminants",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "WATER",
+    "titleEn": "Reduced water intake",
+    "titleTe": "నీరు తగ్గడం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "drinking less"
+    ],
+    "observationsTe": [
+      "నీరు తక్కువగా తాగడం"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did drinking change?"
+    ],
+    "questionsTe": [
+      "నీరు తాగడంలో మార్పు ఎప్పుడు వచ్చింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Record the last observed drinking time and any change in water access.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "చివరిసారి నీరు తాగడం ఎప్పుడు చూశారో, నీటి లభ్యతలో మార్పు ఉందో నమోదు చేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.ag.ndsu.edu/extension-aben/waterquality/livestock/livestock-faq",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "FEVER",
+    "titleEn": "Fever",
+    "titleTe": "జ్వరం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "temperature change"
+    ],
+    "observationsTe": [
+      "ఉష్ణోగ్రత మార్పు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "Was a temperature measured?"
+    ],
+    "questionsTe": [
+      "ఉష్ణోగ్రత కొలిచారా?"
+    ],
+    "proposedPrecautionsEn": [
+      "Share the measured temperature, time and measurement method if already known.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "ఇప్పటికే తెలిసిన ఉష్ణోగ్రత, కొలిచిన సమయం, పద్ధతిని పశువైద్యుడికి చెప్పండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/generalized-conditions/tickborne-fever/tickborne-fever-in-ruminants",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "DIARRHEA",
+    "titleEn": "Diarrhea",
+    "titleTe": "విరేచనాలు",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "loose stool"
+    ],
+    "observationsTe": [
+      "వదులైన మలం"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did the stool change?"
+    ],
+    "questionsTe": [
+      "మలంలో మార్పు ఎప్పుడు వచ్చింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Record when loose stool began and how often it was seen.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "విరేచనాలు ఎప్పుడు మొదలయ్యాయో, ఎన్నిసార్లు చూశారో నమోదు చేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/digestive-system/intestinal-diseases-in-ruminants/intestinal-diseases-in-cattle",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "DEHYDRATION",
+    "titleEn": "Dehydration concerns",
+    "titleTe": "నీటి లోపం గురించి పరిశీలన",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "changes in drinking"
+    ],
+    "observationsTe": [
+      "నీరు తాగడంలో మార్పు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "What changes in drinking have you noticed?"
+    ],
+    "questionsTe": [
+      "నీరు తాగడంలో ఏ మార్పు గమనించారు?"
+    ],
+    "proposedPrecautionsEn": [
+      "Report changes in drinking and stool to the veterinarian.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "నీరు తాగడం, మలంలో మార్పులను పశువైద్యుడికి తెలియజేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.ag.ndsu.edu/extension-aben/waterquality/livestock/livestock-faq",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "MASTITIS",
+    "titleEn": "Mastitis",
+    "titleTe": "పొదుగు వాపు",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "udder or milk changes"
+    ],
+    "observationsTe": [
+      "పొదుగు లేదా పాల మార్పులు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "Which udder or milk changes did you notice?"
+    ],
+    "questionsTe": [
+      "పొదుగు లేదా పాలలో ఏ మార్పులు గమనించారు?"
+    ],
+    "proposedPrecautionsEn": [
+      "Record which part of the udder or milk changed and when.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "పొదుగులో ఏ భాగం లేదా పాలలో ఎప్పుడు మార్పు వచ్చిందో నమోదు చేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/reproductive-system/mastitis-in-large-animals/mastitis-in-cattle",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "BREATHING",
+    "titleEn": "Breathing difficulty",
+    "titleTe": "శ్వాసలో ఇబ్బంది",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "breathing changes"
+    ],
+    "observationsTe": [
+      "శ్వాసలో మార్పులు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did the breathing change begin?"
+    ],
+    "questionsTe": [
+      "శ్వాసలో మార్పు ఎప్పుడు మొదలైంది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Tell the veterinarian when breathing changed and whether it is worsening. Do not delay the call to collect details.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "శ్వాసలో మార్పు ఎప్పుడు మొదలైందో, పెరుగుతోందో చెప్పండి. వివరాల కోసం కాల్ ఆలస్యం చేయవద్దు.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/respiratory-system/non-infectious-respiratory-system-diseases-in-cattle/pulmonary-emphysema-edema-and-interstitial-pneumonia-in-cattle",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "STANDING",
+    "titleEn": "Inability to stand",
+    "titleTe": "నిలబడలేకపోవడం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "difficulty standing"
+    ],
+    "observationsTe": [
+      "నిలబడటంలో ఇబ్బంది"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When was the animal last standing?"
+    ],
+    "questionsTe": [
+      "చివరిసారి ఎప్పుడు నిలబడింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Report when the animal was last seen standing and any changes in breathing. Do not attempt to lift it alone.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "జంతువు చివరిసారి ఎప్పుడు నిలబడిందో, శ్వాసలో మార్పులను చెప్పండి. ఒంటరిగా లేపడానికి ప్రయత్నించవద్దు.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/musculoskeletal-system/bovine-secondary-recumbency/bovine-secondary-recumbency",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "MILK_FEVER",
+    "titleEn": "Milk fever",
+    "titleTe": "మిల్క్ ఫీవర్",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "changes around calving"
+    ],
+    "observationsTe": [
+      "ఈనిన సమయానికి సంబంధించిన మార్పులు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did the animal last calve?"
+    ],
+    "questionsTe": [
+      "చివరిసారి ఎప్పుడు ఈనింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Tell the veterinarian about recent calving and changes in standing or alertness.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "ఇటీవల ఈనిందా, నిలబడటంలో లేదా చురుకుదనంలో మార్పులున్నాయా పశువైద్యుడికి చెప్పండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/metabolic-disorders/parturient-paresis-in-ruminants/parturient-paresis-in-cows",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "FMD",
+    "titleEn": "Foot-and-mouth disease",
+    "titleTe": "పాదం నోటి వ్యాధి",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "mouth or foot changes"
+    ],
+    "observationsTe": [
+      "నోరు లేదా కాళ్లలో మార్పులు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "Are other animals showing changes?"
+    ],
+    "questionsTe": [
+      "ఇతర జంతువుల్లో మార్పులు ఉన్నాయా?"
+    ],
+    "proposedPrecautionsEn": [
+      "Tell the veterinarian about mouth or foot changes and whether other animals are affected.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "నోరు లేదా కాళ్లలో మార్పులు, ఇతర జంతువులకు లక్షణాలు ఉన్నాయా పశువైద్యుడికి చెప్పండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.fao.org/animal-health/animal-diseases/foot-and-mouth-disease/en",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "LSD",
+    "titleEn": "Lumpy skin disease",
+    "titleTe": "చర్మంపై గడ్డల వ్యాధి",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "skin lumps"
+    ],
+    "observationsTe": [
+      "చర్మంపై గడ్డలు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "Where were skin changes first noticed?"
+    ],
+    "questionsTe": [
+      "చర్మ మార్పులు మొదట ఎక్కడ గమనించారు?"
+    ],
+    "proposedPrecautionsEn": [
+      "Record where skin changes appeared and whether other animals have similar changes.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "చర్మ మార్పులు ఎక్కడ కనిపించాయో, ఇతర జంతువులకూ ఉన్నాయో నమోదు చేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/integumentary-system/pox-diseases/lumpy-skin-disease-in-cattle",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "CALF_DIARRHEA",
+    "titleEn": "Calf diarrhea",
+    "titleTe": "దూడ విరేచనాలు",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "calf stool changes"
+    ],
+    "observationsTe": [
+      "దూడ మలంలో మార్పులు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did the calf's stool change?"
+    ],
+    "questionsTe": [
+      "దూడ మలంలో మార్పు ఎప్పుడు వచ్చింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Tell the veterinarian the calf's age, when stool changed and whether it is drinking.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "దూడ వయసు, మలంలో మార్పు మొదలైన సమయం, నీరు తాగుతోందో పశువైద్యుడికి చెప్పండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/digestive-system/intestinal-diseases-in-ruminants/diarrhea-in-neonatal-ruminants",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "WOUNDS",
+    "titleEn": "Wounds and injuries",
+    "titleTe": "గాయాలు",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "visible injury"
+    ],
+    "observationsTe": [
+      "కనిపించే గాయం"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "Where is the injury?"
+    ],
+    "questionsTe": [
+      "గాయం ఎక్కడ ఉంది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Report the location of the injury and visible bleeding from a safe distance.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "సురక్షిత దూరం నుంచి గాయం ఉన్న చోటు, కనిపించే రక్తస్రావాన్ని తెలియజేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://extension.msstate.edu/sites/default/files/publications/p2551.pdf#page=3",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "POISONING",
+    "titleEn": "Poisoning concern",
+    "titleTe": "విషపదార్థం అనుమానం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "possible exposure"
+    ],
+    "observationsTe": [
+      "పదార్థానికి గురైన అనుమానం"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "What substance may have been contacted?"
+    ],
+    "questionsTe": [
+      "ఏ పదార్థానికి గురై ఉండవచ్చు?"
+    ],
+    "proposedPrecautionsEn": [
+      "Tell the veterinarian what exposure is suspected and when. Keep any product label available without handling the substance.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "ఏ పదార్థానికి గురై ఉండవచ్చో, ఎప్పుడో చెప్పండి. పదార్థాన్ని తాకకుండా దాని లేబుల్ అందుబాటులో ఉంచండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/toxicology/nitrate-and-nitrite-poisoning/nitrate-and-nitrite-poisoning-in-animals",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "PREGNANCY",
+    "titleEn": "Pregnancy complications",
+    "titleTe": "గర్భధారణ సమస్యలు",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "pregnancy changes"
+    ],
+    "observationsTe": [
+      "గర్భధారణ మార్పులు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "What changes were noticed during pregnancy?"
+    ],
+    "questionsTe": [
+      "గర్భధారణలో ఏ మార్పులు గమనించారు?"
+    ],
+    "proposedPrecautionsEn": [
+      "Share the expected calving date and the changes noticed with the veterinarian.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "ఈనే అంచనా తేదీ, గమనించిన మార్పులను పశువైద్యుడికి చెప్పండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/metabolic-disorders/hepatic-lipidosis/pregnancy-toxemia-in-cows",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "CALVING",
+    "titleEn": "Difficult calving",
+    "titleTe": "ఈనడంలో ఇబ్బంది",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "calving difficulty"
+    ],
+    "observationsTe": [
+      "ఈనడంలో ఇబ్బంది"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did calving begin?"
+    ],
+    "questionsTe": [
+      "ఈనడం ఎప్పుడు మొదలైంది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Report when labour began and what has changed. Do not attempt invasive assistance without a veterinarian.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "ఈనడం ఎప్పుడు మొదలైందో, ఏ మార్పులు వచ్చాయో చెప్పండి. పశువైద్యుడు లేకుండా శరీరంలో జోక్యం చేసే ప్రయత్నం చేయవద్దు.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/management-and-nutrition/management-of-reproduction-cattle/management-of-calving-in-cattle",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "MILK",
+    "titleEn": "Reduced milk production",
+    "titleTe": "పాల ఉత్పత్తి తగ్గడం",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "milk yield change"
+    ],
+    "observationsTe": [
+      "పాల పరిమాణంలో మార్పు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When did milk yield change?"
+    ],
+    "questionsTe": [
+      "పాల పరిమాణం ఎప్పుడు మారింది?"
+    ],
+    "proposedPrecautionsEn": [
+      "Record when milk production changed and whether feeding or udder appearance also changed.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "పాల ఉత్పత్తి ఎప్పుడు తగ్గిందో, మేత లేదా పొదుగులో మార్పులున్నాయో నమోదు చేయండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://www.msdvetmanual.com/management-and-nutrition/preventive-health-care-and-husbandry-of-dairy-cattle/interactions-between-health-and-production-in-dairy-cattle",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  },
+  {
+    "key": "HEAT",
+    "titleEn": "Heat stress",
+    "titleTe": "వేడి ఒత్తిడి",
+    "species": [
+      "Cattle"
+    ],
+    "observationsEn": [
+      "changes during heat"
+    ],
+    "observationsTe": [
+      "వేడి సమయంలో మార్పులు"
+    ],
+    "warningSignsEn": [
+      "Breathing difficulty",
+      "Inability to stand",
+      "Severe bleeding"
+    ],
+    "warningSignsTe": [
+      "శ్వాసలో ఇబ్బంది",
+      "నిలబడలేకపోవడం",
+      "తీవ్రమైన రక్తస్రావం"
+    ],
+    "questionsEn": [
+      "When were changes first noticed during heat?"
+    ],
+    "questionsTe": [
+      "వేడి సమయంలో మార్పులు ఎప్పుడు గమనించారు?"
+    ],
+    "proposedPrecautionsEn": [
+      "Tell the veterinarian about the heat exposure and changes in breathing or standing.",
+      "Contact a veterinarian for assessment."
+    ],
+    "proposedPrecautionsTe": [
+      "వేడికి గురైన వివరాలు, శ్వాస లేదా నిలబడటంలో మార్పులను పశువైద్యుడికి చెప్పండి.",
+      "పరిశీలన కోసం పశువైద్యుడిని సంప్రదించండి."
+    ],
+    "restrictionsEn": [
+      "No diagnosis, medicine, dose or invasive treatment is provided. Qualified review is required."
+    ],
+    "restrictionsTe": [
+      "వ్యాధి నిర్ధారణ, మందులు, మోతాదులు లేదా శరీరంలో పరికరాలు పెట్టే చికిత్స ఇవ్వడం లేదు. అర్హత కలిగిన సమీక్ష అవసరం."
+    ],
+    "sourceUrl": "https://icar.gov.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf#page=153",
+    "reviewStatus": "UNREVIEWED_EDUCATIONAL_DRAFT",
+    "version": 1,
+    "versionHistory": [
+      {
+        "version": 1,
+        "note": "Initial educational draft for professional review"
+      }
+    ]
+  }
+]

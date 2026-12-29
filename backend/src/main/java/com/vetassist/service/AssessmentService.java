@@ -3,6 +3,7 @@ package com.vetassist.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vetassist.ai.AIService;
+import com.vetassist.ai.ConversationEngine;
 import com.vetassist.ai.EmergencyGuidance;
 import com.vetassist.dto.AssessmentRequest;
 import com.vetassist.dto.AssessmentResponse;
@@ -95,20 +96,16 @@ public class AssessmentService {
         // Screening never waits for retrieval or an external provider.
         Map<String,Object> result;
         if(emergency) result=EmergencyGuidance.forAssessment(request,triggers);
-        else if(demoMode || !aiEnabled) result=ai.analyze(request,false,List.of(),imageType,image);
-        else if(!Boolean.TRUE.equals(request.allowAiProcessing())) {
-            result=noFollowUpGuidance(request,"AI_CONSENT_REQUIRED");
-        }
-        else {
+        else if(demoMode || !aiEnabled) {
+            result=ConversationEngine.respond(request,request.description(),List.of(),false);
+            result.put("serviceMode",demoMode?"DEMO_RULE_BASED":"AI_NOT_CONFIGURED");
+        } else if(!Boolean.TRUE.equals(request.allowAiProcessing())) {
+            result=ConversationEngine.respond(request,request.description(),List.of(),false);
+            result.put("serviceMode","AI_CONSENT_REQUIRED");
+        } else {
             List<Map<String,String>> sources=knowledge.retrieve(request);
-            result=image==null&&sources.isEmpty()?ObservationSupport.select(ai,request,authorizedHistory(assessment,List.of()))
-                    :image==null?ai.analyzeWithHistory(request,false,sources,authorizedHistory(assessment,List.of()))
-                    :ai.analyze(request,false,sources,imageType,image);
-        }
-        if (!emergency && !ObservationSupport.grounded(result)) {
-            result = new LinkedHashMap<>(result);
-            result.put("summary", ObservationSupport.reply(request, request.description()));
-            result.put("observationsToTellVeterinarian", List.of(initialObservation(request)));
+            result=image==null ? ai.composeConversation(request,request.description(),List.of(),sources,authorizedHistory(assessment,List.of()))
+                    : ai.analyze(request,false,sources,imageType,image);
         }
         if (emergency && image != null) result.put("imageAnalysisStatus", "NOT_ANALYZED_EMERGENCY_BYPASS");
         assessment.animalName = request.animalName(); assessment.animalType = request.animalType();
@@ -312,38 +309,36 @@ public class AssessmentService {
         String assistantText;
         if (emergency) {
             latest = EmergencyGuidance.forAssessment(updated, triggers.isEmpty() ? detector.triggeredObservations(request) : triggers);
-            assistantText = com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
-            latest.put("conversationIntent", com.vetassist.ai.EmergencyContext.intent(body));
-            latest.put("guidanceFocus", com.vetassist.ai.EmergencyContext.focus(com.vetassist.ai.EmergencyContext.intent(body)));
+            assistantText = Set.of("DEATH_REPORTED","POSSIBLE_DEATH").contains(ConversationEngine.intent(body))
+                ? (String)ConversationEngine.respond(updated,body,messages,true).get("summary")
+                : com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
+            if(Set.of("DEATH_REPORTED","POSSIBLE_DEATH").contains(ConversationEngine.intent(body))) {
+                latest.put("reportedDeath",true);latest.put("summary",assistantText);
+                latest.put("followUpQuestions",List.of());
+            }
+            latest.put("conversationIntent", ConversationEngine.intent(body));
+            latest.put("guidanceFocus", com.vetassist.ai.EmergencyContext.focus(ConversationEngine.intent(body)));
             result = latest;
             result.put("caseStatus", "AWAITING_VETERINARIAN");
             assessment.emergency = true;
             assessment.riskLevel = "EMERGENCY";
             assessment.vetRecommendation = "EMERGENCY";
         } else {
-            List<Map<String, String>> sources = List.of();
-            boolean configured = !demoMode && aiEnabled && List.of("openai", "groq", "ollama").contains(aiProvider.toLowerCase(Locale.ROOT));
-            if (demoMode) {
-                latest = ai.analyze(updated, false);
-            } else if (!configured) {
-                latest = noFollowUpGuidance(updated, "AI_NOT_CONFIGURED");
-            } else if (!allowAiProcessing) {
-                latest = noFollowUpGuidance(updated, "AI_CONSENT_REQUIRED");
+            boolean configured=!demoMode && aiEnabled && List.of("openai","groq","ollama").contains(aiProvider.toLowerCase(Locale.ROOT));
+            if(configured && allowAiProcessing) {
+                List<Map<String,String>> sources=knowledge.retrieve(updated);
+                latest=ai.composeConversation(updated,body,messages,sources,authorizedHistory(assessment,messages));
             } else {
-                sources = knowledge.retrieve(updated);
-                latest = sources.isEmpty() ? ObservationSupport.select(ai, updated, authorizedHistory(assessment, messages))
-                        : ai.analyzeWithHistory(updated, false, sources, authorizedHistory(assessment, messages));
+                latest=ConversationEngine.respond(updated,body,messages,false);
+                latest.put("serviceMode",demoMode?"DEMO_RULE_BASED":!configured?"AI_NOT_CONFIGURED":"AI_CONSENT_REQUIRED");
             }
-            latest = new LinkedHashMap<>(latest);
-            if (!ObservationSupport.grounded(latest)) {
-                latest.put("summary", ObservationSupport.reply(updated, body));
-            }
-            latest.put("observationsToTellVeterinarian", List.of(initialObservation(updated)));
-            assistantText = Objects.toString(latest.get("summary"), ObservationSupport.reply(updated, body));
+            assistantText=Objects.toString(latest.get("summary"),"");
             Object imageStatus=result.get("imageAnalysisStatus");
-            result = new LinkedHashMap<>(latest);
-            if(imageStatus!=null) result.put("imageAnalysisStatus",imageStatus);
-            result.put("latestFollowUp", latest);
+            result=new LinkedHashMap<>(latest);
+            if(imageStatus!=null)result.put("imageAnalysisStatus",imageStatus);
+            result.put("latestFollowUp",latest);
+            result.put("conversationContext",latest.get("conversationContext"));
+            result.put("conversationIntent",latest.get("conversationIntent"));
         }
         saveMessage(assessment, "ASSISTANT", assistantText);
         messages.add(messageMap(messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id).getLast()));
