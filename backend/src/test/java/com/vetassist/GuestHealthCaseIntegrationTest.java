@@ -48,6 +48,47 @@ class GuestHealthCaseIntegrationTest {
         assertTrue(reply.contains("government veterinary hospital"));
     }
 
+    @Test void emergencyConversationKeepsSignsAndRoutesQuestionsInBothLanguages() {
+        var scenarios=List.of(
+            List.of("en","My cow stomach is bloated","It is not taking breath","What should I do?",
+                "What if the doctor is unavailable?","What precautions should I take?"),
+            List.of("te","నా ఆవు పొట్ట ఉబ్బింది","అది ఊపిరి తీసుకోవడం లేదు","నేను ఏమి చేయాలి?",
+                "పశువైద్యుడు అందుబాటులో లేకపోతే ఏమి చేయాలి?","ఏ జాగ్రత్తలు తీసుకోవాలి?"));
+        for(var scenario:scenarios) {
+            String language=scenario.getFirst();
+            Map created=http.postForObject("/api/guest/health-cases",
+                Map.of("assessment",assessment("Cow",List.of(),scenario.get(1),language)),Map.class);
+            assertEquals(true,created.get("emergency"));
+            String path="/api/guest/health-cases/"+created.get("id");
+            HttpHeaders headers=new HttpHeaders();headers.set("X-Guest-Session",created.get("sessionToken").toString());
+            String[] intents={"OBSERVATION","ACTION","NO_VET","PRECAUTIONS"};
+            Map latest=created;
+            for(int i=0;i<intents.length;i++) {
+                var response=http.exchange(path+"/messages",HttpMethod.POST,
+                    new HttpEntity<>(Map.of("message",scenario.get(i+2)),headers),Map.class);
+                assertEquals(HttpStatus.OK,response.getStatusCode());
+                latest=response.getBody();assertEquals(true,latest.get("emergency"));
+                Map result=(Map)latest.get("result");
+                assertEquals(intents[i],result.get("conversationIntent"));
+                assertTrue(((List)result.get("triggerKeys")).contains("BLOAT"));
+                assertTrue(((List)result.get("triggerKeys")).contains("BREATHING"));
+                assertEquals("EMERGENCY_RULES",result.get("serviceMode"));
+            }
+            Map reopened=http.exchange(path,HttpMethod.GET,new HttpEntity<>(headers),Map.class).getBody();
+            assertEquals(latest.get("messages"),reopened.get("messages"));
+            assertEquals(9,((List)reopened.get("messages")).size());
+            Map assessment=(Map)reopened.get("assessment");
+            String description=Objects.toString(assessment.get("description"),"");
+            assertFalse(description.contains(scenario.get(3)));
+            var noConsent=http.exchange(path+"/emergency-questions",HttpMethod.POST,
+                new HttpEntity<>(null,headers),Map.class);
+            assertEquals("AI_CONSENT_REQUIRED",noConsent.getBody().get("serviceMode"));
+            assertEquals(HttpStatus.FORBIDDEN,http.postForEntity(path+"/emergency-questions",null,Map.class).getStatusCode());
+            assertEquals(HttpStatus.OK,http.exchange(path+"/reviewed-precautions",HttpMethod.GET,
+                new HttpEntity<>(headers),Map.class).getStatusCode());
+        }
+    }
+
     @Test void newEmergencyOverridesOrdinaryGateAndExtendsCaseExpiry() {
         Map created = http.postForObject("/api/guest/health-cases",
                 Map.of("assessment",assessment("Cow",List.of(),"ఆకలి తగ్గింది","te")),Map.class);

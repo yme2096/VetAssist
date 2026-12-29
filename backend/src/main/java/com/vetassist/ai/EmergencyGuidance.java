@@ -76,41 +76,25 @@ public final class EmergencyGuidance {
 
     private static List<String> followUpQuestions(
             AssessmentRequest request, List<EmergencyDetector.Trigger> triggers, boolean telugu) {
-        List<String> questions = new ArrayList<>();
-        List<String> keys = triggers.stream().map(EmergencyDetector.Trigger::key).toList();
-        if (keys.contains("BLOAT")) questions.add(telugu
-                ? "వాపు ఎక్కడ కనిపిస్తోంది? ఎప్పుడు మొదలైంది? వేగంగా పెరుగుతోందా? శ్వాసలో మార్పు ఉందా?"
-                : "Where is the swelling, when did it start, and is it increasing quickly? Has breathing changed?");
-        if (!EmergencyContext.additionalObservations(request,triggers).isEmpty()) questions.add(telugu
-                ? "జ్వరం కొలిచారా? కొలిచిన విలువ, యూనిట్, సమయం మీకు తెలుసా?"
-                : "Was the temperature measured? If so, what were the value, unit and time?");
-        if (keys.contains("BREATHING")) questions.add(telugu
-                ? "జంతువు ఇప్పుడు సాధారణంగా శ్వాస తీసుకుంటోందా? మార్పు ఎప్పుడు మొదలైంది?"
-                : "Is the animal breathing normally right now? When did the change begin?");
-        if (keys.contains("CHOKING")) questions.add(telugu
-                ? "గొంతులో ఏదైనా ఇరుక్కున్నట్లు ఎప్పుడు గమనించారు?"
-                : "When did you first notice the possible choking?");
-        if (keys.contains("CALVING")) questions.add(telugu
-                ? "ప్రసవ ప్రయత్నం ఎప్పుడు మొదలైంది? మీరు ఏ మార్పులు గమనించారు?"
-                : "When did the calving effort begin, and what changes have you observed?");
-        if (keys.contains("POISONING")) questions.add(telugu
-                ? "ఏ పదార్థం తిన్నదో లేదా తాకిందో, ఎప్పుడు జరిగిందో మీకు తెలుసా? ప్యాకేజీ ఉంటే ఉంచండి."
-                : "Do you know what substance was eaten or contacted, and when? Keep its package if available.");
-        if (keys.contains("SEIZURE")) questions.add(telugu
-                ? "ఇది ఎప్పుడు జరిగింది, సుమారు ఎంతసేపు కొనసాగింది, మళ్లీ జరిగిందా?"
-                : "When did it happen, about how long did it last, and has it happened again?");
-        if (keys.contains("BLEEDING") || keys.contains("INJURY")) questions.add(telugu
-                ? "గాయం ఎప్పుడు జరిగింది, ఎక్కడ ఉంది, రక్తస్రావం కొనసాగుతోందా?"
-                : "When did the injury occur, where is it, and is bleeding continuing?");
-        if (Boolean.TRUE.equals(request.otherAnimalsAffected()) || keys.contains("OUTBREAK")) questions.add(telugu
-                ? "ఇలాంటి లక్షణాలు ఉన్న జంతువులు ఎన్ని?"
-                : "How many other animals have similar signs?");
-        if (questions.isEmpty()) questions.add(telugu
-                ? "ఈ సూచనలను మొదట ఎప్పుడు గమనించారు, అప్పటి నుంచి ఏమి మారింది?"
-                : "When were these signs first noticed, and what has changed since then?");
-        questions.add(telugu
-                ? "ఈ వివరాలను సేకరించడం కోసం పశువైద్యుడిని సంప్రదించడం ఆలస్యం చేయకండి."
-                : "Do not delay contacting the veterinarian to collect these details.");
-        return List.copyOf(questions);
+        // Already reported signs are not asked for again. These are optional coordination
+        // questions and must never delay contact with a veterinarian.
+        var available=EmergencyContext.unanswered(request,triggers);
+        List<String> result=new ArrayList<>();
+        var keys=triggers.stream().map(EmergencyDetector.Trigger::key).toList();
+        String description=java.util.Objects.toString(request.description(),"").toLowerCase(java.util.Locale.ROOT);
+        if(keys.contains("POISONING") && !description.matches("(?s).*(?:ate |eaten |substance|pesticide|chemical|పదార్థం|పురుగుమందు).*"))
+            result.add(telugu?"ఏ పదార్థం తిన్నదో లేదా తాకిందో, ఎప్పుడు జరిగిందో తెలుసా?":"Do you know what substance was eaten or contacted, and when?");
+        if(keys.contains("BLOAT") && available.contains("change"))
+            result.add(telugu?"పొట్ట వాపు పెరుగుతోందా?":"Is the swelling increasing?");
+        List<String> order=new ArrayList<>();
+        if(EmergencyContext.feverMentioned(request.description())) order.add("temperature");
+        order.addAll(List.of("onset","change","breathing","others","temperature"));
+        order.stream().filter(available::contains).distinct()
+            .map(id->ObservationQuestions.text(id,telugu)).filter(q->!result.contains(q))
+            .limit(Math.max(0,3-result.size())).forEach(result::add);
+        if(result.isEmpty()) return List.of();
+        result.add(telugu?"ఈ వివరాలను సేకరించడం కోసం పశువైద్యుడిని సంప్రదించడం ఆలస్యం చేయకండి."
+            :"Do not delay contacting the veterinarian to collect these details.");
+        return List.copyOf(result);
     }
 }

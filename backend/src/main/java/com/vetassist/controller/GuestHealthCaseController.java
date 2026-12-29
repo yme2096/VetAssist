@@ -59,6 +59,12 @@ public class GuestHealthCaseController {
             @Valid @RequestBody GuestMessageRequest request, @RequestHeader(name="X-Submission-Key",required=false) String key) {
         return service.message(id, token, request.message(),key);
     }
+    @PostMapping("/{id}/emergency-questions")
+    public Map<String,Object> emergencyQuestions(@PathVariable UUID id,
+            @RequestHeader(name="X-Guest-Session",required=false) String token,
+            @RequestParam(defaultValue="false") boolean allowAiProcessing) {
+        return service.emergencyQuestions(id,token,allowAiProcessing);
+    }
     @GetMapping("/{id}/reviewed-precautions")
     public Map<String, Object> reviewedPrecautions(@PathVariable UUID id,
             @RequestHeader(name = "X-Guest-Session", required = false) String token) {

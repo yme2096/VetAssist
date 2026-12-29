@@ -24,7 +24,9 @@ describe('professional review',()=>{
   expect(within(en).getByRole('button',{name:'Approve exact wording'}).disabled).toBe(true);
  });
  it('requires explicit confirmation for publication',async()=>{
-  clinicalApi.list.mockResolvedValue({data:[row]});clinicalApi.publish.mockResolvedValue({});
+  clinicalApi.list.mockResolvedValue({data:[{...row,recommendationReviews:[
+    {key,language:'en',decision:'APPROVED',reviewedAt:'2026-01-01'},
+    {key,language:'te',decision:'APPROVED',reviewedAt:'2026-01-01'}]}]});clinicalApi.publish.mockResolvedValue({});
   render(<ClinicalReview reviewer/>);
   const group=await screen.findByRole('group',{name:'Publish approved recommendations'});
   fireEvent.change(within(group).getByLabelText('Publication note'),{target:{value:'Synthetic publication'}});

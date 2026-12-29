@@ -36,6 +36,11 @@ public class HealthAssessmentController {
     }
     @GetMapping("/{id}/reviewed-precautions")
     public Map<String,Object> reviewedPrecautions(@PathVariable Long id) { return service.reviewedPrecautions(id); }
+    @PostMapping("/{id}/emergency-questions")
+    public Map<String,Object> emergencyQuestions(@PathVariable Long id,
+            @RequestParam(defaultValue="false") boolean allowAiProcessing) {
+        return service.emergencyQuestions(id,allowAiProcessing);
+    }
     @PostMapping("/{id}/emergency-explanation")
     public Map<String,Object> emergencyExplanation(@PathVariable Long id,
             @RequestParam(defaultValue = "false") boolean allowAiProcessing) {

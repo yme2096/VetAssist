@@ -104,8 +104,8 @@ public class GuestHealthCaseService {
             if(readList(guest.messagesJson).stream().anyMatch(m->key.equals(m.get("requestKey")))) return view(guest);
         }
         AssessmentRequest prior = read(guest.assessmentJson, AssessmentRequest.class);
-        AssessmentRequest updated = withAdditionalObservation(prior, body);
-        List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(updated, readMap(guest.resultJson));
+        AssessmentRequest updated = com.vetassist.ai.EmergencyContext.withObservation(prior, body);
+        List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(com.vetassist.ai.EmergencyContext.forScreening(prior,updated,body), readMap(guest.resultJson));
         boolean emergencyNow = !triggers.isEmpty();
         // Screen the new message before enforcing the non-emergency registration gate.
         if (!guest.emergency && !emergencyNow) {
@@ -118,6 +118,8 @@ public class GuestHealthCaseService {
         if(key!=null) entry.put("requestKey",key);
         conversation.add(entry);
         Map<String, Object> result = EmergencyGuidance.forAssessment(updated, triggers);
+        result.put("conversationIntent", com.vetassist.ai.EmergencyContext.intent(body));
+        result.put("guidanceFocus", com.vetassist.ai.EmergencyContext.focus(com.vetassist.ai.EmergencyContext.intent(body)));
         String acknowledgement = com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
         conversation.add(message("ASSISTANT", acknowledgement, now));
         guest.assessmentJson = write(updated); guest.resultJson = write(result); guest.messagesJson = write(conversation);
@@ -125,6 +127,19 @@ public class GuestHealthCaseService {
         guest.emergency = true; guest.updatedAt = now;
         cases.save(guest);
         return view(guest);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String,Object> emergencyQuestions(UUID id,String token,boolean consent) {
+        GuestHealthCase guest=requireCase(id,token);
+        if(!guest.emergency) throw new IllegalArgumentException("Emergency case required");
+        AssessmentRequest request=read(guest.assessmentJson,AssessmentRequest.class);
+        var triggers=detector.caseTriggers(request,readMap(guest.resultJson));
+        List<String> history=readList(guest.messagesJson).stream().filter(m->"FARMER".equals(m.get("sender")))
+            .map(m->com.vetassist.ai.EmergencyContext.observationText(m.get("body")))
+            .filter(v->!v.isBlank()).skip(Math.max(0,readList(guest.messagesJson).size()/2-6)).limit(6).toList();
+        return EmergencyConversationQuestions.select("guest:"+id,request,triggers,history,ai,
+            EmergencyConversationQuestions.configured(demoMode,aiEnabled,aiProvider),consent);
     }
 
     @Transactional(readOnly = true)
@@ -199,15 +214,6 @@ public class GuestHealthCaseService {
         result.put("dataSources", List.of());
         result.put("disclaimer", te ? "ఇది నిర్ధారణ లేదా చికిత్స కాదు." : "This is not a diagnosis or treatment.");
         return result;
-    }
-
-    private AssessmentRequest withAdditionalObservation(AssessmentRequest r, String text) {
-        String description = (r.description() == null || r.description().isBlank()) ? text : r.description() + "\n" + text;
-        // Keep the full transcript separately. The claimed assessment column holds the last 3,000 characters.
-        if (description.length() > 3000) description = description.substring(description.length() - 3000);
-        return new AssessmentRequest(r.animalType(), r.animalName(), r.breed(), r.age(), r.sex(), r.symptoms(), description,
-                r.duration(), r.eatingStatus(), r.drinkingStatus(), r.standingNormally(), r.breathingNormal(), r.temperature(),
-                r.gettingWorse(), r.otherAnimalsAffected(), r.language(), null);
     }
 
     private void enforceNonEmergencyStartLimit(String address) {

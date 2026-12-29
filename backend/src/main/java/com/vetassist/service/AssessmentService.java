@@ -201,6 +201,20 @@ public class AssessmentService {
         return Map.of("recommendations",recommendations.stream().distinct().toList(),"precautions",text.stream().distinct().toList(),"sources",sources.stream().distinct().toList());
     }
 
+    @Transactional(readOnly=true)
+    public Map<String,Object> emergencyQuestions(Long id,boolean consent) {
+        HealthAssessment a=repo.findByIdAndOwner_Id(id,current().id)
+            .orElseThrow(()->new NoSuchElementException("Assessment not found"));
+        if(!Boolean.TRUE.equals(a.emergency)) throw new IllegalArgumentException("Emergency case required");
+        AssessmentRequest r=new AssessmentRequest(a.animalType,a.animalName,a.breed,a.age,a.sex,a.symptoms,
+            a.description,a.duration,a.eatingStatus,a.drinkingStatus,a.standingNormally,a.breathingNormal,
+            a.temperature,a.gettingWorse,a.otherAnimalsAffected,a.language,a.animal==null?null:a.animal.getId());
+        List<String> history=authorizedHistory(a,messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id)
+            .stream().map(this::messageMap).toList());
+        return EmergencyConversationQuestions.select("farmer:"+id,r,detector.caseTriggers(r,readResult(a)),history,ai,
+            EmergencyConversationQuestions.configured(demoMode,aiEnabled,aiProvider),consent);
+    }
+
     /** Called only after the emergency page has rendered its immediate deterministic warning. */
     @Transactional(readOnly = true)
     public Map<String, Object> emergencyExplanation(Long id, boolean allowAiProcessing) {
@@ -277,14 +291,9 @@ public class AssessmentService {
                 assessment.duration, assessment.eatingStatus, assessment.drinkingStatus, assessment.standingNormally,
                 assessment.breathingNormal, assessment.temperature, assessment.gettingWorse,
                 assessment.otherAnimalsAffected, assessment.language, assessment.animal == null ? null : assessment.animal.getId());
-        String combined = ((request.description() == null || request.description().isBlank()) ? "" : request.description() + "\n") + body;
-        if (combined.length() > 3000) combined = combined.substring(combined.length() - 3000);
-        AssessmentRequest updated = new AssessmentRequest(request.animalType(), request.animalName(), request.breed(),
-                request.age(), request.sex(), request.symptoms(), combined, request.duration(), request.eatingStatus(),
-                request.drinkingStatus(), request.standingNormally(), request.breathingNormal(), request.temperature(),
-                request.gettingWorse(), request.otherAnimalsAffected(), request.language(), request.animalId());
+        AssessmentRequest updated = com.vetassist.ai.EmergencyContext.withObservation(request, body);
         Map<String, Object> result = readResult(assessment);
-        List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(updated, result);
+        List<EmergencyDetector.Trigger> triggers = detector.caseTriggers(com.vetassist.ai.EmergencyContext.forScreening(request,updated,body), result);
         boolean newlyEmergency = !Boolean.TRUE.equals(assessment.emergency) && !triggers.isEmpty();
         boolean emergency = Boolean.TRUE.equals(assessment.emergency) || !triggers.isEmpty();
         List<Map<String, String>> messages = messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id)
@@ -297,6 +306,8 @@ public class AssessmentService {
         if (emergency) {
             latest = EmergencyGuidance.forAssessment(updated, triggers.isEmpty() ? detector.triggeredObservations(request) : triggers);
             assistantText = com.vetassist.ai.EmergencyContext.followUp(updated,body,triggers);
+            latest.put("conversationIntent", com.vetassist.ai.EmergencyContext.intent(body));
+            latest.put("guidanceFocus", com.vetassist.ai.EmergencyContext.focus(com.vetassist.ai.EmergencyContext.intent(body)));
             result = latest;
             result.put("caseStatus", "AWAITING_VETERINARIAN");
             assessment.emergency = true;
@@ -324,7 +335,7 @@ public class AssessmentService {
         messages.add(messageMap(messagesRepo.findAllByAssessment_IdOrderByCreatedAtAscIdAsc(id).getLast()));
         assessment.caseStatus = emergency ? "AWAITING_VETERINARIAN" : assessment.caseStatus;
         result.put("caseStatus", assessment.caseStatus);
-        assessment.description = combined;
+        assessment.description = updated.description();
         assessment.riskLevel = emergency ? "EMERGENCY" : Objects.toString(latest.get("riskLevel"), assessment.riskLevel);
         assessment.vetRecommendation = emergency ? "EMERGENCY" : Objects.toString(latest.get("vetRecommendation"), assessment.vetRecommendation);
         try { assessment.aiResult = json.writeValueAsString(result); }

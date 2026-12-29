@@ -68,9 +68,10 @@ export default function ClinicalReview({reviewer=false}){
  {Object.entries(r.content).filter(([k])=>k!=='sources').map(([k,v])=><p key={k}><strong>{labels[k]||k} </strong>{String(v)}</p>)}
  {(r.content.sources||[]).map(url=><p key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></p>)}</>}
  {reviewer&&r.recordType==='PROTOCOL'&&r.status==='PENDING'&&Array.isArray(r.content.recommendations)&&<fieldset><legend>Publish approved recommendations</legend>
+ <p>Decisions are required in both languages for every item. Only items approved in both languages are published. Correct rejected wording in a new version.</p>
  <label>Publication note<textarea value={notes['publish'+r.id]||''} onChange={e=>setNote('publish'+r.id,e.target.value)}/></label>
  <label className="checkbox"><input type="checkbox" checked={!!confirm[r.id]} onChange={e=>setConfirm(c=>({...c,[r.id]:e.target.checked}))}/> I confirm publication of only the individually approved bilingual recommendations.</label>
- <button className="button primary" disabled={busy||!confirm[r.id]||!notes['publish'+r.id]?.trim()} onClick={()=>perform(()=>clinicalApi.publish(r.id,notes['publish'+r.id],true))}>Publish approved wording</button></fieldset>}
+ <button className="button primary" disabled={busy||!confirm[r.id]||!notes['publish'+r.id]?.trim()||!r.content.recommendations.every(item=>['en','te'].every(lang=>(r.recommendationReviews||[]).some(d=>d.key===item.key&&d.language===lang)))||!r.content.recommendations.some(item=>['en','te'].every(lang=>(r.recommendationReviews||[]).some(d=>d.key===item.key&&d.language===lang&&d.decision==='APPROVED')))} onClick={()=>perform(()=>clinicalApi.publish(r.id,notes['publish'+r.id],true))}>Publish approved wording</button></fieldset>}
  {reviewer&&r.recordType==='MEDICINE'&&r.status==='PENDING'&&<fieldset><legend>Medicine review</legend>
  <label>Review note<textarea value={notes['med'+r.id]||''} onChange={e=>setNote('med'+r.id,e.target.value)}/></label>
  {[true,false].map(a=><button className="button" key={String(a)} disabled={busy||!notes['med'+r.id]?.trim()} onClick={()=>perform(()=>clinicalApi.review(r.id,a,notes['med'+r.id]))}>{a?'Approve':'Reject'}</button>)}</fieldset>}

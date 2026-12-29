@@ -2,6 +2,7 @@ import HealthChatThread from '../components/HealthChatThread';
 import RequestProgress from '../components/RequestProgress';
 import ReviewedPrecautions from '../components/ReviewedPrecautions';
 import EmergencySupport from '../components/EmergencySupport';
+import EmergencyClarifications from '../components/EmergencyClarifications';
 import VoiceControls from '../components/VoiceControls';
 import ObservationStatus from '../components/ObservationStatus';
 import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
@@ -83,12 +84,13 @@ export default function GuestHealthCase(){
     {data.emergency&&reviewed?.unavailable&&<p role="status" className="notice">{te?'ఆమోదించిన సూచనలను ఇప్పుడు తనిఖీ చేయలేకపోయాం. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Could not check approved precautions. Call a veterinarian immediately.'}</p>}
     {data.emergency&&reviewed&&!reviewed.unavailable&&!reviewed.recommendations?.length&&<p className="notice">{te?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
     {data.emergency&&<EmergencySupport language={language} observations={result.additionalObservations||[]} triggerKeys={result.triggerKeys||[]}/>}
-    {data.emergency&&<ReviewedPrecautions items={reviewed?.recommendations} language={language}/>}
+    {data.emergency&&!result.conversationIntent&&<ReviewedPrecautions items={reviewed?.recommendations} language={language} focus={result.guidanceFocus||[]}/>}
     {sections.length>0&&<div className="result-grid">{sections.map(([key,title])=><article key={key}><h2>{te?({immediateActions:'తక్షణ చర్యలు',thingsToAvoid:'నివారించాల్సినవి',untilVetArrives:'పశువైద్యుడిని సంప్రదించే వరకు',warningSigns:'హెచ్చరిక సూచనలు'}[key]):title}</h2><ul>{result[key].filter(Boolean).map((v,i)=><li key={i}>{v}</li>)}</ul></article>)}</div>}
     {result.observationsToTellVeterinarian?.length>0&&<article><h2>{te?'పశువైద్యుడికి చెప్పాల్సిన వివరాలు':'What to tell the veterinarian'}</h2><ul>{result.observationsToTellVeterinarian.map((v,i)=><li key={i}>{observationLabel(v,language)}</li>)}</ul></article>}
     {result.followUpQuestions?.length>0&&<article><h2>{te?'తదుపరి ప్రశ్నలు':'A few useful questions'}</h2><ul>{result.followUpQuestions.map((v,i)=><li key={i}>{v}</li>)}</ul></article>}
     {result.dataSources?.length>0&&<article><h2>{te?'సమీక్షించిన మూలాలు':'Reviewed sources'}</h2><ul>{result.dataSources.map((s,i)=><li key={i}>{s.sourceUrl?<a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.title}</a>:s.title}</li>)}</ul></article>}
-    <article className="guest-conversation"><h2>{te?'మీ సంభాషణ':'Your conversation'}</h2><HealthChatThread messages={data.messages||[]} language={language} initialReply={!data.emergency?result.summary:''}/>
+    <article className="guest-conversation"><h2>{te?'మీ సంభాషణ':'Your conversation'}</h2><HealthChatThread messages={data.messages||[]} language={language} initialReply={!data.emergency?result.summary:''}/>{data.emergency&&result.conversationIntent&&<ReviewedPrecautions items={reviewed?.recommendations} language={language} focus={result.guidanceFocus||[]}/>}
+      {data.emergency&&<EmergencyClarifications key={id+':'+(data.messages||[]).length} language={language} request={()=>guestApi.emergencyQuestions(id,true)}/>}
       {!data.emergency&&<ObservationStatus result={result} language={language}/>}
       {!data.emergency&&<p>{te?'కొత్తగా అత్యవసర లక్షణాలు కనిపిస్తే ఇక్కడ నమోదు చేయండి. సాధారణ వివరాలు జోడించడానికి ఖాతాలో ప్రవేశించండి.':'Report new emergency signs here at any time. Sign in for routine follow-ups.'}</p>}
       {(data.emergency||user?.role!=='FARMER')&&<form className="guest-followup" onSubmit={send}><label htmlFor="guest-followup-input">{data.emergency?(te?'కొత్తగా గమనించినది జోడించండి':'Add a new observation'):(te?'కొత్త వివరాలు':'Add an observation')}</label><textarea id="guest-followup-input" value={message} maxLength={1000} onChange={e=>{setMessage(e.target.value);setNeedsClaim(false)}} placeholder={te?'ఇప్పుడు ఏమి మారింది?':'What has changed now?'}/>
