@@ -77,7 +77,7 @@ public final class ConversationEngine {
         String answer;
         if(kind.equals("DEATH_REPORTED")||kind.equals("POSSIBLE_DEATH")) {
             answer=te?"మీ జంతువు గురించి విని చాలా బాధగా ఉంది. మరణాన్ని నిర్ధారించడానికి లేదా తదుపరి చర్యల కోసం పశువైద్యుడిని సంప్రదించండి. ఇతర జంతువులకూ లక్షణాలు ఉంటే తెలియజేయండి."
-                :"I am sorry to hear about your animal. Contact a veterinarian to confirm the situation and advise on next steps. Tell them if other animals show signs.";
+                :"I'm very sorry. This chat cannot confirm death. Contact a veterinarian immediately to confirm the animal's condition and advise on next steps.";
             questions=List.of();
         } else if(emergency) {
             answer=te?"వెంటనే పశువైద్యుడిని సంప్రదించండి. గుర్తించిన లక్షణాలను, మార్పులను చెప్పండి. ఆమోదించిన సూచనలు ఉంటే మాత్రమే చూడండి."
@@ -97,7 +97,7 @@ public final class ConversationEngine {
                 :"You reported reduced drinking. Tell the veterinarian when the animal last drank. If breathing or standing becomes difficult, seek emergency help immediately.";
         } else if(Set.of("refusing","reduced").contains(facts.getOrDefault("feeding",""))) {
             answer=te?"మేత తగ్గినట్లు తెలిపారు"+("normal".equals(facts.get("water"))?", నీరు మామూలుగా తాగుతోంది":"")+". మార్పులు, సమయాన్ని పశువైద్యుడికి చెప్పండి."
-                :"You reported reduced feeding"+("normal".equals(facts.get("water"))?" with normal drinking":"")+". Contact your veterinarian to discuss the change and share its timing and any further changes. If breathing or standing becomes difficult, seek emergency help immediately.";
+                :"Contact a veterinarian promptly about the reported feeding change. You reported reduced feeding"+("normal".equals(facts.get("water"))?" with normal drinking":"")+". Share its timing and any further changes. If breathing or standing becomes difficult, seek emergency help immediately.";
         } else {
             answer=te?"మీరు తెలిపిన మార్పులను నమోదు చేశాం. కారణం నిర్ధారించడానికి పశువైద్యుడి పరిశీలన అవసరం."
                 :"I recorded the changes you described. A veterinarian can assess the cause; share the timing and progression with them.";

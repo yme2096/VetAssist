@@ -45,6 +45,12 @@ public class OllamaRagAIService implements AIService {
         return validatedChatAdapter.analyze(request, emergency, sources, imageType, imageData);
     }
 
+    @Override
+    public Map<String,Object> composeConversation(AssessmentRequest request,String message,
+            List<Map<String,String>> messages,List<Map<String,String>> sources,List<String> history) {
+        return validatedChatAdapter.composeConversation(request,message,messages,sources,history);
+    }
+
     private static String openAiCompatibleUrl(String baseUrl) {
         String normalized = baseUrl == null ? "" : baseUrl.trim().replaceAll("/+$", "");
         if (normalized.isBlank()) normalized = "http://host.docker.internal:11434";
