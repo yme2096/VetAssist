@@ -1,0 +1,219 @@
+/* A quiet, task-first workspace. Existing pages share the same navigation. */
+:root{
+  --canvas:#f5f7f6;--surface:#fff;--ink:#172e26;--muted:#52645d;
+  --forest-950:#112f26;--forest-900:#194436;--forest-800:#20644d;
+  --forest-100:#dcece4;--forest-50:#edf5f0;--border:#dde5e0;
+  --shadow-sm:0 2px 8px #173d2b08;--shadow-md:0 10px 30px #173d2b12;
+}
+.vet-app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.vet-main{min-width:0;display:flex;flex-direction:column}
+.vet-app .site-header{position:sticky;top:0;height:100vh;width:100%;display:flex;flex-direction:column;align-self:start;background:#142f27;color:#e4eee8;border:0;backdrop-filter:none;padding:24px 14px 16px;overflow-y:auto;z-index:40}
+.vet-app .header-inner{height:auto;width:100%;max-width:none;padding:0 9px;display:flex;align-items:flex-start;flex-direction:column;gap:20px;margin:0 0 26px}
+.vet-app .brand{font-size:1.45rem;letter-spacing:-.045em;color:#fff;font-weight:760;gap:11px}
+.vet-app .brand-mark{background:#d8eee1;color:#174c37;width:40px;height:40px;border-radius:12px}
+.vet-app .language-select select{background:#25463a;border:1px solid #416358;color:#f2f7f3;width:100%;max-width:none;min-height:38px;padding:6px 25px 6px 10px}
+.vet-app .language-select{width:100%;display:block}
+.vet-app .menu-toggle{display:none}
+.vet-app .header-content{position:static;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:20px;min-height:0;flex:1;padding:0;border:0;background:none;box-shadow:none}
+.vet-app .header-content nav{display:flex;flex-direction:column;align-items:stretch;gap:20px}
+.nav-primary,.nav-account{display:grid;gap:4px;min-width:0}
+.vet-app .header-content nav .nav-link{display:flex;gap:10px;align-items:center;min-height:45px;white-space:normal;line-height:1.35;padding:10px 12px;font-size:.92rem;font-weight:540;color:#cbded4;border-radius:9px}
+.vet-app .header-content nav .nav-link:hover,.vet-app .header-content nav .nav-link.active{color:#fff;background:#305746}
+.vet-app .header-content nav .nav-link.active{font-weight:690;box-shadow:inset 3px 0 #8ed6ab}
+.vet-app .nav-account{padding-top:15px;border-top:1px solid #325244}
+.vet-app .nav-account .button{background:#daeee0;color:#153d2d;border-color:#daeee0}
+.vet-app .header-tools{display:grid;gap:10px;border-top:1px solid #325244;padding:16px 9px 0}
+.vet-app .account-chip{color:#e5f1e9;max-width:100%;font-size:.91rem}
+.vet-app .nav-signout{text-align:left;color:#c9e1d2;font-size:.86rem}
+.vet-app .demo-banner{position:static;justify-content:flex-start;gap:8px;text-align:left;padding:10px clamp(16px,3vw,38px);font-size:.76rem;line-height:1.5;background:#fcf3df;color:#634b20}
+.vet-app .demo-banner strong{flex:none}
+.vet-app .demo-banner span{overflow-wrap:anywhere}
+.vet-app .app-main{min-height:0;flex:1;padding:32px clamp(20px,3.2vw,54px) 50px}
+.vet-app .content-shell{width:min(100%,1240px)}
+.vet-app .footer-inner{min-height:0;justify-content:center;flex-direction:row;align-items:center;padding:15px 20px;font-size:.76rem;text-align:center}
+.vet-app .site-footer{background:transparent}
+.vet-app .footer-inner .icon{color:#527365}
+.vet-app .button{border-radius:10px;font-weight:650}
+.vet-app :is(input,select,textarea){max-width:100%}
+.vet-app :is(p,span,li,h1,h2,h3,label){overflow-wrap:anywhere}
+/* Fast entry, with one primary action and no duplicate welcome message. */
+.health-chat-shell{width:min(100%,780px);max-width:none;padding:clamp(12px,4vh,42px) 0 24px}
+.health-chat-header{margin-bottom:23px}
+.chat-heading{align-items:flex-start;gap:15px}
+.chat-heading-icon{height:54px;width:54px;background:#dcece4;color:#20644d;border-radius:15px}
+.chat-heading h1{font-size:clamp(1.85rem,3.4vw,2.7rem);line-height:1.17;letter-spacing:-.045em;margin:0 0 7px}
+.chat-heading p{font-size:1rem;max-width:565px;line-height:1.55;margin:0}
+.chat-workspace{background:white;border:1px solid #d9e4dc;border-radius:18px;box-shadow:0 10px 34px #274f3810}
+.chat-context{background:#fff;padding:20px 24px 0;border:0;gap:16px}
+.chat-context label{color:#324e41;font-size:.88rem}
+.chat-context select{max-width:300px;min-height:46px;background:#f9fbfa}
+.chat-composer{border:0;padding:22px 24px 24px;background:white;gap:12px}
+.chat-composer textarea{min-height:152px;resize:vertical;background:#fafcfb;font-size:1rem;padding:14px;border:1px solid #c9d9ce}
+.chat-composer textarea:focus{outline:2px solid #82a992;outline-offset:1px}
+.composer-options{gap:12px;align-items:flex-start}
+.composer-options .care-disclosure,.case-workspace .care-disclosure{margin:0}
+.care-disclosure>summary{font-size:.85rem}
+.chat-composer .checkbox,.case-workspace .checkbox{display:flex;background:#f8faf8;border-color:#e0e8e0;padding:10px;gap:9px;color:#43594d}
+.chat-composer .checkbox input,.case-workspace .checkbox input{flex:none;width:18px;height:18px}
+.composer-send{padding-top:6px;margin-top:2px}
+.composer-send .button{min-height:48px;padding:12px 18px}
+.quick-emergency{display:flex;align-items:center;gap:12px;margin-top:16px;padding:17px 19px;border:1px solid #eed9ca;background:#fff8f2;border-radius:14px;color:#8e412c;min-width:0}
+.quick-emergency>div{flex:1;min-width:0}
+.quick-emergency strong{font-size:.91rem;color:#803524}
+.quick-emergency p{font-size:.83rem;margin:3px 0 0;color:#75594d}
+.quick-emergency .button{color:#803524;border-color:#e6c7b7;white-space:normal}
+.chat-footnote{font-size:.78rem;text-align:center;max-width:90%;margin:14px auto 0}
+.request-progress{background:#edf6f0;border-color:#cfe3d5;padding:12px 15px}
+.care-inline-urgent{background:#fff1ee;color:#842f26;border:1px solid #e4aaa3;border-radius:12px}
+.care-inline-urgent p{color:#842f26}
+/* An emergency panel followed by a single conversation; other details are secondary. */
+.case-workspace{display:flex;flex-direction:column;gap:16px;min-width:0}
+.case-page-heading{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:4px}
+.case-page-heading>div{flex:1;min-width:0}
+.case-page-heading h1{font-size:clamp(1.55rem,2.6vw,2.1rem);margin:0 0 3px}
+.case-page-heading p{display:flex;align-items:center;gap:6px;font-size:.88rem;margin:0}
+.case-new-link,.case-risk{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #cbded0;border-radius:9px;font-size:.86rem;color:#245c44;background:#fff}
+.case-risk{border-color:#eadbbd;background:#fff7e8;color:#75501c}
+.case-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,310px);gap:18px;align-items:start;min-width:0}
+.case-main,.case-sidebar{display:grid;gap:12px;min-width:0;align-content:start}
+.case-workspace :is(.guest-conversation,.case-conversation){background:#fff;border:1px solid #dbe5dd;border-radius:16px;padding:20px;margin:0;min-width:0;box-shadow:var(--shadow-sm)}
+.case-workspace :is(.guest-save,.case-status,.guest-gate){background:#fff;border:1px solid #dbe5dd;border-radius:14px;padding:16px;margin:0;min-width:0}
+.case-workspace .guest-gate{display:block}
+.case-workspace .guest-gate p{margin:7px 0 12px;font-size:.86rem}
+.case-workspace .guest-gate .actions{display:grid;gap:7px;margin:0}
+.case-workspace .guest-gate .button{width:100%}
+.case-workspace .case-status .actions{margin-top:8px;gap:6px}
+.case-workspace .case-status .button{padding:8px 10px;min-height:37px;font-size:.79rem}
+.case-workspace .case-status p{margin-bottom:9px;font-size:.88rem}
+.case-workspace .case-status small{font-size:.76rem}
+.case-workspace .case-main h2{font-size:1.05rem;margin-bottom:16px}
+.case-workspace .health-chat-thread{margin:0 0 16px;padding:4px 2px 10px;max-height:min(45vh,460px);overflow:auto;scrollbar-width:thin}
+.health-chat-thread .health-chat-message{gap:9px}
+.health-chat-thread .health-chat-message>div{background:#f0f5f1;border-color:#e1e9e2;color:#193a2d;padding:10px 13px;border-radius:4px 14px 14px 14px;max-width:calc(100% - 44px)}
+.health-chat-thread .health-chat-message p{color:#243f32;font-size:.95rem}
+.health-chat-thread .health-chat-message.farmer{flex-direction:row-reverse}
+.health-chat-thread .health-chat-message.farmer>div{background:#20644d;color:white;border:0;border-radius:14px 4px 14px 14px}
+.health-chat-thread .health-chat-message.farmer :is(strong,p){color:#fff}
+.health-chat-thread .health-chat-message.farmer strong{color:#d9eee2}
+.health-chat-thread .health-chat-message.farmer .chat-avatar{background:#e9eee9}
+.case-workspace :is(.case-conversation form,.guest-followup){border-top:1px solid #e0e7e1;margin-top:12px;padding-top:14px;gap:9px}
+.case-workspace :is(.case-conversation textarea,.guest-followup textarea){min-height:100px;width:100%;font-size:1rem;background:#fafcfb;resize:vertical}
+.case-workspace form>label:not(.checkbox){font-size:.88rem;font-weight:680}
+.case-workspace .chat-submit{justify-self:end;min-width:145px}
+.case-workspace .case-main .notice{display:block;margin:7px 0;font-size:.82rem}
+.case-questions{padding:12px 14px;margin:10px 0;border-radius:10px;background:#f7faf8;border:1px solid #e0e9e3}
+.case-questions h3{font-size:.87rem;margin:0 0 5px}
+.case-questions ul{margin:0;line-height:1.5}
+.case-details{border:1px solid #dbe5dd;background:#fff;border-radius:12px;min-width:0}
+.case-details>summary{padding:14px 15px;cursor:pointer;font-size:.9rem;font-weight:680;color:#234b3a}
+.case-details[open]>summary{border-bottom:1px solid #e2e9e3}
+.case-details-content{display:grid;gap:12px;padding:14px;min-width:0}
+.case-details-content .notice{display:block;overflow-wrap:anywhere}
+.case-details-content :is(p,ul){font-size:.84rem;margin:0}
+.case-details-content :is(article,section){min-width:0}
+.case-details-content .result-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.case-details-content .voice-controls{margin:0}
+.case-details-content .button{font-size:.8rem;max-width:100%;white-space:normal}
+.case-workspace .case-emergency{display:flex;flex-direction:column;gap:9px;background:#fff1ef;border:1px solid #e7b2ad;border-left:5px solid #b3312d;border-radius:14px;padding:18px 20px}
+.case-workspace .case-emergency>h1,.case-workspace .case-emergency>strong{font-size:1.2rem;color:#992d27}
+.case-workspace .case-emergency>span{font-size:.92rem;line-height:1.5}
+.case-workspace .case-emergency .emergency-triggers{display:flex;flex-wrap:wrap;list-style:none;padding:0;margin:0;gap:6px}
+.emergency-triggers li{background:#fff;border:1px solid #efc7c2;border-radius:7px;padding:5px 9px;font-size:.82rem}
+.case-workspace .case-emergency .emergency-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:transparent;padding:0;border-radius:0}
+.case-workspace .emergency-call{background:#a6322b;border-color:#a6322b;color:#fff}
+.case-workspace .emergency-call:hover{background:#852820;color:#fff}
+.case-workspace .urgent-guidance{display:grid;gap:10px;min-width:0}
+.case-workspace .urgent-guidance .notice{display:block;line-height:1.5}
+.case-workspace .urgent-guidance .notice h2{font-size:1rem;margin-bottom:8px}
+.case-workspace .urgent-guidance .notice p{font-size:.91rem}
+.case-workspace .urgent-guidance .notice ul{margin:6px 0 0}
+.case-workspace .urgent-guidance .emergency-coordination{background:#fff;border-color:#dbe5dd;padding:15px 18px}
+.case-workspace .urgent-guidance .emergency-coordination p{margin:0 0 8px}
+.case-workspace .urgent-guidance .emergency-coordination small{color:#64796b}
+.case-workspace .reviewed-precautions a{word-break:break-all}
+.case-workspace .disclaimer{font-size:.76rem;background:transparent;border:0;padding:4px 0}
+@media(max-width:1180px){
+  .vet-app{grid-template-columns:215px minmax(0,1fr)}
+  .case-columns{grid-template-columns:minmax(0,1fr) minmax(220px,260px)}
+}
+@media(max-width:960px){
+  .vet-app{display:block}
+  .vet-app .site-header{height:auto;min-height:62px;position:sticky;top:0;padding:0;overflow:visible;background:#142f27}
+  .vet-app .header-inner{height:62px;flex-direction:row;align-items:center;padding:0 15px;gap:10px;margin:0}
+  .vet-app .brand{font-size:1.25rem;gap:8px;margin-right:auto}
+  .vet-app .brand-mark{width:34px;height:34px;border-radius:10px}
+  .vet-app .language-select{width:auto}
+  .vet-app .language-select select{font-size:.84rem;min-height:40px}
+  .vet-app .menu-toggle{display:grid;background:#25463a;border-color:#416358;color:#fff;width:40px;height:40px;flex:none}
+  .vet-app .header-content{position:absolute;left:0;right:0;top:62px;padding:12px 15px 20px;background:#142f27;max-height:calc(100dvh - 62px);overflow:auto;display:none}
+  .vet-app .header-content.open{display:flex}
+  .vet-app .nav-primary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vet-app .nav-account{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vet-app .app-main{padding:22px 18px 32px}
+  .vet-app .demo-banner{padding:9px 15px;flex-wrap:wrap;gap:4px 7px}
+  .vet-app .demo-banner span{flex-basis:100%;padding-left:24px}
+  .case-columns{grid-template-columns:minmax(0,1fr) minmax(225px,285px)}
+}
+@media(max-width:700px){
+  .case-columns{grid-template-columns:minmax(0,1fr);gap:12px}
+  .vet-app .app-main{padding:20px 14px 30px}
+  .health-chat-shell{padding:8px 0 12px}
+  .health-chat-header{margin-bottom:16px}
+  .chat-heading{gap:10px}
+  .chat-heading-icon{width:43px;height:43px;border-radius:12px}
+  .chat-heading h1{font-size:1.65rem}
+  .chat-heading p{font-size:.89rem}
+  .chat-context{padding:16px 15px 0}
+  .chat-context select{max-width:none}
+  .chat-composer{padding:15px;gap:10px}
+  .chat-composer textarea{min-height:110px}
+  .composer-options{gap:5px 14px}
+  .composer-send{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+  .composer-send>small{text-align:center}
+  .quick-emergency{display:grid;grid-template-columns:auto minmax(0,1fr);padding:13px;gap:8px}
+  .quick-emergency .button{grid-column:2}
+  .case-page-heading{gap:7px}
+  .case-page-heading h1{font-size:1.47rem}
+  .case-page-heading>div{flex-basis:100%}
+  .case-workspace .case-emergency{padding:14px;gap:8px}
+  .case-workspace .case-emergency .emergency-actions{display:grid;grid-template-columns:1fr;width:100%}
+  .case-workspace .case-emergency .emergency-actions .button{width:100%}
+  .case-workspace .urgent-guidance .emergency-coordination{padding:13px}
+  .case-workspace :is(.guest-conversation,.case-conversation){padding:15px}
+  .case-workspace .chat-submit{width:100%}
+  .case-workspace .health-chat-thread{max-height:45vh}
+  .case-workspace .case-main h2{margin-bottom:12px}
+  .case-workspace .case-new-link{margin-left:auto}
+}
+@media(max-width:380px){
+  .vet-app .header-inner{padding:0 10px;gap:7px}
+  .vet-app .nav-primary{grid-template-columns:minmax(0,1fr)}
+  .vet-app .demo-banner{font-size:.72rem}
+}
+.case-workspace .case-emergency>.guest-emergency-title{margin:0;color:#992d27;font-size:1.2rem;display:flex;align-items:center;gap:9px}
+.case-save-link{border:1px solid #dbe5dd;border-radius:12px;background:#fff;padding:13px 15px;font-size:.86rem;margin:0;font-weight:600}
+@media(min-width:961px){
+  .vet-app{background:linear-gradient(to right,#142f27 0 240px,var(--canvas) 240px 100%)}
+  .vet-app .site-header{position:sticky;top:0}
+}
+@media(min-width:961px) and (max-width:1180px){
+  .vet-app{background:linear-gradient(to right,#142f27 0 215px,var(--canvas) 215px 100%)}
+}
+@media(max-width:960px){
+  .vet-app .demo-banner{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;gap:3px 7px}
+  .vet-app .demo-banner strong{grid-column:2}
+  .vet-app .demo-banner span{grid-column:2;padding-left:0}
+}
+@media(max-width:700px){
+  .case-page-heading{flex-wrap:nowrap}
+  .case-page-heading>div{flex-basis:auto;flex:1}
+  .case-page-heading h1{font-size:1.3rem}
+  .case-page-heading .case-new-link{flex:none;margin-left:0;font-size:.8rem;min-height:40px}
+  .case-page-heading:has(.case-risk){flex-wrap:wrap}
+  .case-page-heading:has(.case-risk)>div{flex-basis:100%}
+}
+.case-workspace .case-emergency .emergency-actions{background:transparent;padding:0}
+.case-workspace :is(.guest-followup,.case-conversation form) .composer-options{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:flex-start}
+.case-workspace :is(.guest-followup,.case-conversation form) .composer-options .voice-controls{margin:0}
+.case-workspace .urgent-guidance .emergency-coordination .care-disclosure{margin:5px 0 0;border-top:1px solid #e5ebe5;padding-top:5px}
+.case-workspace .case-main .case-questions{margin:9px 0}

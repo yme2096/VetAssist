@@ -22,7 +22,7 @@ it('requires explicit animal confirmation and opens the owned result after a sin
  const button=screen.getByRole('button',{name:'Continue this health case'});
  expect(button.disabled).toBe(true);
  fireEvent.change(select,{target:{value:'2'}});
- fireEvent.click(screen.getByRole('checkbox'));
+ fireEvent.click(screen.getByRole('checkbox',{name:/I confirm that this conversation/}));
  fireEvent.click(button);
  expect(await screen.findByText('Saved case')).toBeTruthy();
  await waitFor(()=>expect(guestApi.claim).toHaveBeenCalledTimes(1));

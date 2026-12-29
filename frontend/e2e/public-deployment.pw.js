@@ -74,12 +74,12 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
     for(const urgent of [false,true]){
       await page.goto(base);
       await selectPageLanguage(page,language);
-      await expect(page.locator('.care-home-form select').first()).toBeVisible();
+      await expect(page.locator('.chat-context select').first()).toBeVisible();
       const observations=language==='te'?(urgent?'ఆవు పొట్ట బాగా ఉబ్బింది. శ్వాస తీసుకోవడంలో ఇబ్బంది ఉంది':'జంతువుకు దగ్గు ఉంది'):(urgent?'Synthetic cow with severe abdominal swelling and difficulty breathing':'Synthetic cow with an occasional cough');
       await page.locator('#home-description').fill(observations);
       await expect(page.locator('.care-inline-urgent')).toHaveCount(urgent?1:0);
       const response=page.waitForResponse(r=>r.url().endsWith('/api/health-assessments')&&r.request().method()==='POST');
-      await page.locator('.care-submit').click();
+      await page.locator('.composer-send button').click();
       const saved=await response;
       expect(saved.status()).toBe(201);
       expect(saved.request().postDataJSON().language).toBe(language);
@@ -95,6 +95,7 @@ test('public restricted demo persists synthetic farmer data and keeps emergency 
       await expect(page.locator('.emergency.big')).toBeVisible();
       await expect(page.locator('a[href="tel:1962"]').first()).toBeVisible();
       await expect(page.getByRole('button',{name:/Request urgent veterinarian contact|అత్యవసర పశువైద్య సంప్రదింపును కోరండి/})).toBeVisible();
+      await page.getByText(language==='te'?'ఐచ్ఛిక AI సహాయం':'Optional AI assistance',{exact:true}).click();
       const optional=page.waitForResponse(r=>r.url().includes('/emergency-explanation')&&r.request().method()==='POST');
       await page.getByRole('button',{name:/Request AI explanation|AI వివరణ కోరండి/}).click();
       const detail=await optional;
@@ -155,10 +156,10 @@ for (const language of ['en', 'te']) {
 test('repeated guest check is gated but worsening signs bypass the gate',async({page})=>{
  await page.goto(base);
  await page.locator('#home-description').fill('Synthetic goat with lower appetite');
- await page.locator('.care-home-form select').last().selectOption('Goat');
+ await page.locator('.chat-context select').last().selectOption('Goat');
  await page.locator('.care-home-form input[type=checkbox]').check();
  const first=page.waitForResponse(r=>r.url().endsWith('/api/guest/health-cases')&&r.request().method()==='POST');
- await page.locator('.care-submit').click();
+ await page.locator('.composer-send button').click();
  const created=await first;
  expect(created.status()).toBe(201);
  const data=await created.json();
@@ -173,12 +174,12 @@ test('repeated guest check is gated but worsening signs bypass the gate',async({
  await page.goto(base);
  await page.locator('#home-description').fill('Synthetic animal with occasional cough');
  const gate=page.waitForResponse(r=>r.url().endsWith('/api/guest/health-cases')&&r.request().method()==='POST');
- await page.locator('.care-submit').click();
+ await page.locator('.composer-send button').click();
  expect((await gate).status()).toBe(428);
  await expect(page.getByText('Sign in for another routine check')).toBeVisible();
  await page.locator('#home-description').fill('Synthetic severe abdominal swelling and difficulty breathing');
  await expect(page.getByRole('alert')).toContainText('Contact a veterinarian now');
- await page.locator('.care-submit').click();
+ await page.locator('.composer-send button').click();
  await expect(page.locator('.guest-emergency-title')).toBeVisible();
  await page.goto(path);
  await page.locator('#guest-followup-input').fill('The goat has collapsed');

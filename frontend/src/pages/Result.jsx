@@ -1,3 +1,4 @@
+import {CaseHeader,CaseDetails,CaseQuestions} from '../components/CaseWorkspace';
 import HealthChatThread from '../components/HealthChatThread';
 import RequestProgress from '../components/RequestProgress';
 import {useLocation} from 'react-router-dom';
@@ -79,6 +80,7 @@ function AssessmentResult({id}){
    setData(current=>({...current,emergency:update.emergency,result:{...update.result,conversationMessages:update.messages},emergencyEventId:update.emergencyEventId}));
    if(update.emergencyEventId){try{const events=await emergencyApi.list();setEvent(events.data.find(x=>x.id===update.emergencyEventId)||null)}catch{}}
    setFollowup('');setAiConsent(false);
+   if(!data.emergency&&update.emergency)window.scrollTo({top:0,behavior:'instant'});
   },
   onError:()=>setError(te?'కొత్త వివరాలు నమోదు కాలేదు. మళ్లీ ప్రయత్నించండి.':'Your update could not be saved. Please try again.')
  });
@@ -97,46 +99,48 @@ function AssessmentResult({id}){
  const warning=emergencyObservations({description:followup},language);
  const mode=extra.serviceMode;
  const sectionsToShow=sections.filter(([key])=>!(emergency&&['preventivePrecautions','immediateActions','thingsToAvoid','untilVetArrives','warningSigns'].includes(key))&&Array.isArray(r[key])&&r[key].some(x=>String(x).trim()));
- return <section className={'result result-page'+(!emergency?' routine-chat':'')}>
-  {emergency&&<div className="emergency big" role="alert">
+ return <section className="result result-page case-workspace">
+  <CaseHeader language={language} animal={data.animalName||careLabel(data.animalType||'',language)} risk={r.riskLevel||data.riskLevel} emergency={emergency}/>
+  {emergency&&<div className="emergency big case-emergency" role="alert">
    <strong><Icon name="warning" size={22}/>{t.emergencyDetected}</strong>
-   <span>{t.contactImmediately}</span>
-   {Array.isArray(r.triggeredObservations)&&r.triggeredObservations.length>0&&<div><b>{t.whatTriggered}</b><ul>{r.triggeredObservations.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
+   <span>{r.summary||t.contactImmediately}</span>
+   {Array.isArray(r.triggeredObservations)&&r.triggeredObservations.length>0&&<ul className="emergency-triggers">{r.triggeredObservations.map((x,i)=><li key={i}>{x}</li>)}</ul>}
+   <div className="emergency-actions"><a className="button emergency-call" href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a>
    {data.emergencyEventId&&<button className="button primary" disabled={busy||Boolean(event&&event.status!=='DETECTED')} onClick={escalate}>{busy?(language==='te'?'అభ్యర్థన పంపుతోంది…':'Sending request…'):!event||event.status==='DETECTED'?t.requestUrgentContact:event?.status==='REQUESTED'?t.urgentRequestSent:`${language==='te'?'అత్యవసర స్థితి':'Emergency status'}: ${careLabel(event.status,language)}`}</button>}
    {event?.veterinarianName&&<p>{te?'స్వీకరించిన పశువైద్యులు':'Accepted by'} {event.veterinarianName}</p>}
    <button className="button secondary" onClick={findNearby} disabled={findingVets}>{findingVets?(language==='te'?'సమీప క్లినిక్‌లను వెతుకుతున్నాం…':'Finding nearby clinics…'):t.findVerifiedVets}</button>
 
-   <Link to="/vets">{t.openVetDirectory}</Link>
+   <Link className="button secondary" to="/vets">{t.openVetDirectory}</Link></div>
    {event?.consultationId&&<Link to="/consultations">{te?'అత్యవసర సంప్రదింపులు తెరవండి':'Open emergency consultation'}</Link>}
    <p>{te?'స్థానం కోసం ఎదురు చూడకుండా వెంటనే స్థానిక పశువైద్యుడికి కాల్ చేయండి.':'For immediate care, call your local veterinarian or animal-health service. Do not delay for the location search.'}</p>
   </div>}
+  {emergency&&<div className="urgent-guidance">
   {emergency&&reviewed?.unavailable&&<OfflinePrecautions observations={emergencyObservations({symptoms:data.symptoms,description:r.summary},language)} species={data.animalType} language={language}/>}
   {emergency&&reviewed?.unavailable&&<p className="notice" role="status">{te?'ఆమోదించిన సూచనలు ఉన్నాయో లేదో తనిఖీ చేయలేకపోయాం. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Unable to check approved instructions. Contact a veterinarian immediately.'}</p>}
   {emergency&&reviewed&&!reviewed.unavailable&&!reviewed.recommendations?.length&&<p className="notice">{language==='te'?'ఈ పరిస్థితికి నిర్దిష్ట ప్రథమ చికిత్స సూచనలు ఇంకా పశువైద్యుల ఆమోదం పొందలేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Specific first-aid instructions have not yet been clinically approved for these signs. Contact a veterinarian immediately.'}</p>}
-  {emergency&&<EmergencySupport language={language} observations={r.additionalObservations||[]} triggerKeys={r.triggerKeys||[]}/>}
-  {emergency&&!r.conversationIntent&&<ReviewedPrecautions items={reviewed?.recommendations} language={language} focus={r.guidanceFocus||[]}/>}
+  {emergency&&<EmergencySupport language={language} observations={r.additionalObservations||[]} triggerKeys={r.triggerKeys||[]} showContactLinks={false}/>}
+  {emergency&&<ReviewedPrecautions items={reviewed?.recommendations} language={language} focus={r.guidanceFocus||[]}/>}
+  {vetStatus&&<article aria-live="polite"><h2>{te?'సమీపంలోని ధృవీకరించిన పశువైద్యులు':'Nearby verified veterinarians'}</h2><p>{vetStatus}</p>{vets.map((v,i)=><div key={`${v.name}-${i}`}><h3>{v.clinicName||v.name}</h3>{v.clinicName&&<p>{v.name}</p>}<p>{v.address}</p>{v.distanceKm!=null&&<p>{v.distanceKm} {te?'కి.మీ. దూరం (సరళరేఖలో అంచనా)':'km away (straight-line estimate)'}</p>}{v.phone&&<p><a href={`tel:${v.phone}`}>{te?'కాల్ చేయండి':'Call'} {v.phone}</a></p>}{v.mapsUrl&&<a href={v.mapsUrl} target="_blank" rel="noreferrer">{te?'దారి చూడండి':'Directions'}</a>}</div>)}</article>}
+  </div>}
+  <div className="case-columns">
+    <div className="case-main">
+  <article className="case-conversation"><h2>{language==='te'?'ఈ ఆరోగ్య కేసు':'This health case'}</h2><HealthChatThread messages={r.conversationMessages||[]} language={language} initialReply={!emergency?r.summary:''}/>  <ObservationStatus result={r.latestFollowUp||r} language={language}/>
+<CaseQuestions questions={r.latestFollowUp?.followUpQuestions?.length?r.latestFollowUp.followUpQuestions:r.followUpQuestions} language={language}/><form onSubmit={sendFollowup}><RequestProgress busy={sending} language={language} consent={aiConsent}/><label htmlFor="case-followup">{language==='te'?'కొత్తగా గమనించినది లేదా మార్పు':'Add a new observation or change'}</label><div className="composer-options"><PrivateDraft scope={'followup.'+id} owner={'farmer.'+user?.id} language={language} value={{message:followup}} onRestore={v=>setFollowup(v.message||'')}/><VoiceControls language={language} onText={text=>setFollowup(old=>(old+' '+text).trim().slice(0,1000))}/></div><textarea id="case-followup" disabled={sending} value={followup} onChange={e=>setFollowup(e.target.value)} maxLength={1000} placeholder={language==='te'?'జంతువు ఇప్పుడు ఎలా ఉంది?':'How is the animal doing now?'}/>{warning.length>0&&<div className="care-inline-urgent" role="alert"><strong>{t.emergencyDetected}</strong><p>{t.contactImmediately}</p><ul>{warning.map(x=><li key={x.key}>{x.label}</li>)}</ul><a href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a></div>}{!emergency&&warning.length===0&&<label className="checkbox"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/><span>{language==='te'?'ఈ వివరాలు మరియు సంబంధిత జంతు చరిత్రను ప్రశ్నల ఎంపిక కోసం Groqకు పంపడానికి అంగీకరిస్తున్నాను.':'I agree to share this update and relevant animal history with Groq to select clarification questions.'}</span></label>}<button className="button primary chat-submit" disabled={sending}>{sending?(language==='te'?'నమోదు చేస్తోంది…':'Saving…'):(language==='te'?'వివరాలు జోడించండి':'Add observation')}</button>{emergency&&<small>{language==='te'?'వైద్య సహాయం కోసం వేచి ఉండకండి.':'Do not delay veterinary contact for this chat.'}</small>}</form>{error&&<div className="error" role="alert">{error}</div>}</article>
+    </div>
+    <aside className="case-sidebar">
+  <article className="case-status"><h2>{language==='te'?'కేసు పురోగతి':'Case progress'}</h2><p>{careLabel(r.caseStatus||'ONGOING',language)}</p><div className="actions"><button className="button secondary" disabled={statusBusy||r.caseStatus==='ONGOING'} onClick={()=>setCaseStatus('ONGOING')}>{language==='te'?'కొనసాగుతోంది':'Ongoing'}</button><button className="button secondary" disabled={statusBusy||r.caseStatus==='RECOVERING'} onClick={()=>setCaseStatus('RECOVERING')}>{language==='te'?'కోలుకుంటోంది':'Recovering'}</button><button className="button secondary" disabled={statusBusy||r.caseStatus==='RESOLVED'} onClick={()=>setCaseStatus('RESOLVED')}>{language==='te'?'పరిష్కరించబడింది':'Resolved'}</button></div><small>{language==='te'?'ఈ స్థితిని మీరు ఎంచుకుంటారు; AI కోలుకున్నట్లు నిర్ణయించదు.':'You control this status; AI does not decide that the animal has recovered.'}</small></article>
+      <CaseDetails title={te?'కేసు వివరాలు':'Case details'} open={!emergency}>
+        {!emergency&&<p className="vet-call">{t.veterinaryAttention}: <strong>{careLabel(r.vetRecommendation||data.vetRecommendation||'RECOMMENDED',language)}</strong></p>}
   {r.serviceMode==='DEMO_RULE_BASED'&&<div className="notice"><strong>{te?'పరిమిత ప్రదర్శన కోసం మాత్రమే.':'Restricted demonstration guidance.'}</strong> {te?'మీరు ఇచ్చిన వివరాలనే తిరిగి చూపిస్తున్నాం. ఇది AI సమాధానం లేదా పశువైద్య సలహా కాదు.':'This restates reported observations. It is not live AI, a veterinary diagnosis or treatment advice.'}</div>}
-  {r.serviceMode==='AI_CONSENT_REQUIRED'&&<div className="notice">{te?'AI సహాయం కోసం మీ అనుమతి అవసరం. అత్యవసర లక్షణాలకు వెంటనే పశువైద్యుడిని సంప్రదించండి.':'AI assistance requires your consent. You can add an observation with consent below.'}</div>}
-  {r.serviceMode==='AI_NOT_CONFIGURED'&&<div className="notice">{te?'AI సేవ అందుబాటులో లేదు. అత్యవసర లక్షణాలను స్వతంత్రంగా తనిఖీ చేశాం.':'AI is unavailable. Emergency screening ran independently.'}</div>}
-  {r.serviceMode==='RAG_SOURCES_UNAVAILABLE'&&<div className="notice">{t.noKnowledgeMatch}</div>}
-  {r.serviceMode==='AI_PROVIDER_UNAVAILABLE'&&<div className="notice">{te?'ప్రస్తుతం AI వివరణ ఇవ్వలేకపోయాం. పశువైద్యుడిని సంప్రదించండి.':'An AI explanation is unavailable. Contact a veterinarian for advice.'}</div>}
   {r.serviceMode==='IMAGE_ANALYSIS_UNAVAILABLE'&&<div className="notice">{te?'ఫోటోను విశ్లేషించలేకపోయాం. లక్షణాలను వివరించి పశువైద్యుడిని సంప్రదించండి.':'The photo was not analyzed. Describe symptoms and consult a veterinarian.'}</div>}
   {r.imageAnalysisStatus==='NOT_ANALYZED_EMERGENCY_BYPASS'&&<div className="notice">{te?'ఫోటోను విశ్లేషించలేదు. అత్యవసర హెచ్చరికను వెంటనే చూపించాం.':'The photo was not analyzed. Emergency screening ran immediately.'}</div>}
-  <ObservationStatus result={r} language={language}/>
-  {r.latestFollowUp&&<ObservationStatus result={r.latestFollowUp} language={language}/>}
-  {r.latestFollowUp?.followUpQuestions?.length>0&&<article><h2>{te?'తదుపరి ప్రశ్నలు':'Questions for this update'}</h2><ul>{r.latestFollowUp.followUpQuestions.map((q,i)=><li key={i}>{q}</li>)}</ul></article>}
-  <VoiceControls language={language} text={r.summary||''}/>
-  {['OPENAI_RAG','OLLAMA_RAG','GROQ_RAG'].includes(r.serviceMode)&&<div className="notice">{te?'పశువైద్యులు సమీక్షించిన వనరుల ఆధారంగా AI సారాంశం. ఇది నిర్ధారణ లేదా చికిత్స కాదు.':'AI summary grounded in veterinarian-reviewed sources. This is not a diagnosis or treatment plan.'}</div>}
-  {error&&<div className="error" role="alert">{error}</div>}
-  <p className="eyebrow">{te?'ఆరోగ్య సమాచారం':'HEALTH GUIDANCE'}</p>
-  <div className={`risk ${r.riskLevel||data.riskLevel||'MODERATE'}`}><span>{t.riskLevel}</span><b>{careLabel(r.riskLevel||data.riskLevel||(emergency?'EMERGENCY':'REVIEW'),language)}</b></div>
-  {emergency&&<h1>{r.summary||(te?'ఈ లక్షణాలను పశువైద్యుడికి వివరించండి.':'A veterinarian should evaluate these observations.')}</h1>}
-  <p className="vet-call">{t.veterinaryAttention}: <strong>{careLabel(r.vetRecommendation||data.vetRecommendation||(emergency?'EMERGENCY':'RECOMMENDED'),language)}</strong></p>
-  <article className="case-status"><h2>{language==='te'?'కేసు పురోగతి':'Case progress'}</h2><p>{careLabel(r.caseStatus||'ONGOING',language)}</p><div className="actions"><button className="button secondary" disabled={statusBusy||r.caseStatus==='ONGOING'} onClick={()=>setCaseStatus('ONGOING')}>{language==='te'?'కొనసాగుతోంది':'Ongoing'}</button><button className="button secondary" disabled={statusBusy||r.caseStatus==='RECOVERING'} onClick={()=>setCaseStatus('RECOVERING')}>{language==='te'?'కోలుకుంటోంది':'Recovering'}</button><button className="button secondary" disabled={statusBusy||r.caseStatus==='RESOLVED'} onClick={()=>setCaseStatus('RESOLVED')}>{language==='te'?'పరిష్కరించబడింది':'Resolved'}</button></div><small>{language==='te'?'ఈ స్థితిని మీరు ఎంచుకుంటారు; AI కోలుకున్నట్లు నిర్ణయించదు.':'You control this status; AI does not decide that the animal has recovered.'}</small></article>
   {sectionsToShow.length>0&&<div className="result-grid">{sectionsToShow.map(([key,title])=><article key={key}><h2>{t[title]||title}</h2><ul>{r[key].filter(x=>String(x).trim()).map((x,i)=><li key={i}>{x}</li>)}</ul></article>)}</div>}
   {Array.isArray(r.observationsToTellVeterinarian)&&r.observationsToTellVeterinarian.length>0&&<article><h2>{t.whatToTellVet}</h2><ul>{r.observationsToTellVeterinarian.map((x,i)=><li key={i}>{observationLabel(x,language)}</li>)}</ul></article>}
-  {Array.isArray(r.followUpQuestions)&&r.followUpQuestions.length>0&&<article><h2>{t.followUpQuestions}</h2><ul>{r.followUpQuestions.map((x,i)=><li key={i}>{x}</li>)}</ul><p>{language==='te'?'సమాధానాలు సేకరించడానికి అత్యవసర సంప్రదింపును ఆలస్యం చేయవద్దు.':'Do not delay urgent contact while gathering answers.'}</p></article>}
-  <article className="case-conversation"><h2>{language==='te'?'ఈ ఆరోగ్య కేసు':'This health case'}</h2><HealthChatThread messages={r.conversationMessages||[]} language={language} initialReply={!emergency?r.summary:''}/>{emergency&&r.conversationIntent&&<ReviewedPrecautions items={reviewed?.recommendations} language={language} focus={r.guidanceFocus||[]}/>}<form onSubmit={sendFollowup}><RequestProgress busy={sending} language={language} consent={aiConsent}/><label htmlFor="case-followup">{language==='te'?'కొత్తగా గమనించినది లేదా మార్పు':'Add a new observation or change'}</label><PrivateDraft scope={'followup.'+id} owner={'farmer.'+user?.id} language={language} value={{message:followup}} onRestore={v=>setFollowup(v.message||'')}/><VoiceControls language={language} onText={text=>setFollowup(old=>(old+' '+text).trim().slice(0,1000))}/><textarea id="case-followup" disabled={sending} value={followup} onChange={e=>setFollowup(e.target.value)} maxLength={1000} placeholder={language==='te'?'జంతువు ఇప్పుడు ఎలా ఉంది?':'How is the animal doing now?'}/>{warning.length>0&&<div className="care-inline-urgent" role="alert"><strong>{t.emergencyDetected}</strong><p>{t.contactImmediately}</p><ul>{warning.map(x=><li key={x.key}>{x.label}</li>)}</ul><a href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a></div>}{!emergency&&warning.length===0&&<label className="checkbox"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/><span>{language==='te'?'ఈ వివరాలు మరియు సంబంధిత జంతు చరిత్రను ప్రశ్నల ఎంపిక కోసం Groqకు పంపడానికి అంగీకరిస్తున్నాను.':'I agree to share this update and relevant animal history with Groq to select clarification questions.'}</span></label>}<button className="button secondary" disabled={sending}>{sending?(language==='te'?'నమోదు చేస్తోంది…':'Saving…'):(language==='te'?'వివరాలు జోడించండి':'Add observation')}</button>{emergency&&<small>{language==='te'?'వైద్య సహాయం కోసం వేచి ఉండకండి.':'Do not delay veterinary contact for this chat.'}</small>}</form></article>
+  {Array.isArray(r.dataSources)&&r.dataSources.length>0&&<article><h2>{t.reviewedSourcesUsed}</h2><ul>{r.dataSources.map((source,i)=><li key={i}>{source.sourceUrl?<a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.title}</a>:source.title}</li>)}</ul></article>}
+  <VoiceControls language={language} text={r.summary||''}/>
+  {['OPENAI_RAG','OLLAMA_RAG','GROQ_RAG'].includes(r.serviceMode)&&<div className="notice">{te?'పశువైద్యులు సమీక్షించిన వనరుల ఆధారంగా AI సారాంశం. ఇది నిర్ధారణ లేదా చికిత్స కాదు.':'AI summary grounded in veterinarian-reviewed sources. This is not a diagnosis or treatment plan.'}</div>}
+      </CaseDetails>
+      {emergency&&<CaseDetails title={te?'ఐచ్ఛిక AI సహాయం':'Optional AI assistance'}>
   {emergency&&<EmergencyClarifications key={id+':'+(r.conversationMessages||[]).length} language={language} request={()=>assessmentApi.emergencyQuestions(id,true)}/>}
   {emergency&&<article aria-live="polite">
    <h2>{t.optionalReviewedGuidance}</h2>
@@ -149,8 +153,9 @@ function AssessmentResult({id}){
     {extra.followUpQuestions?.length>0&&<ul>{extra.followUpQuestions.map((q,i)=><li key={i}>{q}</li>)}</ul>}
     <ul>{extra.dataSources.map((s,i)=><li key={i}>{s.sourceUrl?<a href={s.sourceUrl} target="_blank" rel="noreferrer">{s.title}</a>:s.title}</li>)}</ul></>:<p>{mode==='RAG_SOURCES_UNAVAILABLE'?t.noKnowledgeMatch:mode==='AI_PROVIDER_UNAVAILABLE'?t.aiUnavailable:mode==='AI_NOT_CONFIGURED'?t.aiDisabled:(te?'ప్రస్తుతం AI వివరణ అందుబాటులో లేదు. వెంటనే పశువైద్యుడిని సంప్రదించండి.':'The optional AI explanation is unavailable. Contact a veterinarian immediately.')}</p>)}
   </article>}
-  {vetStatus&&<article aria-live="polite"><h2>{te?'సమీపంలోని ధృవీకరించిన పశువైద్యులు':'Nearby verified veterinarians'}</h2><p>{vetStatus}</p>{vets.map((v,i)=><div key={`${v.name}-${i}`}><h3>{v.clinicName||v.name}</h3>{v.clinicName&&<p>{v.name}</p>}<p>{v.address}</p>{v.distanceKm!=null&&<p>{v.distanceKm} {te?'కి.మీ. దూరం (సరళరేఖలో అంచనా)':'km away (straight-line estimate)'}</p>}{v.phone&&<p><a href={`tel:${v.phone}`}>{te?'కాల్ చేయండి':'Call'} {v.phone}</a></p>}{v.mapsUrl&&<a href={v.mapsUrl} target="_blank" rel="noreferrer">{te?'దారి చూడండి':'Directions'}</a>}</div>)}</article>}
-  {Array.isArray(r.dataSources)&&r.dataSources.length>0&&<article><h2>{t.reviewedSourcesUsed}</h2><ul>{r.dataSources.map((source,i)=><li key={i}>{source.sourceUrl?<a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.title}</a>:source.title}</li>)}</ul></article>}
-  <Disclaimer/><Link className="button primary result-continue" to="/assessment">{t.startAnotherCheck}<Icon name="arrow" size={18}/></Link>
+      </CaseDetails>}
+    </aside>
+  </div>
+  <Disclaimer/>
  </section>;
 }

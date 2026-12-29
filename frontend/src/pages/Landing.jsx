@@ -11,7 +11,6 @@ import VoiceControls from '../components/VoiceControls';
 import PrivateDraft,{clearDraft} from '../components/PrivateDraft';
 import OfflinePrecautions from '../components/OfflinePrecautions';
 import RequestProgress from '../components/RequestProgress';
-import HealthChatThread from '../components/HealthChatThread';
 import Icon from '../components/Icon';
 
 const species=['Cow','Buffalo','Calf','Goat','Sheep','Poultry','Dog','Other livestock','Other'];
@@ -57,21 +56,16 @@ export default function Landing(){
   }
   return <section className="health-chat-shell" lang={language}>
     <header className="health-chat-header">
-      <div className="chat-heading"><span className="chat-heading-icon"><Icon name="heartPulse" size={24}/></span><div><p className="eyebrow">{te?'పశువుల ఆరోగ్య సహాయం':'LIVESTOCK HEALTH ASSISTANCE'}</p><h1>{te?'ఆరోగ్య సంభాషణ':'Health conversation'}</h1></div></div>
-      <Link className="chat-contact" to="/vets"><Icon name="pin" size={19}/>{te?'పశువైద్యుడిని కనుగొనండి':'Find a veterinarian'}</Link>
+      <div className="chat-heading"><span className="chat-heading-icon"><Icon name="heartPulse" size={29}/></span><div><h1>{te?'మీ జంతువు ఎలా ఉంది?':'How is your animal feeling?'}</h1><p>{te?'మీరు గమనించిన లక్షణాలను చెప్పండి.':'Describe the signs you notice to check for urgency and prepare for veterinary care.'}</p></div></div>
     </header>
     <div className="chat-workspace">
       <div className="chat-context">
         {user?.role==='FARMER'&&animals.length>0&&<label>{te?'జంతు రికార్డు':'Animal record'}<select value={animalId} onChange={e=>{setAnimalId(e.target.value);const a=animals.find(x=>String(x.id)===e.target.value);if(a)setAnimalType(a.animalType)}}><option value="">{te?'రికార్డు ఎంచుకోలేదు':'No linked record'}</option>{animals.map(a=><option key={a.id} value={a.id}>{a.name} · {careLabel(a.animalType,language)}</option>)}</select></label>}
         <label>{te?'జంతువు రకం':'Animal species'}<select value={animalType} disabled={!!animalId} onChange={e=>setAnimalType(e.target.value)}>{species.map(s=><option key={s} value={s}>{careLabel(s,language)}</option>)}</select></label>
       </div>
-      <div className="chat-welcome">
-        <HealthChatThread language={language} messages={[{sender:'ASSISTANT',body:te?'మీ జంతువులో మీరు గమనించిన మార్పులు చెప్పండి. ఎప్పుడు మొదలయ్యాయి, ఇప్పుడు ఎలా ఉంది అనే వివరాలు ఉపయోగపడతాయి.':'Tell me what you have noticed about your animal. When did it start, and how is the animal doing now?'}]}/>
-        <p className="chat-safety-note"><Icon name="shield" size={17}/>{te?'ఇది నిర్ధారణ కాదు. అత్యవసరమైతే వెంటనే పశువైద్యుడిని సంప్రదించండి.':'This is not a diagnosis. For urgent signs, contact a veterinarian immediately.'}</p>
-      </div>
       <form className="chat-composer" onSubmit={submit}>
         <label htmlFor="home-description">{te?'మీరు గమనించిన లక్షణాలు':'Describe the symptoms'}</label>
-        <textarea id="home-description" value={description} maxLength={2000} readOnly={busy} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit()}}} onChange={e=>{setDescription(e.target.value);setError('');setGated(false);setFailed(false)}} placeholder={te?'మీరు గమనించినది వివరించండి…':'Describe what you see, in your own words…'}/>
+        <textarea id="home-description" value={description} maxLength={2000} readOnly={busy} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit()}}} onChange={e=>{setDescription(e.target.value);setError('');setGated(false);setFailed(false)}} placeholder={te?'మీరు గమనించినది వివరించండి…':'What changed, and when did it start?'}/>
         {urgent.length>0&&<div className="care-inline-urgent" role="alert"><strong><Icon name="warning" size={18}/> {te?'అత్యవసర హెచ్చరిక':'Emergency warning'}</strong><p>{te?'వెంటనే పశువైద్యుడిని సంప్రదించండి. ఆన్‌లైన్ సమాధానం కోసం వేచి ఉండవద్దు.':'Contact a veterinarian now. Do not wait for an online response.'}</p><ul>{urgent.map(x=><li key={x.key}>{x.label}</li>)}</ul><OfflinePrecautions observations={urgent} species={animalType} language={language}/><a href="tel:1962">{te?'ఆంధ్రప్రదేశ్‌లో 1962కు కాల్ చేయండి':'Call 1962 in Andhra Pradesh'}</a> · <Link to="/vets">{te?'పశువైద్యులను కనుగొనండి':'Find veterinary contacts'}</Link></div>}
         <div className="composer-options">
           <VoiceControls language={language} onText={text=>setDescription(old=>(old+' '+text).trim().slice(0,2000))}/>
@@ -83,9 +77,10 @@ export default function Landing(){
         {gated&&!urgent.length&&<GuestGate te={te} path="/" draft={{animalType,description}}/>}
         {sessionUnavailable&&<button type="button" className="button secondary" onClick={retrySession}>{te?'ఖాతాను మళ్లీ తనిఖీ చేయండి':'Retry session'}</button>}
         {error&&<p className="error" role="alert">{error}</p>}
-        <div className="composer-send"><small>{te?'తెలుగు లేదా ఇంగ్లీషులో నమోదు చేయవచ్చు.':'Write in English or Telugu.'}</small><button className="button primary" type="submit" disabled={busy}>{busy?(te?'పంపుతోంది…':'Sending…'):failed?(te?'మళ్లీ ప్రయత్నించండి':'Retry request'):(te?'ఆరోగ్య సహాయం పొందండి':'Get Health Assistance')} <Icon name="arrow" size={18}/></button></div>
+        <div className="composer-send"><small>{guest?(te?'మొదటి తనిఖీకి ఖాతా అవసరం లేదు.':'First check without an account.'):(te?'తెలుగు లేదా ఇంగ్లీషులో నమోదు చేయవచ్చు.':'Write in English or Telugu.')}</small><button className="button primary" type="submit" disabled={busy}>{busy?(te?'పంపుతోంది…':'Sending…'):failed?(te?'మళ్లీ ప్రయత్నించండి':'Retry request'):(te?'ఆరోగ్య సహాయం పొందండి':'Get Health Assistance')} <Icon name="arrow" size={18}/></button></div>
       </form>
     </div>
-    <p className="chat-footnote">{te?'అత్యవసర సహాయానికి ఖాతా లేదా AI అవసరం లేదు.':'Emergency warnings do not require an account or AI.'}</p>
+    {!urgent.length&&<aside className="quick-emergency"><Icon name="warning" size={22}/><div><strong>{te?'అత్యవసర సహాయం':'Emergency help'}</strong><p>{te?'శ్వాస ఇబ్బంది, తీవ్రమైన వాపు లేదా కుప్పకూలితే వెంటనే పశువైద్యుడిని సంప్రదించండి.':'Breathing difficulty, severe swelling or collapse? Contact a veterinarian now.'}</p></div><Link className="button secondary" to="/vets">{te?'పశువైద్యులను కనుగొనండి':'Find veterinary contacts'}</Link></aside>}
+    <p className="chat-footnote">{te?'ఇది నిర్ధారణ కాదు. అత్యవసర హెచ్చరికలకు ఖాతా లేదా AI అవసరం లేదు.':'Not a diagnosis. Emergency warnings do not require an account or AI.'}</p>
   </section>;
 }

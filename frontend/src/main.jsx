@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './styles.css';
+import './styles/workspace.css';
 // Recover a client route when a static host serves its custom 404 page.
 if(location.hash.startsWith('#va-route=')){
   try{
