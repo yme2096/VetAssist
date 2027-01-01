@@ -3,7 +3,7 @@ import React from 'react';
 export default function ObservationStatus({result, language}) {
   const te=language==='te', mode=result?.serviceMode;
   const messages={
-    GROQ_CONTEXT:te?'Groq పరిశీలనల ఆధారంగా సమాధానాన్ని రూపొందించడంలో సహాయపడింది. ఇది నిర్ధారణ కాదు.':'Groq selected relevant information and questions for this response. This is not a diagnosis.',
+    GROQ_CONTEXT:te?'Groq మీరు తెలిపిన వివరాలతో సమాధానం రూపొందించింది. ఇది నిర్ధారణ కాదు.':'Groq composed this response using reported observations. This is not a diagnosis.',
     OPENAI_CONTEXT:te?'AI పరిశీలనల ఆధారంగా సమాధానాన్ని రూపొందించింది.':'AI composed a response from reported observations.',
     OLLAMA_CONTEXT:te?'AI పరిశీలనల ఆధారంగా సమాధానాన్ని రూపొందించింది.':'AI composed a response from reported observations.',
     CONTEXT_RULES:te?'స్థానిక పరిశీలనల ఆధారంగా స్పందన.':'Response based on the reported observations.',

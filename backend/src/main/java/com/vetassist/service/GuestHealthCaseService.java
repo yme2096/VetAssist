@@ -57,6 +57,11 @@ public class GuestHealthCaseService {
     }
     @Transactional public Map<String,Object> create(AssessmentRequest request, boolean allowAiProcessing, String clientAddress, String suppliedToken) {
         validate(request);
+        // Consent is recorded with this case so follow-ups can honor the original choice.
+        request = new AssessmentRequest(request.animalType(), request.animalName(), request.breed(), request.age(),
+            request.sex(), request.symptoms(), request.description(), request.duration(), request.eatingStatus(),
+            request.drinkingStatus(), request.standingNormally(), request.breathingNormal(), request.temperature(),
+            request.gettingWorse(), request.otherAnimalsAffected(), request.language(), request.animalId(), allowAiProcessing);
         String token = suppliedToken==null?newToken():checkedToken(suppliedToken);
         Instant now = Instant.now();
         List<EmergencyDetector.Trigger> triggers = detector.triggeredObservations(request);
@@ -119,8 +124,14 @@ public class GuestHealthCaseService {
             Map<String,String> entry=new LinkedHashMap<>(message("FARMER",body,Instant.now()));
             if(key!=null)entry.put("requestKey",key);
             conversation.add(entry);
-            Map<String,Object> result=ConversationEngine.respond(updated,body,conversation,false);
-            result.put("serviceMode",demoMode?"DEMO_RULE_BASED":"CONTEXT_RULES");
+            boolean configured=!demoMode && aiEnabled && List.of("openai","groq","ollama").contains(aiProvider.toLowerCase(Locale.ROOT));
+            Map<String,Object> result;
+            if(configured && Boolean.TRUE.equals(updated.allowAiProcessing())) {
+                result=ai.composeConversation(updated,body,conversation,knowledge.retrieve(updated),List.of());
+            } else {
+                result=ConversationEngine.respond(updated,body,conversation,false);
+                result.put("serviceMode",demoMode?"DEMO_RULE_BASED":!configured?"AI_NOT_CONFIGURED":"AI_CONSENT_REQUIRED");
+            }
             conversation.add(message("ASSISTANT",Objects.toString(result.get("summary"),""),Instant.now()));
             guest.assessmentJson=write(updated);guest.resultJson=write(result);guest.messagesJson=write(conversation);
             guest.updatedAt=Instant.now();cases.save(guest);return view(guest);

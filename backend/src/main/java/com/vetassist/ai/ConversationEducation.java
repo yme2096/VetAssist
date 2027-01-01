@@ -36,6 +36,14 @@ final class ConversationEducation {
         "Cough and fever can occur with bovine respiratory illnesses, but these signs alone cannot identify the cause.",
         "పశువుల శ్వాసకోశ వ్యాధుల్లో దగ్గు, జ్వరం కనిపించవచ్చు; ఈ లక్షణాలతో మాత్రమే కారణాన్ని నిర్ధారించలేం.","coughDetails");
 
+    private static final Entry LAME = new Entry("lameness","MSD Veterinary Manual — Overview of Lameness in Cattle",
+        "https://www.msdvetmanual.com/musculoskeletal-system/lameness-in-cattle/overview-of-lameness-in-cattle",
+        "Lameness is a sign rather than a single disease. Problems can originate in the hoof or elsewhere in the limb.",
+        "కుంటడం ఒక లక్షణం మాత్రమే. సమస్య గిట్టలో లేదా కాలి ఇతర భాగాల్లో ఉండవచ్చు.","movementChange");
+    private static final Entry SKIN = new Entry("skin","MSD Veterinary Manual — Dermatophytosis in Cattle",
+        "https://www.msdvetmanual.com/integumentary-system/dermatophytosis/dermatophytosis-in-cattle",
+        "Crusty, scaly patches with hair loss can occur with ringworm in cattle. Similar skin changes need veterinary assessment.",
+        "పశువుల్లో రింగ్‌వార్మ్ వల్ల పొలుసులు, పొరలు, వెంట్రుకలు రాలే మచ్చలు కనిపించవచ్చు. ఇలాంటి చర్మ మార్పులను పశువైద్యుడు పరిశీలించాలి.","skinChange");
     static boolean generalIntent(String kind) {
         return Set.of("GREETING","CAPABILITIES","THANKS").contains(kind);
     }
@@ -60,6 +68,8 @@ final class ConversationEducation {
         if(cow&&milk)matched.put(UDDER.id(),UDDER);
         if(calf&&has(context,"\\b(?:diarrh\\w*|scours|watery stool|loose stool)\\b|విరేచన"))matched.put(CALF.id(),CALF);
         if(has(context,"\\b(?:cough\\w*|respiratory illness)\\b|దగ్గు"))matched.put(RESP.id(),RESP);
+        if(cow&&has(context,"\\b(?:limp\\w*|lame|lameness)\\b|కుంటుత|కుంటుతోంది"))matched.put(LAME.id(),LAME);
+        if((cow||calf)&&has(context,"\\b(?:hair loss|scaly patches|crusty patches|ringworm)\\b|జుట్టు రాల|చర్మం మీద మచ్చ"))matched.put(SKIN.id(),SKIN);
         if(cow&&outdoorHeat)matched.put(HEAT.id(),HEAT);
         if(cow&&(feeding||has(update,"\\b(?:reduced appetite|not eating|eating less|feed change|loss of appetite)\\b|ఆకలి తగ్గ|మేత తినడం లేదు")))matched.put(FEED.id(),FEED);
         return matched;
@@ -68,7 +78,7 @@ final class ConversationEducation {
      * available when the farmer explicitly asks for an explanation again. */
     static Map<String,Entry> fresh(Map<String,Entry> matches,String update,List<Map<String,String>> messages) {
         String kind=ConversationEngine.intent(update);
-        if(messages==null||Set.of("CAUSE","QUESTION").contains(kind))return matches;
+        if(messages==null||Set.of("CAUSE","REASON","QUESTION").contains(kind))return matches;
         Map<String,Entry> fresh=new LinkedHashMap<>(matches);
         for(var message:messages) if("ASSISTANT".equals(message.get("sender"))) {
             String body=Objects.toString(message.get("body"),"");
@@ -95,6 +105,7 @@ final class ConversationEducation {
             case "feedChange" -> has(text,"\\b(?:no (?:change in|new) feed|changed (?:the |its )?feed|new feed|same feed|different feed|feed (?:changed|unchanged))\\b|మేత మార్చ|మేత మారలేదు");
             case "heatExposure" -> has(text,"\\b(?:hot weather|heat stress|high humidity|very hot|hot outside|cool weather)\\b|ఎండ|వేడి వాతావరణం");
             case "udderSigns" -> has(text,"\\b(?:swollen udder|udder (?:is )?(?:swollen|painful)|clots in milk|normal milk|no swelling)\\b|పొదుగు వాపు|పాలలో గడ్డ");
+            case "skinChange" -> has(text,"\\b(?:hair loss|scaly|crusty|ringworm|patches)\\b|జుట్టు రాల|మచ్చ");
             case "coughDetails" -> has(text,"\\b(?:dry cough|wet cough|coughing since|cough since|no cough)\\b|దగ్గు నిన్న");
             default -> false;
         };

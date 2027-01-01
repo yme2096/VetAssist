@@ -20,6 +20,13 @@ public final class ConversationEngine {
         new Signal("standing","unable","\\b(?:cannot stand|can't stand|unable to stand|not able to stand|won't stand)\\b|నిలబడలేక|నిలబడటం లేదు|nilabadalek|nilabadatledu"),
         new Signal("breathing","distress","\\b(?:not breathing|not taking breath|struggling to breathe|cannot breathe|can't breathe|breathing stopped)\\b|ఊపిరి తీసుకోవడం లేదు|శ్వాస తీసుకోవడం లేదు|oopiri (?:adatledu|teesukovadam ledu|tisukovadam ledu)"),
         new Signal("swelling","present","\\b(?:stomach|belly|abdomen|flank).{0,24}(?:swollen|bloated|swelling|bloat)\\b|పొట్ట (?:బాగా )?ఉబ్బ|కడుపు (?:బాగా )?ఉబ్బ|(?:kadupu|potta) (?:baaga )?ubb"),
+        new Signal("digestive","diarrhea","\\b(?:diarrh(?:ea|oea)|loose (?:stool|motion)|watery (?:stool|dung))\\b|విరేచన|నీళ్ల విరేచన|virechan"),
+        new Signal("respiratory","cough","\\b(?:cough\\w*|nasal discharge|runny nose)\\b|దగ్గు|ముక్కు కార|daggu"),
+        new Signal("udder","changed","\\b(?:udder|teat).{0,24}(?:swollen|hot|painful|hard)|\\b(?:milk).{0,20}(?:clots|flakes|blood)\\b|పొదుగు.{0,15}(?:వాపు|వాపింది)|పాలలో రక్తం"),
+        new Signal("milk","reduced","\\b(?:less milk|reduced milk|milk (?:yield|production).{0,15}(?:drop|reduc|less)|milk has dropped)\\b|పాలు తగ్గ|పాల దిగుబడి తగ్గ|paalu tagg"),
+        new Signal("mobility","limping","\\b(?:limp\\w*|lame|lameness)\\b|కుంటుత|కుంటుతోంది|kuntut"),
+        new Signal("skin","changed","\\b(?:skin rash|itchy|skin lesions|hair loss|skin lumps)\\b|చర్మం మీద|దురద|జుట్టు రాల"),
+        new Signal("heat","exposure","\\b(?:heat stress|hot weather|extreme heat|overheat\\w*)\\b|ఎండలో|వేడి ఎక్కువ|enda ekkuva"),
         new Signal("temperature","fever","\\b(?:fever|feverish)\\b|జ్వరం|jvaram|jwaram"),
         new Signal("timing","yesterday","\\byesterday\\b|నిన్న|\\bninna\\b"),
         new Signal("timing","last night","\\blast night\\b|నిన్న రాత్రి|\\bninna rathri\\b"),
@@ -28,6 +35,10 @@ public final class ConversationEngine {
     );
     public static String intent(String text) {
         String s=Objects.toString(text,"").toLowerCase(Locale.ROOT);
+        if(has(s,"^\\s*(?:hi|hello|hey|good (?:morning|evening)|namaste|నమస్కారం|హలో|హాయ్|namaskaram)[!.\\s]*$")) return "GREETING";
+        if(has(s,"what can (?:you|this (?:app|assistant)) do|how (?:can|do) you help|మీరు ఏమి చేయగల|మీ సహాయం|meeru em cheyagal")) return "CAPABILITIES";
+        if(has(s,"\\b(?:do you remember|what (?:did|have) i (?:tell|say|told|said)|recall (?:what|my))\\b|నేను (?:ముందు|ఇంతకు ముందు) చెప్ప|గుర్తుందా|gurthunda")) return "MEMORY";
+        if(has(s,"^\\s*(?:why|what (?:could|might) be (?:the )?cause|what is causing|what could cause)|ఎందుకు|enduku")) return "REASON";
         if(has(s,"\\b(?:not dead|not died|has not died|didn.t die|is alive)\\b|చనిపోలేదు")) return "OBSERVATION";
         if(has(s,"\\b(?:might be dead|may be dead|not sure.*(?:dead|died)|is (?:it|she|he|my cow) dead)\\b|చనిపోయిందా|మరణించిందా")) return "POSSIBLE_DEATH";
         if(has(s,"\\b(?:died|dead|passed away|has died|is no more)\\b|చనిపోయింది|చనిపోయాడు|మరణించింది|chanipoy|maraninch")) return "DEATH_REPORTED";
@@ -74,12 +85,25 @@ public final class ConversationEngine {
         boolean te="te".equalsIgnoreCase(r.language());String kind=intent(update);
         Map<String,String> facts=facts(r,messages);
         List<String> questions=new ArrayList<>();
-        if(!emergency&&!Set.of("DEATH_REPORTED","POSSIBLE_DEATH","RECOVERY_REPORTED").contains(kind)) {
+        if(!emergency&&!Set.of("GREETING","CAPABILITIES","MEMORY","DEATH_REPORTED","POSSIBLE_DEATH","RECOVERY_REPORTED").contains(kind)) {
             if(questionUnanswered("onset",facts,r)) questions.add(te?"ఇది మొదట ఎప్పుడు గమనించారు?":"When did you first notice the change?");
             else if(questionUnanswered("change",facts,r)) questions.add(te?"పరిస్థితి మారుతోందా?":"Has the condition changed since then?");
         }
         String answer;
-        if(kind.equals("DEATH_REPORTED")||kind.equals("POSSIBLE_DEATH")) {
+        if(kind.equals("GREETING")) {
+            answer=te?"నమస్కారం! మీ జంతువులో మీరు గమనించిన మార్పులు చెప్పండి. వాటిని అర్థం చేసుకోవడానికి, పశువైద్యుడికి వివరించడానికి సహాయం చేస్తాను."
+                :"Hello! Tell me what you have noticed about your animal. I can help organize observations and identify when veterinary help is needed.";
+        } else if(kind.equals("CAPABILITIES")) {
+            answer=te?"మీరు తెలిపిన లక్షణాలను క్రమపరచడం, ప్రమాద సూచనలను గుర్తించడం, పశువైద్యుడికి చెప్పాల్సిన వివరాలను సిద్ధం చేయడంలో సహాయపడతాను. నేను నిర్ధారణ లేదా చికిత్స చేయలేను."
+                :"I can help you describe changes, flag emergency signs and prepare information for a veterinarian. I cannot diagnose or prescribe.";
+        } else if(kind.equals("MEMORY")) {
+            String known=explain(facts,new ArrayList<>(facts.keySet()),te);
+            answer=known.isBlank()?(te?"ఈ సంభాషణలో ఇంకా నిర్దిష్ట లక్షణాలు నమోదు కాలేదు.":"I don't have specific symptoms recorded in this conversation yet."):known;
+        } else if(kind.equals("REASON")) {
+            String known=explain(facts,new ArrayList<>(facts.keySet()),te);
+            answer=te?known+" కారణం తెలుసుకోవడానికి పశువైద్యుడి పరిశీలన అవసరం. ఒకే లక్షణానికి అనేక కారణాలు ఉండవచ్చు."
+                :known+" Several things can lead to these changes. A veterinarian needs to examine the animal to identify the cause.";
+        } else if(kind.equals("DEATH_REPORTED")||kind.equals("POSSIBLE_DEATH")) {
             answer=te?"మీ జంతువు గురించి విని చాలా బాధగా ఉంది. మరణాన్ని నిర్ధారించడానికి లేదా తదుపరి చర్యల కోసం పశువైద్యుడిని సంప్రదించండి. ఇతర జంతువులకూ లక్షణాలు ఉంటే తెలియజేయండి."
                 :"I'm very sorry. This chat cannot confirm death. Contact a veterinarian immediately to confirm the animal's condition and advise on next steps.";
             questions=List.of();
@@ -187,6 +211,12 @@ public final class ConversationEngine {
         for(String id:focus) if(labels.containsKey(id)&&facts.containsKey(id)) {
             String label=labels.get(id).get(facts.get(id));if(label!=null)out.add(label);
         }
+        Map<String,String> extra=te
+          ?Map.of("digestive","విరేచనాలు","respiratory","దగ్గు లేదా ముక్కు కారడం","udder","పొదుగు లేదా పాలలో మార్పు",
+             "milk","పాలు తగ్గడం","mobility","కుంటడం","skin","చర్మంలో మార్పు","heat","వేడి ప్రభావం")
+          :Map.of("digestive","diarrhea","respiratory","cough or nasal discharge","udder","udder or milk changes",
+             "milk","reduced milk","mobility","limping","skin","skin changes","heat","heat exposure");
+        for(String id:focus) if(extra.containsKey(id)&&facts.containsKey(id))out.add(extra.get(id));
         return out.isEmpty()?"":(te?"మీరు తెలిపిన మార్పులు: ":"Reported changes: ")+String.join(", ",out)+".";
     }
     public static boolean questionUnanswered(String id,Map<String,String> facts,AssessmentRequest r) {

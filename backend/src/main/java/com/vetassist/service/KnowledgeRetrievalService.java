@@ -26,6 +26,12 @@ public class KnowledgeRetrievalService {
     public List<Map<String,String>> retrieve(AssessmentRequest request) {
         String query = String.join(" ", Optional.ofNullable(request.symptoms()).orElse(List.of())) + " "
                 + Optional.ofNullable(request.description()).orElse("");
+        // Canonical observed signs bridge Telugu and informal descriptions to English source tags.
+        var signals=com.vetassist.ai.ConversationEngine.historicalSignals(query);
+        Map<String,String> vocabulary=Map.of("feeding","appetite feeding","water","drinking hydration",
+            "standing","recumbency standing","breathing","respiratory breathing",
+            "swelling","bloat tympany abdominal distension","temperature","fever temperature");
+        for(String field:signals.keySet()) if(vocabulary.containsKey(field)) query+=" "+vocabulary.get(field);
         Set<String> queryTerms = terms(query);
         List<VeterinaryKnowledgeSource> approved = approvedFor(request);
         if (approved.isEmpty()) return List.of();
@@ -97,7 +103,10 @@ public class KnowledgeRetrievalService {
 
     private List<VeterinaryKnowledgeSource> approvedFor(AssessmentRequest request) {
         return repo.findAllByStatusOrderBySubmittedAtDesc("APPROVED").stream()
-                .filter(s -> "APPROVED".equals(s.status) && s.withdrawnAt == null)
+                .filter(s -> "APPROVED".equals(s.status) && s.withdrawnAt == null
+                    && s.reviewedAt != null && s.reviewedBy != null
+                    && s.reviewedBy.professionalLicense != null && !s.reviewedBy.professionalLicense.isBlank()
+                    && s.sourceUrl != null && s.sourceUrl.startsWith("https://"))
                 .filter(s -> s.species == null || s.species.isBlank() || s.species.equalsIgnoreCase(request.animalType()))
                 .toList();
     }

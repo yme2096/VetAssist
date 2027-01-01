@@ -38,8 +38,9 @@ public final class EmergencyContext {
         List<String> observations=new ArrayList<>();
         for(String part:parts) {
             String p=part.trim(); if(p.isEmpty()) continue;
-            String kind=intent(p);
+            String kind=ConversationEngine.intent(p);
             if(has(p,"^\\s*(?:does|do|is)\\s+not\\s+")) kind="OBSERVATION";
+            if(Set.of("RECOVERY_REPORTED","DEATH_REPORTED","POSSIBLE_DEATH").contains(kind)) kind="OBSERVATION";
             if(!kind.equals("OBSERVATION")) {
                 // A declarative Telugu clause may precede a question in the same message.
                 if(has(p,"^(?:ఆవు|గేదె|జంతువు|దాని|పొట్ట|ఇది)") && has(p,"(?:ఉబ్బింది|ఉంది|లేదు|తీసుకోవడం లేదు)") && !p.contains("?")) observations.add(p);
@@ -90,7 +91,7 @@ public final class EmergencyContext {
     public static String followUp(AssessmentRequest r,String update,List<EmergencyDetector.Trigger> triggers,Set<String> approved) {
         boolean te="te".equalsIgnoreCase(r.language());
         if(deathReported(triggers)) return deathResponse(r.language());
-        String kind=intent(update);
+        String kind=ConversationEngine.intent(update);
         String signs=String.join(", ",triggers.stream().map(t->t.label(r.language())).toList());
         String context=signs.isBlank()?"":te?"మీరు తెలిపిన హెచ్చరికలు: "+signs+". ":"Reported warning signs: "+signs+". ";
         String answer=switch(kind) {
@@ -103,6 +104,14 @@ public final class EmergencyContext {
             case "ACTION" -> te
                 ?"వెంటనే పశువైద్యుడిని సంప్రదించండి. అందుబాటులో ఉన్న ఆమోదించిన తక్షణ చర్యలను క్రింద చూడండి. ఫోన్‌లో మీరు గమనించిన మార్పులను చెప్పండి. "
                 :"Contact a veterinarian immediately. Check the published immediate-action guidance in this case if available, and tell the vet what changed. ";
+            case "MEMORY", "REASON" -> {
+                var facts=ConversationEngine.facts(r,List.of());
+                String known=ConversationEngine.explain(facts,new ArrayList<>(facts.keySet()),te);
+                yield known+" "+(te?"ఈ లక్షణాలకు కారణం నిర్ధారించలేను. అత్యవసర పరిశీలన అవసరం.":"I cannot determine the cause here. This needs urgent veterinary assessment.");
+            }
+            case "GREETING", "CAPABILITIES" -> te
+                ?"నేను మీరు తెలిపిన మార్పులను గుర్తుంచుకుని వైద్యుడికి వివరించడంలో సహాయపడతాను. అత్యవసర సహాయం ఆలస్యం చేయవద్దు. "
+                :"I can help organize the signs for the veterinarian. Please do not delay urgent help. ";
             case "QUESTION" -> te
                 ?"మీ ప్రశ్నను నమోదు చేశాం. ఇది నిర్ధారణ కాదు. పశువైద్యుడికి లక్షణాలు, మీరు గమనించిన మార్పులు చెప్పండి. "
                 :"I recorded your question. I cannot diagnose the cause. Share the signs and changes with the veterinarian. ";
