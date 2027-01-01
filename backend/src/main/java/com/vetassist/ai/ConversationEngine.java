@@ -12,9 +12,9 @@ public final class ConversationEngine {
     private record Signal(String field,String value,String pattern) {}
     private static final List<Signal> SIGNALS=List.of(
         new Signal("feeding","refusing","\\b(?:not (?:eating|feeding)|won't eat|will not eat|refus\\w* (?:food|feed)|eats nothing)\\b|తినడం లేదు|తినటం లేదు|మేత తినడం లేదు|tinatledu|thinatledu"),
-        new Signal("feeding","reduced","\\b(?:eat\\w* (?:less|little|poorly)|reduced appetite|off (?:its|feed)|not eating much)\\b|ఆకలి తగ్గ|తక్కువగా తింట|aakali tagg|takkuva tint"),
+        new Signal("feeding","reduced","\\b(?:eat\\w* (?:less|little|poorly)|reduced appetite|off (?:its|feed)|not eating much)\\b|ఆకలి తగ్గ|తక్కువగా (?:మేత )?తింట|aakali tagg|takkuva tint"),
         new Signal("feeding","normal","\\b(?:eat\\w* (?:normally|normal|as usual|again|well)|appetite (?:is )?(?:normal|back))\\b|మామూలుగా (?:మేత )?తింట|సాధారణంగా తింట|mamuluga tint|normal ga tint"),
-        new Signal("water","refusing","\\b(?:not drinking|won't drink|will not drink|drinking nothing)\\b|నీరు తాగడం లేదు|నీళ్లు తాగడం లేదు|నీరు తాగట్లేదు|నీళ్లు తాగట్లేదు|(?:neellu|neeru) (?:tagatledu|taagatledu)|tagadam ledu"),
+        new Signal("water","refusing","\\b(?:not drinking|won't drink|will not drink|drinking nothing)\\b|నీరు (?:కూడా )?తాగడం లేదు|నీళ్లు (?:కూడా )?తాగడం లేదు|నీరు తాగట్లేదు|నీళ్లు తాగట్లేదు|(?:neellu|neeru) (?:tagatledu|taagatledu)|tagadam ledu"),
         new Signal("water","reduced","\\b(?:drinking less|reduced water intake)\\b|తక్కువగా నీరు తాగ|neellu takkuva"),
         new Signal("water","normal","\\b(?:drinking (?:normally|normal|as usual|well)|drinks? normally)\\b|మామూలుగా నీరు తాగ|సాధారణంగా నీరు తాగ|నీరు మామూలుగా తాగ|నీళ్లు మామూలుగా తాగ|నీరు సాధారణంగా తాగ|నీళ్లు సాధారణంగా తాగ|neellu (?:normal ga|mamuluga) tag"),
         new Signal("standing","unable","\\b(?:cannot stand|can't stand|unable to stand|not able to stand|won't stand)\\b|నిలబడలేక|నిలబడటం లేదు|nilabadalek|nilabadatledu"),

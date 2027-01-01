@@ -110,4 +110,19 @@ class ConversationEngineTest {
     assertEquals("Reduced appetite can have several causes.",ConversationComposer.educationalExcerpt(
       "## Reviewed educational explanation\nReduced appetite can have several causes.\n## Other"));
   }
+  @Test void generatedRepliesCannotInventAccessOrClinicalClaims() {
+    var messages=List.of(farmer("My cow is not eating."));
+    assertTrue(ConversationComposer.inventedAccessClaim("Since you don't have a vet, call a hospital.",messages,"What should I do?"));
+    assertTrue(ConversationComposer.inventedAccessClaim("I can book an appointment.",messages,"Help me"));
+    assertFalse(ConversationComposer.inventedAccessClaim("Call a government veterinary hospital.",
+      List.of(farmer("There is no veterinarian nearby.")),"What should I do?"));
+    assertFalse(ConversationComposer.safeProse("It could be a digestive illness.",false));
+    assertFalse(ConversationComposer.safeProse("ఇది ఆహార మార్పు వల్ల కావచ్చు.",true));
+  }
+  @Test void teluguWaterWithEmphasisIsRetained() {
+    var r=request("నా ఆవు మేత తినడం లేదు.","te");
+    var facts=ConversationEngine.facts(r,List.of(farmer(r.description()),farmer("అది నీరు కూడా తాగడం లేదు.")));
+    assertEquals("refusing",facts.get("water"));
+    assertEquals("refusing",facts.get("feeding"));
+  }
 }

@@ -92,53 +92,54 @@ public final class EmergencyContext {
         boolean te="te".equalsIgnoreCase(r.language());
         if(deathReported(triggers)) return deathResponse(r.language());
         String kind=ConversationEngine.intent(update);
-        String signs=String.join(", ",triggers.stream().map(t->t.label(r.language())).toList());
-        String context=signs.isBlank()?"":te?"మీరు తెలిపిన హెచ్చరికలు: "+signs+". ":"Reported warning signs: "+signs+". ";
-        String answer=switch(kind) {
+        var facts=ConversationEngine.facts(r,List.of());
+        String known=ConversationEngine.explain(facts,new ArrayList<>(facts.keySet()),te);
+        boolean standing=triggers.stream().anyMatch(t->t.key().equals("STANDING"));
+        boolean bloat=triggers.stream().anyMatch(t->t.key().equals("BLOAT"));
+        String reply=switch(kind) {
+            case "MEMORY" -> known.isBlank()?(te?"ఈ కేసులో నిర్దిష్ట లక్షణాలు నమోదు కాలేదు.":"I have no specific signs recorded for this case yet."):known;
+            case "REASON" -> known+" "+(te
+                ?"ఈ లక్షణాలకు వేర్వేరు కారణాలు ఉండవచ్చు. కారణాన్ని తెలుసుకోవడానికి అత్యవసర పశువైద్య పరిశీలన అవసరం."
+                :"These signs can have different causes. An urgent veterinary examination is needed to distinguish them.");
             case "NO_VET" -> te
-                ?"దగ్గరలో వైద్యుడు లేకపోతే ప్రభుత్వ పశువైద్యశాలకు లేదా నమోదిత పశువైద్యుడికి వెంటనే ఫోన్ చేసి ఆన్-కాల్ వైద్యుడు, రిఫరల్ అడగండి. ఎక్కడికి తీసుకెళ్లాలి, సురక్షిత రవాణా ఎలా ఏర్పాటు చేయాలి అని అడగండి. "
-                :"If no vet is nearby, call a government veterinary hospital or another registered vet for the on-call clinician and a referral. Ask where the animal can be seen and how to arrange suitable transport. ";
+                ?"దగ్గరలో వైద్యుడు లేకపోతే ప్రభుత్వ పశువైద్యశాలకు లేదా నమోదిత వైద్యుడికి వెంటనే ఫోన్ చేయండి. ఆన్-కాల్ వైద్యుడిని, అక్కడికే వచ్చే సేవను లేదా సురక్షిత రవాణా రిఫరల్‌ను అడగండి."
+                :"Call a government veterinary hospital or another registered vet now. Ask for the on-call clinician, an on-site visit, or a referral and safe transport advice.";
             case "PRECAUTIONS" -> te
-                ?"క్రింద ఉన్న ఆమోదించిన జాగ్రత్తలు ఈ జంతువుకు వర్తిస్తాయో చూడండి. పశువైద్యుడి సూచన లేకుండా మందులు ఇవ్వవద్దు లేదా శరీరంలో పరికరాలు పెట్టవద్దు. "
-                :"Check the published precautions in this case if available. Do not give medicines or attempt invasive procedures without direct veterinary guidance. ";
+                ?"పశువైద్యుడు చెప్పకుండా మందులు ఇవ్వకండి లేదా శరీరంలో పరికరాలు పెట్టకండి. మింగడంలో ఇబ్బంది ఉంటే బలవంతంగా ఆహారం లేదా నీరు ఇవ్వకండి. ఆమోదించిన సూచనలు ఉంటే వాటిని మాత్రమే చూడండి."
+                :"Avoid medicines or invasive procedures without direct veterinary guidance. Do not force food or water if swallowing is difficult. Use applicable published precautions if available.";
             case "ACTION" -> te
-                ?"వెంటనే పశువైద్యుడిని సంప్రదించండి. అందుబాటులో ఉన్న ఆమోదించిన తక్షణ చర్యలను క్రింద చూడండి. ఫోన్‌లో మీరు గమనించిన మార్పులను చెప్పండి. "
-                :"Contact a veterinarian immediately. Check the published immediate-action guidance in this case if available, and tell the vet what changed. ";
-            case "MEMORY", "REASON" -> {
-                var facts=ConversationEngine.facts(r,List.of());
-                String known=ConversationEngine.explain(facts,new ArrayList<>(facts.keySet()),te);
-                yield known+" "+(te?"ఈ లక్షణాలకు కారణం నిర్ధారించలేను. అత్యవసర పరిశీలన అవసరం.":"I cannot determine the cause here. This needs urgent veterinary assessment.");
-            }
-            case "GREETING", "CAPABILITIES" -> te
-                ?"నేను మీరు తెలిపిన మార్పులను గుర్తుంచుకుని వైద్యుడికి వివరించడంలో సహాయపడతాను. అత్యవసర సహాయం ఆలస్యం చేయవద్దు. "
-                :"I can help organize the signs for the veterinarian. Please do not delay urgent help. ";
+                ?"ఇది అత్యవసరం. వెంటనే పశువైద్యుడికి ఫోన్ చేసి మీరు గమనించిన మార్పులు, అవి మొదలైన సమయం చెప్పండి. ఆన్-సైట్ సహాయం లేదా రిఫరల్ అడగండి."
+                :"This needs urgent veterinary attention. Call now and share when the signs started and how they changed. Ask for an on-site visit or referral.";
+            case "GREETING", "CAPABILITIES", "THANKS" -> te
+                ?"మీరు తెలిపిన వివరాలను పశువైద్యుడికి చెప్పడంలో సహాయపడతాను. అత్యవసర సహాయం ఆలస్యం చేయవద్దు."
+                :"I can help organize the signs for the veterinarian. Please do not delay urgent care.";
             case "QUESTION" -> te
-                ?"మీ ప్రశ్నను నమోదు చేశాం. ఇది నిర్ధారణ కాదు. పశువైద్యుడికి లక్షణాలు, మీరు గమనించిన మార్పులు చెప్పండి. "
-                :"I recorded your question. I cannot diagnose the cause. Share the signs and changes with the veterinarian. ";
-            default -> te
-                ?"కొత్త పరిశీలనను నమోదు చేశాం. ఇది ముందుగా తెలిపిన లక్షణాలతో కలిపి పశువైద్యుడికి చెప్పండి. "
-                :"I recorded the new observation. Share it with the earlier signs when you speak to the veterinarian. ";
+                ?"మీ ప్రశ్నకు ఇక్కడ నిర్ధారణ ఇవ్వలేను. మీరు తెలిపిన లక్షణాలు, మార్పులను పశువైద్యుడికి వివరించి అత్యవసర పరిశీలన అడగండి."
+                :"I cannot determine the cause in chat. Tell the veterinarian the reported signs and changes, and ask for urgent assessment.";
+            default -> {
+                String observation=observationText(update);
+                String prefix=observation.isBlank()?"":(te?"కొత్త వివరాలు: ":"New observation: ")
+                    +observation.substring(0,Math.min(200,observation.length()))+". ";
+                String action=standing?(te
+                    ?"నిలబడలేకపోతున్నట్లు వైద్యుడికి చెప్పండి. అక్కడికే అత్యవసర సహాయం కోరండి."
+                    :"Tell the vet the animal cannot stand and ask for urgent on-site help.")
+                    :bloat?(te
+                    ?"పొట్ట వాపు ఎప్పుడు మొదలైందో, పెరుగుతోందో వెంటనే వైద్యుడికి చెప్పండి."
+                    :"Tell the vet when the swelling began and whether it is increasing.")
+                    :(te?"కొత్త మార్పును ముందటి లక్షణాలతో కలిపి వైద్యుడికి చెప్పండి."
+                    :"Share the new change alongside the earlier signs with the veterinarian.");
+                yield prefix+action;
+            }
         };
-        String availability=approved==null
-            ?(te?"ప్రచురించిన సూచనలు ఉంటే అవే ఉపయోగించండి.":"Use only published guidance if available.")
-            :approved.isEmpty()?(te
-            ?"ఈ లక్షణాలకు ప్రచురించిన పశువైద్య ఆమోదం పొందిన నిర్దిష్ట ప్రథమ సహాయ సూచనలు ప్రస్తుతం లేవు. చికిత్సను నేను సూచించలేను."
-            :"No published veterinarian-approved first-aid instructions are available for these signs. I cannot safely recommend treatment.")
-            :(te?"ప్రచురించిన సూచనలను మాత్రమే పాటించండి.":"Use only the published instructions that apply to this animal.");
-        if(kind.equals("OBSERVATION") && !update.isBlank()) {
-            String observation=observationText(update);
-            if(!observation.isBlank()) context+=(te?"కొత్త వివరాలు: ":"New observation: ")+observation.substring(0,Math.min(200,observation.length()))+". ";
-        }
-        if(triggers.stream().anyMatch(t->t.key().equals("STANDING")))
-            answer+=te
-                ? "జంతువు లేచి నిలబడలేకపోతున్నట్లు వైద్యుడికి చెప్పండి. తినడం, నీరు తాగడం ఆగినట్లు తెలిపితే ఆ వివరాలు కూడా చెప్పండి. అక్కడికే వైద్య సహాయం, సురక్షితంగా ఎలా కదిలించాలో సూచనలు అడగండి. "
-                : "Tell the veterinarian the animal is unable to stand. Share any reported lack of food or water intake. Ask for an on-site visit and instructions for safe handling or transport. ";
-        if(feverMentioned(r.description()) && triggers.stream().anyMatch(t->t.key().equals("BLOAT")))
-            context+=te?"జ్వరం కూడా తెలిపినట్లు ఉంది. ":"You reported fever as well. ";
+        if(feverMentioned(r.description()) && bloat)
+            reply+=(te?" జ్వరం కూడా తెలిపినట్లు ఉంది.":" You reported fever as well.");
         if(kind.equals("OBSERVATION") && intent(r.description()).equals("NO_VET"))
-            answer+=te?"స్థానిక ప్రభుత్వ పశువైద్యశాల నుంచి అత్యవసర రిఫరల్ అడగండి. "
-                :"If your vet is unavailable, ask a government veterinary hospital for an urgent referral. ";
-        return context+answer+availability;
+            reply+=(te?" ప్రభుత్వ పశువైద్యశాల నుంచి అత్యవసర రిఫరల్ అడగండి."
+                :" Call a government veterinary hospital for an urgent referral.");
+        if(approved!=null && approved.isEmpty())
+            reply+=(te?" ఈ లక్షణాలకు ప్రచురించిన ఆమోదిత ప్రథమ సహాయ సూచనలు లేవు."
+                :" No published veterinarian-approved first-aid instructions are available for these signs.");
+        return reply;
     }
     /** Fixed, non-clinical questions. Exclude facts already supplied before asking the model to select. */
     public static Set<String> unanswered(AssessmentRequest r,List<EmergencyDetector.Trigger> triggers) {

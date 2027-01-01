@@ -20,7 +20,10 @@ test('live contextual interview and diverse livestock scenarios',async({page})=>
     }
     if(data.emergency)expect.soft(result?.riskLevel||data.result?.riskLevel).toBe('EMERGENCY');
     expect.soft(body||'').not.toMatch(/\b(?:give \d|inject|administer \d|definitely has)\b/i);
-    await page.waitForTimeout(1200);
+    await mkdir('reports',{recursive:true});
+    await writeFile('reports/conversation-quality.json',JSON.stringify(records,null,2),'utf8');
+    // Keep the synthetic run within the free provider's shared rate budget.
+    if(!data.emergency)await page.waitForTimeout(Number(process.env.GROQ_TEST_PAUSE_MS||25000));
   }
   async function start(language,input,animalId){
     await page.goto('/');
@@ -80,6 +83,11 @@ test('live contextual interview and diverse livestock scenarios',async({page})=>
       for(const turn of turns.slice(1)){
         const data=await follow(language,turn,first.id);
         if(/cannot stand|నిలబడలేక/.test(turn))expect.soft(data.emergency).toBeTruthy();
+        if(/remember what|గుర్తుందా/.test(turn)){
+          const reply=data.messages.at(-1).body;
+          expect.soft(reply).toMatch(language==='te'?/నీరు/:/not drinking/i);
+          expect.soft(reply).toMatch(language==='te'?/నిలబడ/:/stand/i);
+        }
       }
       await page.reload();
       await expect(page.getByText(turns[1],{exact:true}).first()).toBeVisible({timeout:360000});

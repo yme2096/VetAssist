@@ -19,6 +19,10 @@ final class ConversationEducation {
         "https://www.msdvetmanual.com/digestive-system/diseases-of-the-ruminant-forestomach/simple-indigestion-in-ruminants",
         "A sudden change in feed quality or amount can upset digestion and reduce appetite in cattle.",
         "మేత నాణ్యత లేదా పరిమాణంలో అకస్మాత్తుగా మార్పు వల్ల పశువుల్లో జీర్ణక్రియ దెబ్బతిని ఆకలి తగ్గవచ్చు.","feedChange");
+    private static final Entry APPETITE = new Entry("appetite","MSD Veterinary Manual — Disease Screening in Beef Cattle",
+        "https://www.msdvetmanual.com/management-and-nutrition/preventative-health-care-and-husbandry-of-beef-cattle/disease-screening-treatment-and-surveillance-in-beef-cattle",
+        "Lack of appetite is one of the signs used when screening cattle for illness. An examination can help establish what is happening.",
+        "పశువుల ఆరోగ్యం పరిశీలించేటప్పుడు ఆకలి లేకపోవడాన్ని ఒక లక్షణంగా చూస్తారు. కారణం తెలుసుకోవడానికి పశువైద్య పరీక్ష అవసరం.","feedChange");
     private static final Entry HEAT = new Entry("heat","University of Minnesota Extension — Heat Stress in Dairy Cattle",
         "https://extension.umn.edu/agriculture/animals-and-livestock/dairy/heat-stress-in-dairy-cattle",
         "Hot, humid conditions can reduce feed intake and milk production in dairy cattle.",
@@ -33,8 +37,8 @@ final class ConversationEducation {
         "చిన్న దూడల్లో విరేచనాలకు అనేక కారణాలు ఉన్నాయి; శరీరంలో ద్రవాలు తగ్గడం తీవ్రమవచ్చు.","stoolChange");
     private static final Entry RESP = new Entry("respiratory","MSD Veterinary Manual — Bovine Respiratory Disease Complex",
         "https://www.msdvetmanual.com/respiratory-system/bovine-respiratory-disease-complex/overview-of-bovine-respiratory-disease-complex",
-        "Cough and fever can occur with bovine respiratory illnesses, but these signs alone cannot identify the cause.",
-        "పశువుల శ్వాసకోశ వ్యాధుల్లో దగ్గు, జ్వరం కనిపించవచ్చు; ఈ లక్షణాలతో మాత్రమే కారణాన్ని నిర్ధారించలేం.","coughDetails");
+        "Cough can occur with bovine respiratory illnesses; fever may also be present. A cough alone cannot identify the cause.",
+        "పశువుల శ్వాసకోశ వ్యాధుల్లో దగ్గు కనిపించవచ్చు. కొన్నిసార్లు జ్వరం కూడా ఉండవచ్చు. దగ్గుతో మాత్రమే కారణాన్ని నిర్ధారించలేం.","coughDetails");
 
     private static final Entry LAME = new Entry("lameness","MSD Veterinary Manual — Overview of Lameness in Cattle",
         "https://www.msdvetmanual.com/musculoskeletal-system/lameness-in-cattle/overview-of-lameness-in-cattle",
@@ -71,7 +75,11 @@ final class ConversationEducation {
         if(cow&&has(context,"\\b(?:limp\\w*|lame|lameness)\\b|కుంటుత|కుంటుతోంది"))matched.put(LAME.id(),LAME);
         if((cow||calf)&&has(context,"\\b(?:hair loss|scaly patches|crusty patches|ringworm)\\b|జుట్టు రాల|చర్మం మీద మచ్చ"))matched.put(SKIN.id(),SKIN);
         if(cow&&outdoorHeat)matched.put(HEAT.id(),HEAT);
-        if(cow&&(feeding||has(update,"\\b(?:reduced appetite|not eating|eating less|feed change|loss of appetite)\\b|ఆకలి తగ్గ|మేత తినడం లేదు")))matched.put(FEED.id(),FEED);
+        if(cow&&(feeding||has(update,"\\b(?:reduced appetite|not eating|eating less|feed change|loss of appetite)\\b|ఆకలి తగ్గ|మేత తినడం లేదు"))) {
+            if(has(context,"\\b(?:changed (?:the |its )?feed|new feed|change in feed|feed change|different feed)\\b|మేత మారింది"))
+                matched.put(FEED.id(),FEED);
+            else matched.put(APPETITE.id(),APPETITE);
+        }
         return matched;
     }
     /** Avoid repeating an educational paragraph on every update, but keep it

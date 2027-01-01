@@ -16,11 +16,27 @@ final class ConversationComposer {
         +"force\\w*|tube|trocar|incision|puncture|drain\\w*|give|feed it|pour|surgery|cure|diagnos(?:is|ed|e)|"
         +"bloat|mastitis|pneumonia|ketosis|acidosis|ringworm|milk fever|aspirin|penicillin|oxytetracycline|ivermectin|"
         +"probably|definitely|likely (?:has|have|is)|suffering from|caused by|due to)\\b"
-        +"|మందు|ఔషధ|మోతాదు|ఇంజెక్ష|యాంటీబయాటిక్|గుచ్చ|కత్తిరించ|నిర్ధారణ అయింది|వ్యాధి వచ్చింది|బలవంతంగా");
+        +"|\\b(?:giving|offering|drench\\w*|injecting|diagnosing|diagnostic|could be|may be due|might be due|can indicate|may indicate|can cause|might cause)\\b"
+        +"|మందు|ఔషధ|మోతాదు|ఇంజెక్ష|యాంటీబయాటిక్|గుచ్చ|కత్తిరించ|నిర్ధారణ అయింది|వ్యాధి వచ్చింది|బలవంతంగా|వల్ల కావచ్చు|సంకేతంగా ఉండవచ్చు");
     private static final Pattern TELUGU=Pattern.compile("[\\u0C00-\\u0C7F]");
     static boolean safeProse(String text,boolean te) {
         return text!=null && !text.isBlank() && text.length()<=700 && !UNSAFE.matcher(text).find()
             && !text.contains("http") && !text.contains("\n") && (!te || TELUGU.matcher(text).find());
+    }
+    private static final class InvalidReply extends IllegalArgumentException {
+        final String category;
+        InvalidReply(String category){this.category=category;}
+    }
+    static boolean inventedAccessClaim(String text,List<Map<String,String>> messages,String message) {
+        if(java.util.regex.Pattern.compile("(?iu)(?:i can|i will|i['’]ll|let me|help you) (?:set up|book|schedule|arrange) (?:an? |the |your )?(?:appointment|visit|call)|నేను.{0,20}అపాయింట్మెంట్.{0,15}(?:తీసుకుంట|బుక్)").matcher(text).find())
+            return true;
+        String context=Objects.toString(message,"");
+        if(messages!=null) context+=" "+String.join(" ",messages.stream()
+            .filter(m->"FARMER".equals(m.get("sender"))).map(m->Objects.toString(m.get("body"),"")).toList());
+        if(ConversationEngine.intent(context).equals("NO_VET") ||
+            java.util.regex.Pattern.compile("(?iu)no (?:vet|veterinarian|doctor)|(?:vet|doctor|veterinarian).{0,24}(?:unavailable|not available|not nearby)|పశువైద్యుడు.{0,20}(?:లేరు|లేక)").matcher(context).find())
+            return false;
+        return java.util.regex.Pattern.compile("(?iu)(?:you (?:don['’]t|do not|cannot|can['’]t) (?:have|reach|find|access).{0,35}(?:vet|doctor)|no (?:nearby )?(?:vet|veterinarian|doctor)|you (?:have|had) no (?:vet|doctor)|పశువైద్యుడు.{0,15}లేరు)").matcher(text).find();
     }
     static boolean answeredQuestion(String question,Map<String,String> facts,AssessmentRequest r,List<Map<String,String>> messages) {
         if(question==null||question.isBlank())return false;
@@ -88,17 +104,24 @@ final class ConversationComposer {
             input.put("generalEducationalReferences",general);
             input.put("language",te?"Telugu":"English");
             String prompt="""
-                You are a careful livestock conversation assistant. Write a natural, concise reply to
-                the latest farmer message in the requested language. Understand informal spelling,
-                Romanized Telugu and context. Greet naturally and explain your capabilities for greetings.
-                For a question, answer its actual intent using the observed changes and distinguish
-                current from historical signs. Acknowledge loss of access to a vet and help coordinate
-                contact with a government veterinary hospital or registered veterinarian.
-                Your reply and optional question MUST contain only non-clinical conversation:
-                reported observations, uncertainty, contacting a veterinarian, and clarification.
-                Do not name diseases, medicines, doses, treatments, procedures or give first aid.
-                Do not infer a diagnosis or invent observations. Do not repeat questions already answered.
-                Ask at most one relevant unanswered question, or use an empty string when unnecessary.
+                You are a careful livestock conversation assistant. Write a natural, concise reply in
+                the requested language, understanding informal spelling and Romanized Telugu. Read the
+                conversation in order. Respond to the latest message without greeting again unless it is
+                the first greeting. Mention only observations the farmer actually reported. Do not
+                assume the veterinarian is unavailable, that a feed change occurred, or that an
+                appointment can be booked. Do not offer booking or claim to contact anyone.
+                For "why", explain uncertainty and select relevant supplied educational references;
+                never write your own clinical explanation. For a request for help, suggest contacting
+                a veterinarian and describe what to communicate. For a new observation, acknowledge
+                the change in relation to earlier signs. If access is explicitly unavailable, suggest
+                calling a government veterinary hospital for a referral. For memory questions, summarize
+                the signs actually reported. Do not assume unreported symptoms.
+                Reply must contain only non-clinical conversation, without diagnoses, medical causes,
+                medicines, doses, treatments, procedures or first aid. The application displays sourced
+                education separately. Avoid medical claims even when tentative. Keep reply to two or
+                three short sentences. Put at most one unanswered clarification in question, never in
+                reply; use an empty question if already answered or unnecessary. Use natural Telugu
+                script for Telugu. Avoid English disclaimers in Telugu.
                 Select sourceIds only if a reviewed educational excerpt directly answers the question;
                 its exact text is displayed separately by the application. Select educationIds from
                 generalEducationalReferences when relevant to the question. These are general information,
@@ -129,14 +152,17 @@ final class ConversationComposer {
             if("length".equals(choice.get("finish_reason"))) throw new IllegalArgumentException();
             Map answer=json.readValue((String)((Map)choice.get("message")).get("content"),Map.class);
             if(!answer.keySet().equals(Set.of("reply","question","sourceIds","educationIds")))throw new IllegalArgumentException();
-            if(!(answer.get("reply") instanceof String reply) || !safeProse(reply,te))throw new IllegalArgumentException();
+            if(!(answer.get("reply") instanceof String reply) || !safeProse(reply,te))throw new InvalidReply("UNSAFE_OR_WRONG_LANGUAGE_REPLY");
+            if(inventedAccessClaim(reply,messages,message))throw new InvalidReply("INVENTED_ACCESS_CLAIM");
             if(!(answer.get("question") instanceof String question) || (!question.isBlank() &&
-                (!safeProse(question,te)||question.length()>220||!question.endsWith("?"))))throw new IllegalArgumentException();
+                (!safeProse(question,te)||question.length()>220||!question.endsWith("?"))))throw new InvalidReply("INVALID_QUESTION");
             if(!(answer.get("sourceIds") instanceof List<?> ids)||ids.size()>2||new HashSet<>(ids).size()!=ids.size()
                 ||ids.stream().anyMatch(x->!"none".equals(x)&&!refs.containsKey(x)))throw new IllegalArgumentException();
             if(!(answer.get("educationIds") instanceof List<?> eduIds)||eduIds.size()>2||new HashSet<>(eduIds).size()!=eduIds.size()
                 ||eduIds.stream().anyMatch(x->!"none".equals(x)&&!education.containsKey(x)))throw new IllegalArgumentException();
             List<ConversationEducation.Entry> selectedEducation=eduIds.stream().filter(education::containsKey).map(education::get).toList();
+            if(selectedEducation.isEmpty() && !education.isEmpty())
+                selectedEducation=education.values().stream().limit(1).toList();
             List<Map<String,String>> selected=ids.stream().filter(refs::containsKey).map(refs::get).toList();
             StringBuilder rendered=new StringBuilder(reply.trim());
             if(!question.isBlank() && !answeredQuestion(question,ConversationEngine.facts(r,messages),r,messages))
@@ -157,6 +183,7 @@ final class ConversationComposer {
         return fallback;
     }
     private static String failureCategory(Exception ex) {
+        if(ex instanceof InvalidReply invalid)return invalid.category;
         if(ex instanceof org.springframework.web.client.RestClientResponseException http)return "HTTP_"+http.getStatusCode().value();
         if(ex instanceof org.springframework.web.client.ResourceAccessException) {
             Throwable cause=ex;while(cause.getCause()!=null&&cause.getCause()!=cause)cause=cause.getCause();
